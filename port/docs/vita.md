@@ -37,7 +37,9 @@ Status: builds to a VPK (`port/vita`) and plays on a Vita at 60 frames per secon
     Not measured on the Vita yet: at ~4.2 microseconds a quad, about 0.4 ms a frame at the most; PROFILER's
     `gun effects` part and its quads give it. Nothing is looked at with no gun fired for a while and no casing left.
   - SOFT SHADOWS: the shadow's alpha blurred over 3 x 3 bilinear taps and drawn straight into the scene (overlaps
-    darken twice, as the original's).
+    darken twice, as the original's). The taps read the sprite's level 0 (`texture2DLod`), as the PC's do: from the
+    mip level its size on the screen picked, a car's shadow changed as the camera rose and fell with its speed. The blur
+    is at least 0.67 of the texels a pixel holds, so a shadow drawn small keeps a smooth edge (`shadows.cpp`).
   - TRUE COLOUR, and TRILINEAR filtering in place of anisotropic: vitaGL makes the mip levels (`glGenerateMipmap`).
   - No ambient occlusion, anti-aliasing, sharp bilinear or heat haze: the Vita's menus leave them out.
   If a shader does not compile, the log says why and the game goes without that effect.

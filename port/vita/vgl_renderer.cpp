@@ -61,7 +61,9 @@ const char* kGlowFS =
 
 // A soft shadow (RS_SHADOW) with kSceneVS, and in the same batch the alpha blended sprites, the one it is the shadow of
 // among them, all with its texture: the shadow's UVs moved kShadowU along (KeyOf), its sprite's alpha averaged over 3 x 3
-// bilinear taps 3/4 of the blur radius apart, the radius the vertex red (texels * 32), times the vertex alpha; the
+// bilinear taps 3/4 of the blur radius apart, the radius the vertex red (texels * 32), times the vertex alpha; the taps
+// from level 0, as the PC's (gl_renderer.cpp SoftAlpha): from the mip level the shadow's size on the screen picks, the
+// shadow changed as the camera rose and fell with the car's speed (shadows.cpp widens the radius on a small one); the
 // sprites as kSceneFS. uTexSize: the texture's size in texels, z 1 for the SPRITE ATLAS. A shadow of a sprite's copy in
 // the atlas has where the copy starts in its UVs' whole part, in steps of 4 texels, its own UVs (from -1.5 to 2.5) in the
 // rest and its size in the vertex green (texels): its taps are taken and kept inside the copy as they are inside a
@@ -94,7 +96,7 @@ const char* kShadowFS =
     "            {\n"
     "                vec2 p = own + vec2(float(x), float(y)) * stepUV;\n"
     "                vec2 inside = step(vec2(0.0), p) * step(p, vec2(1.0));\n"
-    "                sum += texture2D(uTex, base + p * span).a * inside.x * inside.y;\n"
+    "                sum += texture2DLod(uTex, base + p * span, 0.0).a * inside.x * inside.y;\n"
     "            }\n"
     "        }\n"
     "        gl_FragColor = vec4(0.0, 0.0, 0.0, sum / 9.0 * vCol.a);\n"
