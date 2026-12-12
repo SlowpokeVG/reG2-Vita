@@ -1,5 +1,6 @@
 // Where the player has been, for the MINIMAP's and the MAP's pins: the city in cells of 4x4 blocks, each marked once it
-// has been in the minimap's view (shown or not). A pin shows once its cell is marked. Saved with the game (saves.hpp).
+// has been in the minimap's view (shown or not). A pin shows once its cell is marked. Saved with the game (saves.hpp). The
+// CHEATS' WHOLE MAP has every cell explored while it is on, the marks still kept and saved as they are.
 #pragma once
 
 #include "types.hpp"
@@ -15,6 +16,8 @@ void Start(const char_type* pSaveName);
 // Every cell the square across blocks wide centred on (x, y), in blocks, touches: the minimap's view.
 void Mark(f32 x, f32 y, f32 across);
 bool IsExplored(f32 x, f32 y);
+// WHOLE MAP is on, but in a network game.
+bool Whole();
 // kBytes, as saved.
 const u8* Bits();
 } // namespace PortExplored

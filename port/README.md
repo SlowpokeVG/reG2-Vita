@@ -254,7 +254,8 @@ give: a jail card held and never used up, so a bust takes no weapons, power-ups 
 (`port_free_shopping`, EATSOUP: the resprays, bombs and guns of the car shops at no cost), ONLY ELVISES, MUGGERS
 EVERYWHERE, NAKED PEDS (`port_only_elvis`, `port_muggers`, `port_naked_peds`; LASVEGAS, BUCKFAST, NEKKID: the new
 peds, as the codes do; with ONLY ELVISES on, the other two show nothing, as in the original) and MINI CARS
-(`port_mini_cars`, FISHFLAP: the new cars at half the size). A code typed in the main menu still works as well: the
+(`port_mini_cars`, FISHFLAP: the new cars at half the size), and the port's WHOLE MAP (`port_whole_map`: the MAP and the
+minimap as if the player had been everywhere, every pin shown and nothing dark, the places found kept as they are). A code typed in the main menu still works as well: the
 setting adds to it and switching it off leaves the code's on. In the main menu only, OPEN ALL CITIES opens the three
 cities for the player chosen on PLAY (UKGAMER, GINGERRR, TUMYFROG), shown as how many are open (1/3 to 3/3). DAVEMOON
 (the basic weapons' full ammo) does nothing in the 10.5 exe and has no row. GOREFEST and COCKTART are GAME's BLOOD and

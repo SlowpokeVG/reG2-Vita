@@ -26,6 +26,8 @@ reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's ex
 - The map shows the garages by what they sell: respray, car bombs, machine guns, oil slicks and car mines.
 - The intro movie is decoded ahead on a core of its own, where decoding, converting and showing each frame on the main core could take longer than the movie's 15th of a second, and the sound, queued as the pictures were shown, stuttered once they fell behind.
 - The 16:9 main menu's photos dissolve into each other over a 6th of a second as the chosen line changes, where the fade ended in a frame or two and the old photo flashed.
+- The MAP shows the job phones and the gangs' information phones from the start, where they waited, as the shops and cranes do, for the player to have been there: the HUD's arrows led to them already.
+- CHEATS: WHOLE MAP, the MAP and the minimap as if you had been everywhere: nothing dark, every shop, garage, crane and station shown. Switched off, the places you found come back as they were; saves keep them.
 - The pause menu opens without the wait for the MAP's gang territories: they are tinted once, as the level starts, where every pause tinted the whole map again and uploaded it.
 
 ## New in 1.3

@@ -66,6 +66,10 @@ const f32 kUnexploredShade = 0.68f;
 void DrawUnexplored(const View& v)
 {
     using namespace PortExplored;
+    if (Whole())
+    {
+        return;
+    }
     const f32 cell = kCellBlocks * v.mPixelsPerBlock;
     const f32 left = v.mCentreX - v.mPlayerX * v.mPixelsPerBlock, top = v.mCentreY - v.mPlayerY * v.mPixelsPerBlock;
     std::vector<f32> xyuv;
@@ -115,6 +119,8 @@ struct KeyRow
     wchar_t mGangName[32] = {}; // a territory's: its gang's name in the game's language, over mName
 };
 std::vector<KeyRow> sKey;
+// WHOLE MAP as the key was built: its pins and the explored's rows change with it, in the pause menu too.
+bool sKeyWhole;
 
 // Zoomed by steps (in for more than 0), keeping the place dx, dy screen pixels from the view's middle where it is on a
 // view that tall.
@@ -284,6 +290,7 @@ void DrawLabels(const View& v, const std::vector<Spot>& spots)
 void BuildKey()
 {
     sKey.clear();
+    sKeyWhole = PortExplored::Whole();
     sKey.push_back(KeyRow{kPictureLook, kArrowSlot, 0, L"YOU"});
     sKey.push_back(KeyRow{kWaypointLook, kGreyBlipSlot, 0, L"WAYPOINT"});
     bool target = false, phones[4] = {}, locked = false, info = false;
@@ -294,7 +301,7 @@ void BuildKey()
         bool shown = false;
         for (const ArrowTrace* pTrace : traces)
         {
-            shown |= !pTrace->HasNoTarget() && (!t.mGangInfo.mGang || PhoneShown(ToF(pTrace->mAimX), ToF(pTrace->mAimY), true));
+            shown |= !pTrace->HasNoTarget() && (!t.mGangInfo.mGang || PhoneShown());
         }
         if (!shown)
         {
@@ -368,8 +375,11 @@ void BuildKey()
             sKey.push_back(row);
         }
     }
-    sKey.push_back(KeyRow{kExploredLook, kStyledSlot, 0, L"EXPLORED"});
-    sKey.push_back(KeyRow{kExploredLook, kStyledSlot, 1, L"NOT EXPLORED"});
+    if (!sKeyWhole)
+    {
+        sKey.push_back(KeyRow{kExploredLook, kStyledSlot, 0, L"EXPLORED"});
+        sKey.push_back(KeyRow{kExploredLook, kStyledSlot, 1, L"NOT EXPLORED"});
+    }
 }
 
 // The buttons as keys of the frame's metal, each as large as its third of the row holds.
@@ -517,6 +527,10 @@ bool DrawCityBase(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32* p
     v.mPlayerX = sCityX;
     v.mPlayerY = sCityY;
     v.mPixelsPerBlock = height / sCityAcross;
+    if (!sKey.empty() && sKeyWhole != PortExplored::Whole())
+    {
+        BuildKey();
+    }
     port_ClipMinimap(v.mHole);
     DrawMap(v, true);
     DrawUnexplored(v);

@@ -431,9 +431,9 @@ void DrawPhone(const View& v, s32 arrowColour, f32 x, f32 y, f32 alpha)
     DrawIcon(v, slot, x, y, Rgba(1, 1, 1, alpha));
 }
 
-bool PhoneShown(f32 x, f32 y, bool city)
+bool PhoneShown()
 {
-    return !(gScriptManager && gScriptManager->IsOnMission()) && (!city || PortExplored::IsExplored(x, y));
+    return !(gScriptManager && gScriptManager->IsOnMission());
 }
 
 bool PhoneAvailable(const Hud_ArrowTargets& t)
@@ -480,7 +480,7 @@ static void DrawTargets(const View& v, f32 playerZ, bool city, std::vector<Spot>
             if (t.mGangInfo.mGang)
             {
                 // A phone on the minimap where its arrow shows or within twice the map's size; on the MAP where it is.
-                if (!PhoneShown(wx, wy, city) || !ToScreen(v, wx, wy, 3.0f * v.mUi, city ? 1.0f : 2.0f, &x, &y, &out) ||
+                if (!PhoneShown() || !ToScreen(v, wx, wy, 3.0f * v.mUi, city ? 1.0f : 2.0f, &x, &y, &out) ||
                     (out > 1.0f && !arrow.IsVisible()))
                 {
                     continue;

@@ -221,8 +221,9 @@ struct Spot
 // The pins, the HUD arrows' targets and the waypoint. The minimap (city false) holds them at its edge, pins from a
 // little past it; the MAP (city true) shows those on it, with its own pins. With pSpots, where they go, undrawn.
 void DrawMarkers(const View& v, f32 playerZ, bool city, std::vector<Spot>* pSpots = NULL);
-// A phone's badge shows off a job, and on the MAP (city) once its place is explored, as the pins.
-bool PhoneShown(f32 x, f32 y, bool city);
+// A phone's badge shows off a job, on the MAP wherever it is as the HUD's arrows lead there: the pins wait for their place
+// to be explored, the phones don't.
+bool PhoneShown();
 // A job phone the player has too little respect with its gang for yet (Hud_Arrow::CheckVisibility).
 bool PhoneAvailable(const Hud_ArrowTargets& t);
 const f32 kLockedAlpha = 0.4f;

@@ -118,7 +118,7 @@ const s32 kNumSoundSettings = sizeof(kSoundSettings) / sizeof(kSoundSettings[0])
 // The original's cheats and the port's, by what they do. In a game the page has MONEY AND RESPECT above them (menu.cpp):
 // the pause menu's 15 lines at most, from under the HUD's gang bars to the hints.
 const Id kCheatsSettings[] = {kPlayerGroup, kGodMode, kAllWeapons, kKeepWeapons, kEndlessAmmo, kDoubleDamage, kInvisibility, kJailCard,
-                              kFreeShopping, kOpenCities, kStreetsGroup, kOnlyElvis, kMuggers, kNakedPeds, kMiniCars, kFrenziesGroup,
+                              kFreeShopping, kWholeMap, kOpenCities, kStreetsGroup, kOnlyElvis, kMuggers, kNakedPeds, kMiniCars, kFrenziesGroup,
                               kFrenzyTime, kFrenzyTargets};
 const s32 kNumCheatsSettings = sizeof(kCheatsSettings) / sizeof(kCheatsSettings[0]);
 // MONEY AND RESPECT, under CHEATS in a game: the original's money, lives, multiplier and respect cheats as the values they set,
@@ -135,7 +135,7 @@ const wchar_t* const kNames[kCount] = {L"SOUND EFFECTS", L"MUSIC", L"3D SOUND", 
                                        L"KEEP WEAPONS", L"ENDLESS AMMO", L"DOUBLE DAMAGE", L"INVISIBILITY", L"NO LOSS IF BUSTED",
                                        L"FREE CAR SHOPS", L"OPEN ALL CITIES", L"ONLY ELVISES", L"MUGGERS EVERYWHERE", L"NAKED PEDS",
                                        L"MINI CARS", L"MONEY", L"LIVES", L"MULTIPLIER", L"WANTED LEVEL", L"RESPECT", L"RESPECT",
-                                       L"RESPECT", L"MAIN MENU", L"PAUSE MENU"};
+                                       L"RESPECT", L"MAIN MENU", L"PAUSE MENU", L"WHOLE MAP"};
 const wchar_t* const kGroupNames[kGroupsEnd - kCount - 1] = {L"SAVES", L"DIFFICULTY", L"TIME OF DAY", L"LIGHTING", L"IMAGE", L"SCREEN", L"VIEW", L"HUD", L"TOUCH SCREEN",
                                                                   L"PERFORMANCE", L"PLAYER", L"STREETS", L"KILL FRENZIES", L"RESPECT"};
 
@@ -671,6 +671,7 @@ const Translation kTranslations[] = {
     {L"MUGGERS EVERYWHERE", NULL, {L"VOLEURS PARTOUT", L"ÜBERALL RÄUBER", L"RAPINATORI OVUNQUE", L"ATRACADORES EN TODAS PARTES"}},
     {L"NAKED PEDS", NULL, {L"PIETONS NUS", L"NACKTE PASSANTEN", L"PEDONI NUDI", L"PEATONES DESNUDOS"}},
     {L"MINI CARS", NULL, {L"MINI VOITURES", L"MINI-AUTOS", L"MINI AUTO", L"MINICOCHES"}},
+    {L"WHOLE MAP", NULL, {L"CARTE ENTIERE", L"GANZE KARTE", L"MAPPA INTERA", L"MAPA COMPLETO"}},
     {L"LIVES", NULL, {L"VIES", L"LEBEN", L"VITE", L"VIDAS"}},
     {L"MULTIPLIER", NULL, {L"MULTIPLICATEUR", L"MULTIPLIKATOR", L"MOLTIPLICATORE", L"MULTIPLICADOR"}},
     {L"WANTED LEVEL", NULL, {L"NIVEAU DE RECHERCHE", L"FAHNDUNGSSTUFE", L"LIVELLO RICERCATO", L"NIVEL DE BÚSQUEDA"}},
@@ -697,6 +698,7 @@ const Translation kTranslations[] = {
     {L"THE MAIN MENU ACROSS THE WHOLE SCREEN, WITH NEW PICTURES", NULL, {L"LE MENU PRINCIPAL SUR TOUT L'ECRAN, AVEC DE NOUVELLES IMAGES", L"DAS HAUPTMENÜ ÜBER DEN GANZEN BILDSCHIRM, MIT NEUEN BILDERN", L"IL MENU PRINCIPALE SU TUTTO LO SCHERMO, CON NUOVE IMMAGINI", L"EL MENÚ PRINCIPAL EN TODA LA PANTALLA, CON IMÁGENES NUEVAS"}},
     {L"THE MAIN MENU OF 1999, IN 4:3", NULL, {L"LE MENU PRINCIPAL DE 1999, EN 4:3", L"DAS HAUPTMENÜ VON 1999, IN 4:3", L"IL MENU PRINCIPALE DEL 1999, IN 4:3", L"EL MENÚ PRINCIPAL DE 1999, EN 4:3"}},
     {L"NEW CARS ARE HALF THE SIZE", NULL, {L"LES NOUVELLES VOITURES SONT DEUX FOIS PLUS PETITES", L"NEUE AUTOS SIND HALB SO GROSS", L"LE NUOVE AUTO SONO GRANDI LA METÀ", L"LOS NUEVOS COCHES SON LA MITAD DE GRANDES"}},
+    {L"THE MAP AND MINIMAP SHOW EVERY PLACE, AS IF EXPLORED", NULL, {L"LA CARTE ET LA MINI-CARTE MONTRENT TOUT, COMME EXPLORE", L"KARTE UND MINIKARTE ZEIGEN ALLES, WIE ERKUNDET", L"MAPPA E MINIMAPPA MOSTRANO TUTTO, COME ESPLORATO", L"EL MAPA Y EL MINIMAPA LO MUESTRAN TODO, COMO EXPLORADO"}},
     // The MODERN pause menu (pause_modern.cpp) and the MAP's garages.
     {L"PAUSE MENU", NULL, {L"MENU PAUSE", L"PAUSENMENÜ", L"MENU PAUSA", L"MENÚ DE PAUSA"}},
     {L"MODERN", NULL, {L"MODERNE", L"MODERN", L"MODERNO", L"MODERNO"}},
@@ -1048,6 +1050,7 @@ const RussianText kRussian[] = {
     {L"MUGGERS EVERYWHERE", L"ВЕЗДЕ ГРАБИТЕЛИ"},
     {L"NAKED PEDS", L"ГОЛЫЕ ПЕШЕХОДЫ"},
     {L"MINI CARS", L"МИНИ-МАШИНЫ"},
+    {L"WHOLE MAP", L"ВСЯ КАРТА"},
     {L"LIVES", L"ЖИЗНИ"},
     {L"MULTIPLIER", L"МНОЖИТЕЛЬ"},
     {L"WANTED LEVEL", L"РОЗЫСК"},
@@ -1070,6 +1073,7 @@ const RussianText kRussian[] = {
     {L"HALF THE NEW PEDESTRIANS ARE MUGGERS", L"ПОЛОВИНА НОВЫХ ПЕШЕХОДОВ: ГРАБИТЕЛИ"},
     {L"NEW PEDESTRIANS WEAR NOTHING", L"НОВЫЕ ПЕШЕХОДЫ БЕЗ ОДЕЖДЫ"},
     {L"NEW CARS ARE HALF THE SIZE", L"НОВЫЕ МАШИНЫ ВДВОЕ МЕНЬШЕ"},
+    {L"THE MAP AND MINIMAP SHOW EVERY PLACE, AS IF EXPLORED", L"КАРТА И МИНИКАРТА ПОКАЗЫВАЮТ ВСЕ МЕСТА, БУДТО ИЗУЧЕНО"},
     {L"MAIN MENU", L"ГЛАВНОЕ МЕНЮ"},
     {L"NEW", L"НОВОЕ"},
     {L"THE MAIN MENU ACROSS THE WHOLE SCREEN, WITH NEW PICTURES", L"ГЛАВНОЕ МЕНЮ НА ВЕСЬ ЭКРАН, С НОВЫМИ КАРТИНКАМИ"},
@@ -1328,6 +1332,8 @@ const char* ScreenName(Id id)
             return "port_main_menu";
         case kPauseMenu:
             return "port_pause_menu";
+        case kWholeMap:
+            return "port_whole_map";
         default:
             return "car_headlights";
     }
@@ -2062,6 +2068,11 @@ bool MiniCars()
     return Screen(kMiniCars) != 0;
 }
 
+bool WholeMap()
+{
+    return Screen(kWholeMap) != 0;
+}
+
 namespace
 {
 // MONEY AND RESPECT's player: the local one of a single player game but a replay, NULL otherwise.
@@ -2362,6 +2373,8 @@ const wchar_t* Help(Id id)
             return L"NEW PEDESTRIANS WEAR NOTHING";
         case kMiniCars:
             return L"NEW CARS ARE HALF THE SIZE";
+        case kWholeMap:
+            return L"THE MAP AND MINIMAP SHOW EVERY PLACE, AS IF EXPLORED";
         default:
             return NULL;
     }
@@ -2975,6 +2988,7 @@ void Change(Id id, s32 delta)
         case kMuggers:
         case kNakedPeds:
         case kMiniCars:
+        case kWholeMap:
             gRegistry.Set_Screen_Setting(ScreenName(id), Screen(id) ? 0 : 1);
             break;
         case kEndlessAmmo:

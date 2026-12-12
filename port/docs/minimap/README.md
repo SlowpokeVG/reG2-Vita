@@ -216,9 +216,12 @@ DISPLAY > MINIMAP, off by default and in both styles: it adds what the original 
   (platform zones within 8 blocks grouped) and the cranes (`gCranePool_D9C`, at their rotors). As on GTA3's
   radar, a pin up to twice the map's size away already shows on its edge, fading.
 - **Found as you play** (`explored.cpp`): the city in cells of 4x4 blocks, each marked once it has been in the
-  minimap's view (shown or not). A pin, and on the MAP a phone, shows once its cell is marked (the church always); the MAP darkens
-  the cells never marked. The cells are saved at the end of the `.svg`, after the game's own parts (a `reG2`
-  tag, a version and a size), which the original's loader never reads.
+  minimap's view (shown or not). A pin shows once its cell is marked (the church always); the MAP darkens
+  the cells never marked. The phones show on the MAP wherever they are, as the HUD's arrows already lead there.
+  The cells are saved at the end of the `.svg`, after the game's own parts (a `reG2` tag, a version and a size),
+  which the original's loader never reads. CHEATS' WHOLE MAP (`port_whole_map`, not in a network game) has every
+  cell explored while it is on: no dark cells, every pin on both maps, and no EXPLORED rows in the key; the cells
+  found are still kept and saved, and come back as they were when it goes off.
 - **Phones and targets** (`Hud_Arrow` targets): off a job, the phones as badges in the pins' style (a receiver
   on the game's phone colours: the job phones' green, yellow and red, the gangs' blue information phones;
   `tools/fullmap.py` `badge`), where the game shows their arrow or within twice the map's size, see-through while

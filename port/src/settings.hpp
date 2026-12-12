@@ -95,6 +95,8 @@ enum Id
     kMainMenu,
     // DISPLAY's PAUSE MENU: over the game with the map, PROGRESS and tabs (pause_modern.cpp), or the list of before.
     kPauseMenu,
+    // CHEATS' WHOLE MAP: the MAP and the minimap as if the player had been everywhere (explored.hpp).
+    kWholeMap,
     kCount,
     // Group titles in the pages' lists: the settings after one, up to the next, are under it.
     kSavesGroup,
@@ -246,6 +248,8 @@ bool OnlyElvis();
 bool Muggers();
 bool NakedPeds();
 bool MiniCars();
+// WHOLE MAP: every place explored on both maps while it is on; the explored kept as they are, saved as they are.
+bool WholeMap();
 // FRENZY TIME and FRENZY TARGETS: a kill frenzy's time, in percent of the script's (100, 150, 200, 300), and how many it
 // asks for (100, 75, 50, 25), its timer and counter with them (ScriptThread.cpp: START_BASIC_KF). 100 in a network game
 // or a replay.
