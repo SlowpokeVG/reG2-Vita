@@ -256,7 +256,7 @@ void ReadTile(s32 tile)
     {
         for (s32 cx = 0; cx < kTexelsPerBlock; cx++)
         {
-            f32 sum[3] = {0, 0, 0};
+            u32 sum[3] = {0, 0, 0}; // integer sums, as reG2's: the same values, no float adds
             s32 n = 0;
             for (s32 y = cy * cell; y < (cy + 1) * cell; y++)
             {
@@ -288,10 +288,13 @@ void ReadTile(s32 tile)
 // the ground lets the one below show, as for tree tops and wires (render_map.py), and so does a lid without a tile.
 bool TopLid(s32 x, s32 y, s32* pHeight, u16* pLid)
 {
-    for (s32 z = kLevels - 1; z >= 0; z--)
+    // Its column's blocks, as Map_0x370::GetBlockOrNull finds them, read once (from reG2).
+    gmp_compressed_map_32* pDmap = gMap_0x370->mpDmap;
+    const gmp_col_info* pCol = reinterpret_cast<const gmp_col_info*>(&pDmap->mpColumn[*pDmap->get_base(y, x)]);
+    for (s32 z = (pCol->mHeight < kLevels ? pCol->mHeight : kLevels) - 1; z >= pCol->mOffset; z--)
     {
-        const gmp_block_info* pBlock = gMap_0x370->GetBlockOrNull(static_cast<u8>(x), static_cast<u8>(y), static_cast<u8>(z));
-        const s32 tile = pBlock ? pBlock->mLid & block_face::tile_idx_mask : 0;
+        const gmp_block_info* pBlock = &pDmap->mBlock[pCol->mBlockd[z - pCol->mOffset]];
+        const s32 tile = pBlock->mLid & block_face::tile_idx_mask;
         if (!tile || tile >= kStyleTiles)
         {
             continue;

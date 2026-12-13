@@ -1,5 +1,15 @@
 reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's extras.
 
+## New in 1.0.1
+
+Fixes and speed from reG2's latest work:
+
+- Peds see the player as in the original at any CAMERA ZOOM: zoomed out, cops and gangs no longer spot you from across the screen; zoomed in, nothing off the screen spots you. The scripts' "is it on screen" tests see everything drawn, so a job that wants its target on screen passes when it is, at any zoom.
+- "Sink or Swim" (Residential): the script sees the crane by its base, where it picks the car up, not only by its rotor.
+- A car dropped onto a crusher: the last place that could read a car's shape before it was ever drawn is fixed too.
+- BLOOD EFFECTS cost less: blood off the screen, and layers with no blood or only dried blood, are skipped.
+- The MINIMAP's map is built a little faster as a level loads.
+
 ## Install
 
 1. A Vita with HENkaku or Ensō, and VitaShell.
@@ -31,7 +41,7 @@ The first start compiles the shaders for a few seconds; they are kept after that
 - A car blown up by another car's explosion counts for every car kill frenzy, as it did only for the explosives' ones: "20 cop cars with the electro gun" no longer wants each car shocked by hand.
 - CHEATS: FRENZY TIME (a kill frenzy's time X1.5, X2 or X3) and FRENZY TARGETS (X0.75, X0.5 or X0.25 of what it asks for), its timer and counter with them.
 - A church saves the game again for a player who walks out of it by any side and comes back; it did only after leaving to the west or the south.
-- What is on the sides of the 16:9 screen counts as on screen, where only its 4:3 middle did: peds there see the player and go for him, and the scripts' "is it on screen" tests see items there (from reG2).
+- What is on the sides of the 16:9 screen counts as on screen, where only its 4:3 middle did: peds there see the player and go for him, and the scripts' "is it on screen" tests see items there; CAMERA ZOOM changes only the picture, not what peds see (from reG2).
 - The GTA2 logo no longer shows a line of its edge around the settings pages' title, on a screen bigger than 640x480 (the Vita's included).
 - A church save keeps the armour, the jail card and the timed power-ups: the game read them back from a save but never wrote them.
 - BLOOD EFFECTS (GAME, under BLOOD, on in ENHANCED; from reG2): cars keep the blood of the peds they run over, and tyres, feet and shots stain the ground. Footprints and stains are drawn one quad each, where reG2 draws them a quad a texel: a quarter of the quads in a massacre.

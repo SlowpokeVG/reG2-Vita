@@ -131,8 +131,10 @@ bool Camera::IsSpriteInView(Sprite* pSprite, s32 wide_view)
     Fix16 half_width;
     half_width = mCurPos.mZ - pSprite->mZpos + kFpEight_676840;
 #if defined(GTA2_PORT)
-    // Port: CAMERA ZOOM setting, applied as in UpdateBoundaries so that this test matches the drawn view.
-    half_width = half_width / (PortCameraZoom(mCurPos.mZoom) * kTwo_676820);
+    // Port: this box is measured at the original's zoom, whatever CAMERA ZOOM or CAR ZOOM (both in mZoom) do to the
+    // picture, so the game logic stays the original's; only the wasted close-up (zoom 3.55 and up) is kept (from reG2).
+    const Fix16 zoom = mCurPos.mZoom >= kFpThreePoint55 ? mCurPos.mZoom : kDefaultZoom;
+    half_width = half_width / (zoom * kTwo_676820);
 #else
     half_width = half_width / (mCurPos.mZoom * kTwo_676820);
 #endif
@@ -144,13 +146,9 @@ bool Camera::IsSpriteInView(Sprite* pSprite, s32 wide_view)
 
     Fix16 half_height = (half_width * kFpThreeQuarters_6766F4);
 #if defined(GTA2_PORT)
-    // Port: widescreen, the view's sides as wide as the drawn view (UpdateBoundaries), its height the 4:3 one. Scripts
-    // test with it whether an item is on screen, peds whether the player can see them before they go for him: on the
-    // Vita's 16:9 screen a ped on its sides, outside the 4:3 middle, was out of sight (from reG2's fix for issue 155).
-    if (mScreenPxWidth * 3 > mScreenPxHeight * 4)
-    {
-        half_width = half_width * Fix16(mScreenPxWidth) / Fix16(mScreenPxHeight * 4 / 3);
-    }
+    // Port: a wide screen widens the box to its sides (up to 16:9, PortScriptViewWidthFactor); the height stays 4:3.
+    // Scripts test with it whether an item is on screen, peds whether the player can see them before they go for him.
+    half_width = half_width * PortScriptViewWidthFactor(this);
 #endif
 
     Fix16_Rect rect;
@@ -159,6 +157,36 @@ bool Camera::IsSpriteInView(Sprite* pSprite, s32 wide_view)
                    mCurPos.mX + half_width,
                    mCurPos.mY - half_height,
                    mCurPos.mY + half_height);
+#if defined(GTA2_PORT)
+    // Port: the box is then matched to the picture (mViewBounds, the drawn view; from reG2). A script sees the box plus
+    // all that is drawn, so what the player sees counts as on screen at any zoom; a ped only sees what of the box is
+    // drawn, so nothing off the picture spots the player. A replay keeps the original's box alone.
+    if (gPortScriptView && !PortReplaying())
+    {
+        // The drawn view's centre and half size, shrunk by 0.8 for IS_ITEM_ONSCREEN as the box above, then the box grown to hold it
+        const Fix16 scale = wide_view == 1 ? kFpPoint8 : Fix16(1);
+        const Fix16 half_w = (mViewBounds.mRight - mViewBounds.mLeft) * kFpHalf_67671C * scale;
+        const Fix16 half_h = (mViewBounds.mBottom - mViewBounds.mTop) * kFpHalf_67671C * scale;
+        const Fix16 cx = (mViewBounds.mLeft + mViewBounds.mRight) * kFpHalf_67671C;
+        const Fix16 cy = (mViewBounds.mTop + mViewBounds.mBottom) * kFpHalf_67671C;
+        rect.mLeft = cx - half_w < rect.mLeft ? cx - half_w : rect.mLeft;
+        rect.mRight = cx + half_w > rect.mRight ? cx + half_w : rect.mRight;
+        rect.mTop = cy - half_h < rect.mTop ? cy - half_h : rect.mTop;
+        rect.mBottom = cy + half_h > rect.mBottom ? cy + half_h : rect.mBottom;
+    }
+    else if (!PortReplaying())
+    {
+        // The box cut to the drawn view: nothing of it left (zoomed in a lot) means not seen
+        rect.mLeft = rect.mLeft < mViewBounds.mLeft ? mViewBounds.mLeft : rect.mLeft;
+        rect.mRight = rect.mRight > mViewBounds.mRight ? mViewBounds.mRight : rect.mRight;
+        rect.mTop = rect.mTop < mViewBounds.mTop ? mViewBounds.mTop : rect.mTop;
+        rect.mBottom = rect.mBottom > mViewBounds.mBottom ? mViewBounds.mBottom : rect.mBottom;
+        if (rect.mLeft >= rect.mRight || rect.mTop >= rect.mBottom)
+        {
+            return false;
+        }
+    }
+#endif
 
     Fix16_Rect* pBox = &pSprite->mpCollisionShape->mBoundingBox;
     if (rect.mLeft.IntervalIntersectsRange_438FB0_inline(rect.mRight, pBox->mLeft, pBox->mRight) &&

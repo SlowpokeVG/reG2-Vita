@@ -232,6 +232,12 @@ struct PortUiTop
 };
 // The screen's width over that of a 4:3 screen of the same height (1 when not wider).
 Fix16 PortViewWidthFactor();
+// Camera::IsSpriteInView's width over its 4:3 one: the screen's up to 16:9, 16:9 in a network game, 1 in a replay.
+Fix16 PortScriptViewWidthFactor(const Camera* pCam);
+// An attract demo or a recorded input replay plays (PortSaves::Replaying).
+bool PortReplaying();
+// Set while a script tests whether an item is on screen (Game::IsSpriteInAnyPlayerView), unset for a ped's sight.
+extern bool gPortScriptView;
 // A camera zoom with the zoom setting (a network game: the server's step) applied, for everything that depends on the view's size.
 Fix16 PortCameraZoom(Fix16 zoom);
 // How many times the original's view (its 4:3 screen at the default zoom) the local player's holds, 1 to 16: the screen's

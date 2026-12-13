@@ -102,7 +102,9 @@ The original's bugs fixed in this port, on top of reG2's:
 Taken from reG2 after this port began: turning on EXPLODING SCORES in a game no longer crashes; the arrows point at
 targets at every camera zoom; the MAP moves over the whole city; far 3D sounds are no longer louder than near ones;
 a car's emptied weapon no longer stays in the player's hand; the sides of the 16:9 screen count as on screen (peds
-there see the player, the scripts see items there).
+there see the player, the scripts see items there); peds see the player as in the original at any CAMERA ZOOM, and
+the scripts see all that is drawn; "Sink or Swim" sees the crane by its base; a second crusher crash; BLOOD EFFECTS
+skip the blood off the screen.
 
 ## Not on the Vita
 
