@@ -117,7 +117,9 @@ blocks (more the nearer it is) and when the car he drives crashes (more the hard
 The intro movie (`data/Movie/intro.bik`, after `preintro.bik` in the editions that have one) plays as in
 the original, and any key or a pad button that works in the menus skips it. libbink decodes it at the file's
 frame rate and shows it in true colour, letterboxed, whatever the renderer settings; its sound goes through
-the game's mixer. A thread of the movie's own decodes it three frames ahead (on the Vita's cores 1 and 2), so
+the game's mixer. On a screen wider than 4:3 (in the ASPECT RATIO's shape where one is set) the frame is cut to
+the screen's shape, up to 16:9, its middle rows across the whole width: the movie's own black bars go, and at
+16:9 eleven lines of the picture above and below them, more of the logos drawn on the whole frame. A thread of the movie's own decodes it three frames ahead (on the Vita's cores 1 and 2), so
 the main thread only shows each frame; the log gives the frames shown late and the mixes the sound ran out in. The start turns `do_play_movie` on once, as soon as the game has the intro; set to 0
 afterwards, it stays. A movie that cannot be decoded is skipped.
 Renderer options are in `gta2gl.ini` (`renderer/gta2gl.ini.example`);
