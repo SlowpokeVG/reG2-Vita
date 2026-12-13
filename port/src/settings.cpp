@@ -86,27 +86,27 @@ const Id kGraphicsSettings[] = {kPreset,
 // there is no OpenAL for 3D sound.
 #if defined(__EMSCRIPTEN__)
 const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kMainMenu, kPauseMenu, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale, kSafeArea,
-                               kMinimap, kMinimapSkin, kMinimapOnly, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleOutline, kSubtitleBox};
+                               kMinimap, kMinimapSkin, kMinimapOnly, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleKeyWords, kSubtitleOutline, kSubtitleBox};
 #elif defined(__ANDROID__)
 // Android: always full screen at the display's mode, and no OpenAL for 3D sound.
 const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kMainMenu, kPauseMenu, kVsync, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera,
                                kHudGroup, kHudScale, kSafeArea, kMinimap, kMinimapSkin, kMinimapOnly,
-                               kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleOutline, kSubtitleBox,
+                               kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleKeyWords, kSubtitleOutline, kSubtitleBox,
                                kTouchGroup, kTouchControls, kTouchSize, kTouchOpacity};
 #elif defined(__vita__)
 // The Vita: always its whole screen at its refresh, which has no overscan to keep clear.
 const Id kDisplaySettings[] = {kScreenGroup, kMainMenu, kPauseMenu, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup,
-                               kHudScale, kMinimap, kMinimapSkin, kMinimapOnly, kSubtitlesGroup, kSubtitleColour, kHighlightColour,
+                               kHudScale, kMinimap, kMinimapSkin, kMinimapOnly, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleKeyWords,
                                kSubtitleOutline, kSubtitleBox};
 #else
 const Id kDisplaySettings[] = {kScreenGroup, kFullScreen, kDisplayMode, kAspectRatio, kMainMenu, kPauseMenu, kVsync, kFrameLimit, kShowFps,
                                kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale, kSafeArea, kMinimap, kMinimapSkin,
-                               kMinimapOnly, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleOutline, kSubtitleBox};
+                               kMinimapOnly, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleKeyWords, kSubtitleOutline, kSubtitleBox};
 #endif
 #else
 const Id kGraphicsSettings[] = {kHeadlights, kLightEffects, kPerformanceGroup, kMulticore, kProfiler};
 const Id kDisplaySettings[] = {kScreenGroup, kFullScreen, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale,
-                               kSafeArea, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleOutline};
+                               kSafeArea, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleKeyWords, kSubtitleOutline};
 #endif
 const s32 kNumGraphicsSettings = sizeof(kGraphicsSettings) / sizeof(kGraphicsSettings[0]);
 const s32 kNumDisplaySettings = sizeof(kDisplaySettings) / sizeof(kDisplaySettings[0]);
@@ -138,7 +138,7 @@ const wchar_t* const kNames[kCount] = {L"SOUND EFFECTS", L"MUSIC", L"3D SOUND", 
                                        L"FREE CAR SHOPS", L"OPEN ALL CITIES", L"ONLY ELVISES", L"MUGGERS EVERYWHERE", L"NAKED PEDS",
                                        L"MINI CARS", L"MONEY", L"LIVES", L"MULTIPLIER", L"WANTED LEVEL", L"RESPECT", L"RESPECT",
                                        L"RESPECT", L"MAIN MENU", L"PAUSE MENU", L"WHOLE MAP", L"TEXT COLOUR",
-                                       L"HIGHLIGHT COLOUR", L"OUTLINE", L"BACKGROUND"};
+                                       L"HIGHLIGHT COLOUR", L"OUTLINE", L"BACKGROUND", L"KEY WORDS ONLY"};
 const wchar_t* const kGroupNames[kGroupsEnd - kCount - 1] = {L"SAVES", L"DIFFICULTY", L"TIME OF DAY", L"LIGHTING", L"IMAGE", L"SCREEN", L"VIEW", L"HUD", L"TOUCH SCREEN",
                                                                   L"PERFORMANCE", L"PLAYER", L"STREETS", L"KILL FRENZIES", L"RESPECT", L"SUBTITLES"};
 
@@ -703,6 +703,9 @@ const Translation kTranslations[] = {
     {L"THE BRIEFS' LETTERS AS IN 1999", NULL, {L"LES LETTRES COMME EN 1999", L"DIE BUCHSTABEN WIE 1999", L"LE LETTERE COME NEL 1999", L"LAS LETRAS COMO EN 1999"}},
     {L"A DARK SHADOW UNDER THE BRIEFS' LETTERS", NULL, {L"UNE OMBRE SOMBRE SOUS LES LETTRES", L"EIN DUNKLER SCHATTEN UNTER DEN BUCHSTABEN", L"UN'OMBRA SCURA SOTTO LE LETTERE", L"UNA SOMBRA OSCURA BAJO LAS LETRAS"}},
     {L"A DARK OUTLINE AROUND THE BRIEFS' LETTERS", NULL, {L"UN CONTOUR SOMBRE AUTOUR DES LETTRES", L"EINE DUNKLE KONTUR UM DIE BUCHSTABEN", L"UN CONTORNO SCURO INTORNO ALLE LETTERE", L"UN CONTORNO OSCURO ALREDEDOR DE LAS LETRAS"}},
+    {L"KEY WORDS ONLY", NULL, {L"MOTS CLES SEULS", L"NUR SCHLÜSSELWÖRTER", L"SOLO PAROLE CHIAVE", L"SOLO PALABRAS CLAVE"}},
+    {L"THE HIGHLIGHT COLOUR FOR KEY WORDS ONLY, IN EVERY BRIEF", NULL, {L"LA COULEUR DES MOTS CLES POUR EUX SEULS, DANS CHAQUE MISSION", L"DIE HERVORHEBUNG NUR FÜR SCHLÜSSELWÖRTER, IN JEDEM AUFTRAG", L"IL COLORE EVIDENZIATO SOLO PER LE PAROLE CHIAVE, IN OGNI INCARICO", L"EL COLOR DE RESALTADO SOLO PARA LAS PALABRAS CLAVE, EN CADA ENCARGO"}},
+    {L"AS IN 1999: SOME BRIEFS HIGHLIGHTED WHOLE BUT THEIR KEY WORDS", NULL, {L"COMME EN 1999: DES MISSIONS EN SURBRILLANCE SAUF LEURS MOTS CLES", L"WIE 1999: MANCHE AUFTRÄGE GANZ HERVORGEHOBEN, AUSSER DEN SCHLÜSSELWÖRTERN", L"COME NEL 1999: ALCUNI INCARICHI EVIDENZIATI INTERI TRANNE LE PAROLE CHIAVE", L"COMO EN 1999: ALGUNOS ENCARGOS RESALTADOS ENTEROS SALVO SUS PALABRAS CLAVE"}},
     {L"A DARK BOX BEHIND THE BRIEFS, FOR BRIGHT STREETS", NULL, {L"UN FOND SOMBRE DERRIERE LES MISSIONS", L"EIN DUNKLER KASTEN HINTER DEN AUFTRÄGEN", L"UN RIQUADRO SCURO DIETRO GLI INCARICHI", L"UN RECUADRO OSCURO TRAS LOS ENCARGOS"}},
     {L"LIVES", NULL, {L"VIES", L"LEBEN", L"VITE", L"VIDAS"}},
     {L"MULTIPLIER", NULL, {L"MULTIPLICATEUR", L"MULTIPLIKATOR", L"MOLTIPLICATORE", L"MULTIPLICADOR"}},
@@ -1106,6 +1109,9 @@ const RussianText kRussian[] = {
     {L"A DARK SHADOW UNDER THE BRIEFS' LETTERS", L"ТЕМНАЯ ТЕНЬ ПОД БУКВАМИ"},
     {L"A DARK OUTLINE AROUND THE BRIEFS' LETTERS", L"ТЕМНАЯ ОБВОДКА ВОКРУГ БУКВ"},
     {L"A DARK BOX BEHIND THE BRIEFS, FOR BRIGHT STREETS", L"ТЕМНАЯ ПОДЛОЖКА ПОД ЗАДАНИЯМИ"},
+    {L"KEY WORDS ONLY", L"КЛЮЧЕВЫЕ СЛОВА"},
+    {L"THE HIGHLIGHT COLOUR FOR KEY WORDS ONLY, IN EVERY BRIEF", L"ЦВЕТ ВЫДЕЛЕНИЯ ТОЛЬКО У КЛЮЧЕВЫХ СЛОВ, ВО ВСЕХ ЗАДАНИЯХ"},
+    {L"AS IN 1999: SOME BRIEFS HIGHLIGHTED WHOLE BUT THEIR KEY WORDS", L"КАК В 1999: ЧАСТЬ ЗАДАНИЙ ВЫДЕЛЕНА ЦЕЛИКОМ, КРОМЕ КЛЮЧЕВЫХ СЛОВ"},
     {L"LIVES", L"ЖИЗНИ"},
     {L"MULTIPLIER", L"МНОЖИТЕЛЬ"},
     {L"WANTED LEVEL", L"РОЗЫСК"},
@@ -1397,6 +1403,8 @@ const char* ScreenName(Id id)
             return "port_subtitle_outline";
         case kSubtitleBox:
             return "port_subtitle_box";
+        case kSubtitleKeyWords:
+            return "port_subtitle_key_words";
         default:
             return "car_headlights";
     }
@@ -2156,6 +2164,11 @@ s32 SubtitleOutline()
     return Clamp(Screen(kSubtitleOutline), 0, kNumSubtitleOutlines - 1);
 }
 
+bool SubtitleKeyWords()
+{
+    return Screen(kSubtitleKeyWords) != 0;
+}
+
 bool SubtitleBox()
 {
 #if defined(GTA2_PORT_SDL)
@@ -2479,6 +2492,9 @@ const wchar_t* Help(Id id)
         }
         case kSubtitleBox:
             return L"A DARK BOX BEHIND THE BRIEFS, FOR BRIGHT STREETS";
+        case kSubtitleKeyWords:
+            return Screen(id) ? L"THE HIGHLIGHT COLOUR FOR KEY WORDS ONLY, IN EVERY BRIEF"
+                              : L"AS IN 1999: SOME BRIEFS HIGHLIGHTED WHOLE BUT THEIR KEY WORDS";
         default:
             return NULL;
     }
@@ -3112,6 +3128,7 @@ void Change(Id id, s32 delta)
         case kMiniCars:
         case kWholeMap:
         case kSubtitleBox:
+        case kSubtitleKeyWords:
             gRegistry.Set_Screen_Setting(ScreenName(id), Screen(id) ? 0 : 1);
             break;
         case kEndlessAmmo:

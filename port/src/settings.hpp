@@ -103,6 +103,9 @@ enum Id
     kHighlightColour,
     kSubtitleOutline,
     kSubtitleBox,
+    // SUBTITLES' KEY WORDS ONLY: HIGHLIGHT COLOUR for a brief's key words only, also where the original highlights the
+    // whole brief but them.
+    kSubtitleKeyWords,
     kCount,
     // Group titles in the pages' lists: the settings after one, up to the next, are under it.
     kSavesGroup,
@@ -226,6 +229,7 @@ s32 SubtitleColour();
 s32 HighlightColour();
 s32 SubtitleOutline();
 bool SubtitleBox();
+bool SubtitleKeyWords();
 
 // AUTOSAVE: a save after each job and on quitting, beside the church's (autosave.hpp).
 bool Autosave();

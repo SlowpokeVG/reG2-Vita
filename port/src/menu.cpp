@@ -97,7 +97,8 @@ struct Item
     const wchar_t* mTitle; // its group's title above it, in English, NULL if none
 };
 
-const s32 kMaxItems = 21;
+// A page's lines: DISPLAY's are the most, 24 with Android's TOUCH SCREEN and BACK; SettingsPage keeps to the room.
+const s32 kMaxItems = 32;
 const wchar_t* const kTitles[kNumPages] = {L"OPTIONS", L"GAME", L"GRAPHICS", L"DISPLAY", L"SOUND", L"CHEATS", L"CONTROLS", L"STATISTICS",
                                            L"MISSION TRANSCRIPT", L"MAP", L"LOAD GAME", L"LOAD GAME", L"QUIT GAME", L"PLAYERS",
                                            L"MONEY AND RESPECT"};
@@ -241,7 +242,7 @@ s32 SettingsPage(Item* pItems, const PortSettings::Id* pIds, s32 count)
         {
             pTitle = PortSettings::Name(pIds[i]);
         }
-        else if (PortSettings::Shown(pIds[i]))
+        else if (PortSettings::Shown(pIds[i]) && n < kMaxItems - 1)
         {
             pItems[n++] = Item{kSetting, pIds[i], false, pTitle};
             pTitle = NULL;

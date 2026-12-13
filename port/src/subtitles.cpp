@@ -122,8 +122,9 @@ void DrawBox(const wchar_t* pStr, s32 y, u16 font)
 
 void DrawText(const wchar_t* pStr, s32 y, u16 font)
 {
-    // TEXT COLOUR for most of the letters, HIGHLIGHT COLOUR for the rest, on whichever side of the '#'s they are.
-    const bool swap = MostlyBetween(pStr);
+    // KEY WORDS ONLY: TEXT COLOUR for most of the letters, HIGHLIGHT COLOUR for the rest, on whichever side of the '#'s
+    // they are. Off, as the original: HIGHLIGHT COLOUR between them.
+    const bool swap = PortSettings::SubtitleKeyWords() && MostlyBetween(pStr);
     sOutColour = swap ? PortSettings::HighlightColour() : PortSettings::SubtitleColour();
     sInColour = swap ? PortSettings::SubtitleColour() : PortSettings::HighlightColour();
     s32 paletteType;

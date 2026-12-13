@@ -336,11 +336,11 @@ first remap, the original's highlight), PURPLE, GREEN, BLUE, ORANGE, RED, GREY, 
 the letters drawn a second time, added, so twice their colour as far as white (BRIGHT GREY is nearly white). OUTLINE
 (`port_subtitle_outline`) draws the letters in black first, once a pixel down and right (SHADOW) or in the 8 directions
 around (OUTLINE), a whole screen pixel or more. BACKGROUND (`port_subtitle_box`, SDL builds) puts a box of black at 60%
-behind the face and the text, not on MESSAGES' page. TEXT COLOUR is for most of a brief's letters and HIGHLIGHT COLOUR for
-the rest, on whichever side of the `#`s they are: 204 of the 713 English briefs with a `#` (195 of Buka's 714) are one
-highlight with their key words out of it ("#Apart from neutral areas like this one, ... the #Zaibatsu# in grey, ...#"),
-which the original drew TEAL with GOLD words. At first GOLD, TEAL, OFF and OFF: the original's look but for those, GOLD
-with TEAL words as the others.
+behind the face and the text, not on MESSAGES' page. 204 of the 713 English briefs with a `#` (195 of Buka's 714) are one
+highlight with their key words out of it ("#Apart from neutral areas like this one, ... the #Zaibatsu# in grey, ...#"):
+the original draws them in the highlight's colour with the key words in the text's. KEY WORDS ONLY
+(`port_subtitle_key_words`) gives TEXT COLOUR to most of a brief's letters and HIGHLIGHT COLOUR to the rest, on whichever
+side of the `#`s they are. At first GOLD, TEAL, OFF, OFF and OFF: the original's look.
 
 Saves are kept per city, in `player/`:
 
