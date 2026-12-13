@@ -35,6 +35,7 @@ reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's ex
 - The MAP shows the job phones and the gangs' information phones from the start, where they waited, as the shops and cranes do, for the player to have been there: the HUD's arrows led to them already.
 - CHEATS: WHOLE MAP, the MAP and the minimap as if you had been everywhere: nothing dark, every shop, garage, crane and station shown. Switched off, the places you found come back as they were; saves keep them.
 - The pause menu opens without the wait for the MAP's gang territories: they are tinted once, as the level starts, where every pause tinted the whole map again and uploaded it.
+- DISPLAY, SUBTITLES: the job briefs' TEXT COLOUR and HIGHLIGHT COLOUR, each any of the font's 10 colours (GOLD and TEAL are the original's) or a BRIGHT one, twice as light (BRIGHT GREY is nearly white); OUTLINE: a black SHADOW or OUTLINE around the letters; BACKGROUND: a dark box behind the brief. The pause menu's MESSAGES take the colours and the outline too.
 
 ## New in 1.3
 
@@ -65,6 +66,7 @@ The first start compiles the shaders for a few seconds; they are kept after that
 - CLASSIC or ENHANCED graphics (soft shadows, bloom, fire and smoke effects, true colour, headlights that light the road, new lighting, day and night).
 - A 16:9 main menu in new pictures (DISPLAY, MAIN MENU: ORIGINAL for the 1999 one).
 - A new pause menu with the city map open at once, PROGRESS, and SETTINGS and CHEATS under tabs (DISPLAY, PAUSE MENU: CLASSIC for the old one).
+- Job briefs in the colours you pick, bright, outlined or on a dark box (DISPLAY, SUBTITLES).
 - Twin stick on foot, driving on the stick, on R and L or on Cross and Square, every button rebindable.
 - Autosave, job retry, frenzy respawn, infinite lives.
 - OPTIONS, CHEATS: god mode, all weapons and the rest of the original's cheats, money, lives, wanted level and respect.

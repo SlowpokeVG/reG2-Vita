@@ -7,6 +7,10 @@
 #include "gtx_0x106C.hpp"
 #include "KanjiFont.hpp"
 #include "TextureCache.hpp"
+#if defined(GTA2_PORT)
+// Port: SUBTITLES' highlight colour and shadow.
+#include "../port/src/subtitles.hpp"
+#endif
 
 // gbh_DrawQuad flags, named as in GTA2Hax's d3ddll
 namespace quad_flag
@@ -416,6 +420,13 @@ void __stdcall DrawString(const wchar_t* pText,
         else if (text_char == L'#')
         {
             // swap palettes
+#if defined(GTA2_PORT)
+            // Port: a brief's highlighted words in SUBTITLES' HIGHLIGHT COLOUR (subtitles.hpp), which can be its text's.
+            if (PortSubtitles::Toggle(font_type, og_palette_type, og_palette, &curr_palette_type, &curr_palette))
+            {
+            }
+            else
+#endif
             if (curr_palette_type == og_palette_type && curr_palette == og_palette)
             {
                 curr_palette_type = palette_types_enum::font_remaps_8;
@@ -497,7 +508,15 @@ void __stdcall DrawString(const wchar_t* pText,
             sQuadVerts.mVerts[2].v = v.ToFloat();
             sQuadVerts.mVerts[3].v = v.ToFloat();
 
+#if defined(GTA2_PORT)
+            // Port: black for a brief's shadow or outline; in its bright pass, only the letters of a bright colour.
+            if (PortSubtitles::Draws())
+            {
+                pgbh_DrawQuad(quad_flags, pTexture, &sQuadVerts.mVerts[0], PortSubtitles::Shade());
+            }
+#else
             pgbh_DrawQuad(quad_flags, pTexture, &sQuadVerts.mVerts[0], 255);
+#endif
 
             cur_xpos += sprite_w;
         }

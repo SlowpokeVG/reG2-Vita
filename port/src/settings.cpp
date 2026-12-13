@@ -86,25 +86,27 @@ const Id kGraphicsSettings[] = {kPreset,
 // there is no OpenAL for 3D sound.
 #if defined(__EMSCRIPTEN__)
 const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kMainMenu, kPauseMenu, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale, kSafeArea,
-                               kMinimap, kMinimapSkin, kMinimapOnly};
+                               kMinimap, kMinimapSkin, kMinimapOnly, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleOutline, kSubtitleBox};
 #elif defined(__ANDROID__)
 // Android: always full screen at the display's mode, and no OpenAL for 3D sound.
 const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kMainMenu, kPauseMenu, kVsync, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera,
                                kHudGroup, kHudScale, kSafeArea, kMinimap, kMinimapSkin, kMinimapOnly,
+                               kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleOutline, kSubtitleBox,
                                kTouchGroup, kTouchControls, kTouchSize, kTouchOpacity};
 #elif defined(__vita__)
 // The Vita: always its whole screen at its refresh, which has no overscan to keep clear.
 const Id kDisplaySettings[] = {kScreenGroup, kMainMenu, kPauseMenu, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup,
-                               kHudScale, kMinimap, kMinimapSkin, kMinimapOnly};
+                               kHudScale, kMinimap, kMinimapSkin, kMinimapOnly, kSubtitlesGroup, kSubtitleColour, kHighlightColour,
+                               kSubtitleOutline, kSubtitleBox};
 #else
 const Id kDisplaySettings[] = {kScreenGroup, kFullScreen, kDisplayMode, kAspectRatio, kMainMenu, kPauseMenu, kVsync, kFrameLimit, kShowFps,
                                kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale, kSafeArea, kMinimap, kMinimapSkin,
-                               kMinimapOnly};
+                               kMinimapOnly, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleOutline, kSubtitleBox};
 #endif
 #else
 const Id kGraphicsSettings[] = {kHeadlights, kLightEffects, kPerformanceGroup, kMulticore, kProfiler};
 const Id kDisplaySettings[] = {kScreenGroup, kFullScreen, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale,
-                               kSafeArea};
+                               kSafeArea, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleOutline};
 #endif
 const s32 kNumGraphicsSettings = sizeof(kGraphicsSettings) / sizeof(kGraphicsSettings[0]);
 const s32 kNumDisplaySettings = sizeof(kDisplaySettings) / sizeof(kDisplaySettings[0]);
@@ -135,9 +137,10 @@ const wchar_t* const kNames[kCount] = {L"SOUND EFFECTS", L"MUSIC", L"3D SOUND", 
                                        L"KEEP WEAPONS", L"ENDLESS AMMO", L"DOUBLE DAMAGE", L"INVISIBILITY", L"NO LOSS IF BUSTED",
                                        L"FREE CAR SHOPS", L"OPEN ALL CITIES", L"ONLY ELVISES", L"MUGGERS EVERYWHERE", L"NAKED PEDS",
                                        L"MINI CARS", L"MONEY", L"LIVES", L"MULTIPLIER", L"WANTED LEVEL", L"RESPECT", L"RESPECT",
-                                       L"RESPECT", L"MAIN MENU", L"PAUSE MENU", L"WHOLE MAP"};
+                                       L"RESPECT", L"MAIN MENU", L"PAUSE MENU", L"WHOLE MAP", L"TEXT COLOUR",
+                                       L"HIGHLIGHT COLOUR", L"OUTLINE", L"BACKGROUND"};
 const wchar_t* const kGroupNames[kGroupsEnd - kCount - 1] = {L"SAVES", L"DIFFICULTY", L"TIME OF DAY", L"LIGHTING", L"IMAGE", L"SCREEN", L"VIEW", L"HUD", L"TOUCH SCREEN",
-                                                                  L"PERFORMANCE", L"PLAYER", L"STREETS", L"KILL FRENZIES", L"RESPECT"};
+                                                                  L"PERFORMANCE", L"PLAYER", L"STREETS", L"KILL FRENZIES", L"RESPECT", L"SUBTITLES"};
 
 struct Language
 {
@@ -164,6 +167,12 @@ const s32 kTextureFilterValues[] = {0, 2, 3, 4};
 const s32 kNumTextureFilters = sizeof(kTextureFilters) / sizeof(kTextureFilters[0]);
 // In the order of PortMinimap's kSkins (minimap.cpp).
 const wchar_t* const kMinimapSkins[] = {L"SCANNER", L"RADAR"};
+// SUBTITLES' colours: the font's own (the original's text) and its 9 remaps (the first, the original's highlight), alike in
+// every city's style and Buka's.
+const wchar_t* const kSubtitleColours[kNumSubtitleColours / 2] = {L"GOLD", L"TEAL", L"PURPLE", L"GREEN", L"BLUE",
+                                                                  L"ORANGE", L"RED", L"GREY", L"YELLOW", L"PINK"};
+const wchar_t* const kSubtitleOutlines[] = {L"OFF", L"SHADOW", L"OUTLINE"};
+const s32 kNumSubtitleOutlines = sizeof(kSubtitleOutlines) / sizeof(kSubtitleOutlines[0]);
 const s32 kNumMinimapSkins = sizeof(kMinimapSkins) / sizeof(kMinimapSkins[0]);
 // In the order of PortCarCameraMode.
 const wchar_t* const kCarCameras[] = {L"ORIGINAL", L"CENTRED", L"LOCKED"};
@@ -672,6 +681,29 @@ const Translation kTranslations[] = {
     {L"NAKED PEDS", NULL, {L"PIETONS NUS", L"NACKTE PASSANTEN", L"PEDONI NUDI", L"PEATONES DESNUDOS"}},
     {L"MINI CARS", NULL, {L"MINI VOITURES", L"MINI-AUTOS", L"MINI AUTO", L"MINICOCHES"}},
     {L"WHOLE MAP", NULL, {L"CARTE ENTIERE", L"GANZE KARTE", L"MAPPA INTERA", L"MAPA COMPLETO"}},
+    {L"SUBTITLES", NULL, {L"SOUS-TITRES", L"UNTERTITEL", L"SOTTOTITOLI", L"SUBTÍTULOS"}},
+    {L"TEXT COLOUR", NULL, {L"COULEUR DU TEXTE", L"TEXTFARBE", L"COLORE TESTO", L"COLOR DEL TEXTO"}},
+    {L"HIGHLIGHT COLOUR", NULL, {L"COULEUR DES MOTS CLES", L"HERVORHEBUNG", L"COLORE EVIDENZIATO", L"COLOR DE RESALTADO"}},
+    {L"OUTLINE", NULL, {L"CONTOUR", L"KONTUR", L"CONTORNO", L"CONTORNO"}},
+    {L"SHADOW", NULL, {L"OMBRE", L"SCHATTEN", L"OMBRA", L"SOMBRA"}},
+    {L"BACKGROUND", NULL, {L"FOND", L"HINTERGRUND", L"SFONDO", L"FONDO"}},
+    {L"GOLD", NULL, {L"OR", L"GOLD", L"ORO", L"ORO"}},
+    {L"TEAL", NULL, {L"TURQUOISE", L"TÜRKIS", L"VERDE ACQUA", L"TURQUESA"}},
+    {L"PURPLE", NULL, {L"VIOLET", L"LILA", L"VIOLA", L"MORADO"}},
+    {L"GREEN", NULL, {L"VERT", L"GRÜN", L"VERDE", L"VERDE"}},
+    {L"BLUE", NULL, {L"BLEU", L"BLAU", L"BLU", L"AZUL"}},
+    {L"ORANGE", NULL, {L"ORANGE", L"ORANGE", L"ARANCIONE", L"NARANJA"}},
+    {L"RED", NULL, {L"ROUGE", L"ROT", L"ROSSO", L"ROJO"}},
+    {L"GREY", NULL, {L"GRIS", L"GRAU", L"GRIGIO", L"GRIS"}},
+    {L"YELLOW", NULL, {L"JAUNE", L"GELB", L"GIALLO", L"AMARILLO"}},
+    {L"PINK", NULL, {L"ROSE", L"ROSA", L"ROSA", L"ROSA"}},
+    {L"BRIGHT %ls", NULL, {L"%ls VIF", L"HELLES %ls", L"%ls VIVO", L"%ls VIVO"}},
+    {L"THE COLOUR OF THE JOB BRIEFS AT THE BOTTOM OF THE SCREEN", NULL, {L"LA COULEUR DES MISSIONS EN BAS DE L'ECRAN", L"DIE FARBE DER AUFTRÄGE UNTEN IM BILD", L"IL COLORE DEGLI INCARICHI IN BASSO", L"EL COLOR DE LOS ENCARGOS ABAJO EN LA PANTALLA"}},
+    {L"THE COLOUR OF THE WORDS THE BRIEFS HIGHLIGHT", NULL, {L"LA COULEUR DES MOTS MIS EN VALEUR", L"DIE FARBE DER HERVORGEHOBENEN WÖRTER", L"IL COLORE DELLE PAROLE EVIDENZIATE", L"EL COLOR DE LAS PALABRAS RESALTADAS"}},
+    {L"THE BRIEFS' LETTERS AS IN 1999", NULL, {L"LES LETTRES COMME EN 1999", L"DIE BUCHSTABEN WIE 1999", L"LE LETTERE COME NEL 1999", L"LAS LETRAS COMO EN 1999"}},
+    {L"A DARK SHADOW UNDER THE BRIEFS' LETTERS", NULL, {L"UNE OMBRE SOMBRE SOUS LES LETTRES", L"EIN DUNKLER SCHATTEN UNTER DEN BUCHSTABEN", L"UN'OMBRA SCURA SOTTO LE LETTERE", L"UNA SOMBRA OSCURA BAJO LAS LETRAS"}},
+    {L"A DARK OUTLINE AROUND THE BRIEFS' LETTERS", NULL, {L"UN CONTOUR SOMBRE AUTOUR DES LETTRES", L"EINE DUNKLE KONTUR UM DIE BUCHSTABEN", L"UN CONTORNO SCURO INTORNO ALLE LETTERE", L"UN CONTORNO OSCURO ALREDEDOR DE LAS LETRAS"}},
+    {L"A DARK BOX BEHIND THE BRIEFS, FOR BRIGHT STREETS", NULL, {L"UN FOND SOMBRE DERRIERE LES MISSIONS", L"EIN DUNKLER KASTEN HINTER DEN AUFTRÄGEN", L"UN RIQUADRO SCURO DIETRO GLI INCARICHI", L"UN RECUADRO OSCURO TRAS LOS ENCARGOS"}},
     {L"LIVES", NULL, {L"VIES", L"LEBEN", L"VITE", L"VIDAS"}},
     {L"MULTIPLIER", NULL, {L"MULTIPLICATEUR", L"MULTIPLIKATOR", L"MOLTIPLICATORE", L"MULTIPLICADOR"}},
     {L"WANTED LEVEL", NULL, {L"NIVEAU DE RECHERCHE", L"FAHNDUNGSSTUFE", L"LIVELLO RICERCATO", L"NIVEL DE BÚSQUEDA"}},
@@ -1051,6 +1083,29 @@ const RussianText kRussian[] = {
     {L"NAKED PEDS", L"ГОЛЫЕ ПЕШЕХОДЫ"},
     {L"MINI CARS", L"МИНИ-МАШИНЫ"},
     {L"WHOLE MAP", L"ВСЯ КАРТА"},
+    {L"SUBTITLES", L"СУБТИТРЫ"},
+    {L"TEXT COLOUR", L"ЦВЕТ ТЕКСТА"},
+    {L"HIGHLIGHT COLOUR", L"ЦВЕТ ВЫДЕЛЕНИЯ"},
+    {L"OUTLINE", L"ОБВОДКА"},
+    {L"SHADOW", L"ТЕНЬ"},
+    {L"BACKGROUND", L"ПОДЛОЖКА"},
+    {L"GOLD", L"ЗОЛОТОЙ"},
+    {L"TEAL", L"БИРЮЗОВЫЙ"},
+    {L"PURPLE", L"ФИОЛЕТОВЫЙ"},
+    {L"GREEN", L"ЗЕЛЕНЫЙ"},
+    {L"BLUE", L"СИНИЙ"},
+    {L"ORANGE", L"ОРАНЖЕВЫЙ"},
+    {L"RED", L"КРАСНЫЙ"},
+    {L"GREY", L"СЕРЫЙ"},
+    {L"YELLOW", L"ЖЕЛТЫЙ"},
+    {L"PINK", L"РОЗОВЫЙ"},
+    {L"BRIGHT %ls", L"ЯРКИЙ %ls"},
+    {L"THE COLOUR OF THE JOB BRIEFS AT THE BOTTOM OF THE SCREEN", L"ЦВЕТ ЗАДАНИЙ ВНИЗУ ЭКРАНА"},
+    {L"THE COLOUR OF THE WORDS THE BRIEFS HIGHLIGHT", L"ЦВЕТ ВЫДЕЛЕННЫХ СЛОВ В ЗАДАНИЯХ"},
+    {L"THE BRIEFS' LETTERS AS IN 1999", L"БУКВЫ КАК В 1999"},
+    {L"A DARK SHADOW UNDER THE BRIEFS' LETTERS", L"ТЕМНАЯ ТЕНЬ ПОД БУКВАМИ"},
+    {L"A DARK OUTLINE AROUND THE BRIEFS' LETTERS", L"ТЕМНАЯ ОБВОДКА ВОКРУГ БУКВ"},
+    {L"A DARK BOX BEHIND THE BRIEFS, FOR BRIGHT STREETS", L"ТЕМНАЯ ПОДЛОЖКА ПОД ЗАДАНИЯМИ"},
     {L"LIVES", L"ЖИЗНИ"},
     {L"MULTIPLIER", L"МНОЖИТЕЛЬ"},
     {L"WANTED LEVEL", L"РОЗЫСК"},
@@ -1334,6 +1389,14 @@ const char* ScreenName(Id id)
             return "port_pause_menu";
         case kWholeMap:
             return "port_whole_map";
+        case kSubtitleColour:
+            return "port_subtitle_colour";
+        case kHighlightColour:
+            return "port_highlight_colour";
+        case kSubtitleOutline:
+            return "port_subtitle_outline";
+        case kSubtitleBox:
+            return "port_subtitle_box";
         default:
             return "car_headlights";
     }
@@ -1386,6 +1449,11 @@ s32 ScreenDefault(Id id)
     if (id == kVibration || id == kMainMenu || id == kPauseMenu)
     {
         return 1;
+    }
+    // The original's highlight: the font's first remap.
+    if (id == kHighlightColour)
+    {
+        return 2;
     }
     if (id == kPedDensity || id == kTrafficDensity)
     {
@@ -2073,6 +2141,30 @@ bool WholeMap()
     return Screen(kWholeMap) != 0;
 }
 
+s32 SubtitleColour()
+{
+    return Clamp(Screen(kSubtitleColour), 0, kNumSubtitleColours - 1);
+}
+
+s32 HighlightColour()
+{
+    return Clamp(Screen(kHighlightColour), 0, kNumSubtitleColours - 1);
+}
+
+s32 SubtitleOutline()
+{
+    return Clamp(Screen(kSubtitleOutline), 0, kNumSubtitleOutlines - 1);
+}
+
+bool SubtitleBox()
+{
+#if defined(GTA2_PORT_SDL)
+    return Screen(kSubtitleBox) != 0;
+#else
+    return false;
+#endif
+}
+
 namespace
 {
 // MONEY AND RESPECT's player: the local one of a single player game but a replay, NULL otherwise.
@@ -2375,6 +2467,18 @@ const wchar_t* Help(Id id)
             return L"NEW CARS ARE HALF THE SIZE";
         case kWholeMap:
             return L"THE MAP AND MINIMAP SHOW EVERY PLACE, AS IF EXPLORED";
+        case kSubtitleColour:
+            return L"THE COLOUR OF THE JOB BRIEFS AT THE BOTTOM OF THE SCREEN";
+        case kHighlightColour:
+            return L"THE COLOUR OF THE WORDS THE BRIEFS HIGHLIGHT";
+        case kSubtitleOutline:
+        {
+            static const wchar_t* const kHelp[] = {L"THE BRIEFS' LETTERS AS IN 1999", L"A DARK SHADOW UNDER THE BRIEFS' LETTERS",
+                                                   L"A DARK OUTLINE AROUND THE BRIEFS' LETTERS"};
+            return kHelp[SubtitleOutline()];
+        }
+        case kSubtitleBox:
+            return L"A DARK BOX BEHIND THE BRIEFS, FOR BRIGHT STREETS";
         default:
             return NULL;
     }
@@ -2763,6 +2867,24 @@ void Value(Id id, wchar_t* pOut)
         case kMinimapSkin:
             wcscpy(pOut, Translate(kMinimapSkins[MinimapSkin()]));
             break;
+        case kSubtitleColour:
+        case kHighlightColour:
+        {
+            const s32 colour = id == kSubtitleColour ? SubtitleColour() : HighlightColour();
+            const wchar_t* pName = Translate(kSubtitleColours[colour / 2]);
+            if (colour % 2)
+            {
+                swprintf(pOut, Translate(L"BRIGHT %ls"), pName);
+            }
+            else
+            {
+                wcscpy(pOut, pName);
+            }
+            break;
+        }
+        case kSubtitleOutline:
+            wcscpy(pOut, Translate(kSubtitleOutlines[SubtitleOutline()]));
+            break;
         case kMainMenu:
             wcscpy(pOut, Translate(Screen(id) ? L"NEW" : L"ORIGINAL"));
             break;
@@ -2989,6 +3111,7 @@ void Change(Id id, s32 delta)
         case kNakedPeds:
         case kMiniCars:
         case kWholeMap:
+        case kSubtitleBox:
             gRegistry.Set_Screen_Setting(ScreenName(id), Screen(id) ? 0 : 1);
             break;
         case kEndlessAmmo:
@@ -3153,6 +3276,15 @@ void Change(Id id, s32 delta)
             break;
         case kMinimapSkin:
             gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(MinimapSkin() + delta, kNumMinimapSkins));
+            break;
+        case kSubtitleColour:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(SubtitleColour() + delta, kNumSubtitleColours));
+            break;
+        case kHighlightColour:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(HighlightColour() + delta, kNumSubtitleColours));
+            break;
+        case kSubtitleOutline:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(SubtitleOutline() + delta, kNumSubtitleOutlines));
             break;
         case kSafeArea:
             sSafeArea = Clamp(SafeAreaPercent() + delta, 0, kMaxSafeArea);

@@ -329,6 +329,15 @@ middle, and the crimes as the city's end lists them, in the game's words (`carja
 `murder`, `cop_kl` but in French, `gng_kl`). The pages' settings take effect at once: CAMERA ZOOM shows behind
 the shade. CLASSIC keeps the list of before.
 
+DISPLAY's SUBTITLES (`subtitles.cpp`) are for the job briefs at the bottom of the screen and the pause menu's MESSAGES.
+TEXT COLOUR (`port_subtitle_colour`) and HIGHLIGHT COLOUR (`port_highlight_colour`, the words between `#`s) each take
+one of the font's 10 colours, alike in every city's style and Buka's: GOLD (its own, the original's text), TEAL (its
+first remap, the original's highlight), PURPLE, GREEN, BLUE, ORANGE, RED, GREY, YELLOW and PINK, and each also BRIGHT:
+the letters drawn a second time, added, so twice their colour as far as white (BRIGHT GREY is nearly white). OUTLINE
+(`port_subtitle_outline`) draws the letters in black first, once a pixel down and right (SHADOW) or in the 8 directions
+around (OUTLINE), a whole screen pixel or more. BACKGROUND (`port_subtitle_box`, SDL builds) puts a box of black at 60%
+behind the face and the text, not on MESSAGES' page. As the original's (GOLD, TEAL, OFF, OFF) at first.
+
 Saves are kept per city, in `player/`:
 
 - A church save goes to `plyslotN.svg`, as in the original, and to a copy for its city. It keeps the power-ups (armour,

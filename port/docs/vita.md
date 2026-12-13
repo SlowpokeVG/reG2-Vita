@@ -152,6 +152,10 @@ Status: builds to a VPK (`port/vita`) and plays on a Vita at 60 frames per secon
   host memory read thousands of points both ways). An upload with other texels (the score's rolling digits, a few
   times a frame) puts the copy at a new place; the old one is taken again after 8 frames, as a tile's cell. PROFILER's
   draw calls line has `the HUD's`, its textures line the HUD's sprites in the atlas and their cells.
+- **SUBTITLES.** A brief's OUTLINE draws its letters 8 more times in black (SHADOW once), and a BRIGHT colour once
+  more with additive blending: a brief of 150 letters is 1350 quads with OUTLINE and a bright colour, where it was 150,
+  while it is on the screen. They are the HUD's quads as the rest of its text; the bright pass is one change of blending
+  and back.
 - **Sprite atlas.** With the tiles in one texture, the game's sprites were still a texture each, and each new one
   started a draw call (its soft shadow with it): 148 to 286 draw calls a frame in 1.2's busiest scenes, 130 to 270 of
   them ended by another texture, where PROFILER's forecast with one texture for the game's and the shadows with
