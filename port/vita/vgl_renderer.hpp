@@ -159,6 +159,8 @@ class VGLRenderer : public IRenderer
         f32 u, v;
     };
     void SetAttributes(const BatchVertex* pVerts);
+    // A batch's draw call with the program for it, its texture bound (Flush)
+    void DrawBatch(const BatchVertex* pVerts, s32 count, s32 kind, u32 state, bool shadow);
     unsigned long long CoveredPixels(const BatchVertex* pVerts, s32 count) const;
     // What a draw goes into the batch with (KeyOf): the texture and state the batch takes, the state CountForecast takes,
     // a soft shadow's, how its UVs move (mOffU + u * mScale where mMoved) and its colours change (rgba & mColourAnd |
@@ -187,7 +189,6 @@ class VGLRenderer : public IRenderer
     bool Linear(u32 state) const;
     BatchVertex* Reserve(const BatchKey& key, s32 count);
     static void PackCorners(const RVertex* pVerts, s32 count, const BatchKey& key, BatchVertex* pOut);
-    bool mBatchShadows; // a soft shadow among the batch's (Reserve)
     // The tile atlas: the game's tiles (64 texels square, mDrawKind kDrawTile at their first upload) in one texture, so
     // that a layer's tiles are a few draw calls instead of one each. Each in a cell with its edge texels repeated around it
     // (as CLAMP_TO_EDGE does), its mip levels made here and written into the texture's memory directly: vitaGL's
@@ -297,6 +298,10 @@ class VGLRenderer : public IRenderer
 
     std::vector<BatchVertex> mBatch; // its first mBatchCount
     s32 mBatchCount;
+    // The soft shadows of the batch's run of draws (its texture and state, KeyOf's), drawn in a call of their own before
+    // it (Flush); its first mShadowCount
+    std::vector<BatchVertex> mShadowBatch;
+    s32 mShadowCount;
     RTexture* mBatchTex;
     u32 mBatchState;
     u32 mAppliedState;
@@ -312,7 +317,7 @@ class VGLRenderer : public IRenderer
 
     // PROFILER's counts: the draws' kind and the batch's, why the next Flush ends the batch, the frame (BeginScene's)
     PortProfile::RenderStats mStats;
-    s32 mDrawKind, mBatchKind;
+    s32 mDrawKind, mBatchKind, mShadowKind;
     s32 mFlushReason;
     u32 mFrameNo;
     // The batches there would be with the game's sprites and tiles in one texture, and also with the soft shadows in the

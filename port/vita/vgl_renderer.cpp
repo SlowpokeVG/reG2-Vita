@@ -59,73 +59,70 @@ const char* kGlowFS =
     "    gl_FragColor = o;\n"
     "}\n";
 
-// A soft shadow (RS_SHADOW) with kShadowVS, and in the same batch the alpha blended sprites, the one it is the shadow of
-// among them, all with its texture: the shadow's UVs moved kShadowU along (KeyOf), its sprite's alpha averaged over 3 x 3
-// bilinear taps 3/4 of the blur radius apart, the radius the vertex red (texels * 32), times the vertex alpha; the taps
-// from level 0, as the PC's (gl_renderer.cpp SoftAlpha): from the mip level the shadow's size on the screen picks, the
-// shadow changed as the camera rose and fell with the car's speed (shadows.cpp widens the radius on a small one); the
-// sprites as kSceneFS. uTexSize: the texture's size in texels, z 1 for the SPRITE ATLAS. A shadow of a sprite's copy in
-// the atlas has where the copy starts in its UVs' whole part, in steps of 4 texels, its own UVs (from -1.5 to 2.5) in the
-// rest and its size in the vertex green: its taps are taken and kept inside the copy as they are inside a texture of its
-// own (z 0: the start 0, the size the texture's).
-// The vertex program parts the UVs: where the copy starts (vOrg, the same at the four corners; -64 for a sprite) and the
-// rest (vUV, under 4), so what is interpolated across the shadow is small. Whole, they are up to 2052 with the sprite's
-// own UVs in their last bits, and the shadow moved a texel or two on the Vita as the camera's height changed (a car
-// braking or speeding up: still while the quad stayed where it was on the screen).
+// A soft shadow (RS_SHADOW): its sprite's alpha averaged over 3 x 3 bilinear taps 3/4 of the blur radius apart, the radius
+// the vertex red (texels * 32), times the vertex alpha; the taps from level 0, as the PC's (gl_renderer.cpp SoftAlpha):
+// from the mip level the shadow's size on the screen picks, the shadow changed as the camera rose and fell with the car's
+// speed (shadows.cpp widens the radius on a small one). Its UVs moved kShadowU along (KeyOf). uTexSize: the texture's
+// size in texels, z 1 for the SPRITE ATLAS. A shadow of a sprite's copy in the atlas has where the copy starts in its UVs'
+// whole part, in steps of 4 texels, its own UVs (from -1.5 to 2.5) in the rest and its size in the vertex green: its taps
+// are taken and kept inside the copy as they are inside a texture of its own (z 0: the start 0, the size the texture's).
+// Drawn in a draw call of their own, the shadows of a run of sprites under them all (Flush): with the sprites in their
+// program the sprites were drawn by it too, all of a night's crossing's sprites through its taps' code (log of 1.0: the
+// GPU 8 ms longer a frame than with the classic shadows, 35 fps for 60).
+// What is the same at a shadow's four corners is worked out once for each (the vertex program): the tap's place in the
+// texture (vT, from 0 to 1) and its own UVs (vOwn.xy, the copy's 0 to 1) where the pixel is, a tap's step in both
+// (vStep.xy, vOwn.zw), the vertex alpha over 9 (vStep.z); the pixel takes the 9 taps and weighs them by whether they are
+// inside the copy, worked out for the three columns and the three rows. Whole, the UVs are up to 2052 with the sprite's
+// own UVs in their last bits: interpolated so, the shadow moved a texel or two on the Vita as the camera's height
+// changed (a car braking or speeding up: still while the quad stayed where it was on the screen).
 const char* kShadowVS =
     "attribute vec3 aPos;\n"
     "attribute vec4 aCol;\n"
     "attribute vec2 aUV;\n"
     "uniform vec4 uXform;\n"
-    "varying vec4 vCol;\n"
-    "varying vec2 vUV;\n"
-    "varying vec2 vOrg;\n"
+    "uniform vec4 uTexSize;\n"
+    "varying vec2 vT;\n"
+    "varying vec4 vOwn;\n"
+    "varying vec4 vStep;\n"
     "void main()\n"
     "{\n"
     "    float w = 1.0 / max(aPos.z, 1e-7);\n"
     "    vec2 p = (aPos.xy + uXform.zw) * uXform.xy;\n"
     "    gl_Position = vec4((p.x - 1.0) * w, (p.y - 1.0) * w, 0.0, w);\n"
-    "    vCol = aCol;\n"
-    "    float shadow = step(2.0, aUV.x);\n"
     "    vec2 uv = aUV - vec2(4.0, 0.0);\n"
-    "    vec2 org = floor(uv * 0.25) * 4.0;\n"
-    "    vUV = mix(aUV, uv - org, shadow);\n"
-    "    vOrg = mix(vec2(-64.0), org, shadow);\n"
+    "    vec2 org = floor(uv * 0.25) * (4.0 * uTexSize.z);\n"
+    "    vec2 own = uv - org - vec2(1.5 * uTexSize.z);\n"
+    "    vec2 size = mix(uTexSize.xy, vec2(floor(aCol.g * 255.0 + 0.5)), uTexSize.z);\n"
+    "    vec2 stepOwn = vec2(aCol.r * (255.0 * 0.75 / 32.0)) / size;\n"
+    "    vec2 span = mix(vec2(1.0), size / uTexSize.xy, uTexSize.z);\n"
+    "    vT = org / uTexSize.xy + own * span;\n"
+    "    vOwn = vec4(own, stepOwn);\n"
+    "    vStep = vec4(stepOwn * span, aCol.a / 9.0, 0.0);\n"
     "}\n";
 
 const char* kShadowFS =
     "precision highp float;\n"
     "uniform sampler2D uTex;\n"
-    "uniform vec4 uTexSize;\n"
-    "varying vec4 vCol;\n"
-    "varying vec2 vUV;\n"
-    "varying vec2 vOrg;\n"
+    "varying vec2 vT;\n"
+    "varying vec4 vOwn;\n"
+    "varying vec4 vStep;\n"
     "void main()\n"
     "{\n"
-    "    if (vOrg.x < -32.0)\n"
-    "    {\n"
-    "        gl_FragColor = texture2D(uTex, vUV) * vCol;\n"
-    "    }\n"
-    "    else\n"
-    "    {\n"
-    "        vec2 org = vOrg * uTexSize.z;\n"
-    "        vec2 own = vUV + vOrg * (1.0 - uTexSize.z) - vec2(1.5 * uTexSize.z);\n"
-    "        vec2 size = mix(uTexSize.xy, vec2(floor(vCol.g * 255.0 + 0.5)), uTexSize.z);\n"
-    "        vec2 stepUV = vec2(vCol.r * (255.0 * 0.75 / 32.0)) / size;\n"
-    "        vec2 base = org / uTexSize.xy;\n"
-    "        vec2 span = mix(vec2(1.0), size / uTexSize.xy, uTexSize.z);\n"
-    "        float sum = 0.0;\n"
-    "        for (int y = -1; y <= 1; y++)\n"
-    "        {\n"
-    "            for (int x = -1; x <= 1; x++)\n"
-    "            {\n"
-    "                vec2 p = own + vec2(float(x), float(y)) * stepUV;\n"
-    "                vec2 inside = step(vec2(0.0), p) * step(p, vec2(1.0));\n"
-    "                sum += texture2DLod(uTex, base + p * span, 0.0).a * inside.x * inside.y;\n"
-    "            }\n"
-    "        }\n"
-    "        gl_FragColor = vec4(0.0, 0.0, 0.0, sum / 9.0 * vCol.a);\n"
-    "    }\n"
+    "    vec3 k = vec3(-1.0, 0.0, 1.0);\n"
+    "    vec3 px = vec3(vOwn.x) + k * vOwn.z;\n"
+    "    vec3 py = vec3(vOwn.y) + k * vOwn.w;\n"
+    "    vec3 wx = step(vec3(0.0), px) * step(px, vec3(1.0));\n"
+    "    vec3 wy = step(vec3(0.0), py) * step(py, vec3(1.0));\n"
+    "    vec3 tx = vec3(vT.x) + k * vStep.x;\n"
+    "    vec3 ty = vec3(vT.y) + k * vStep.y;\n"
+    "    vec3 r0 = vec3(texture2DLod(uTex, vec2(tx.x, ty.x), 0.0).a, texture2DLod(uTex, vec2(tx.y, ty.x), 0.0).a,\n"
+    "                   texture2DLod(uTex, vec2(tx.z, ty.x), 0.0).a);\n"
+    "    vec3 r1 = vec3(texture2DLod(uTex, vec2(tx.x, ty.y), 0.0).a, texture2DLod(uTex, vec2(tx.y, ty.y), 0.0).a,\n"
+    "                   texture2DLod(uTex, vec2(tx.z, ty.y), 0.0).a);\n"
+    "    vec3 r2 = vec3(texture2DLod(uTex, vec2(tx.x, ty.z), 0.0).a, texture2DLod(uTex, vec2(tx.y, ty.z), 0.0).a,\n"
+    "                   texture2DLod(uTex, vec2(tx.z, ty.z), 0.0).a);\n"
+    "    float sum = dot(vec3(dot(r0, wx), dot(r1, wx), dot(r2, wx)), wy);\n"
+    "    gl_FragColor = vec4(0.0, 0.0, 0.0, sum * vStep.z);\n"
     "}\n";
 // How far a soft shadow's UVs are moved for kShadowFS to know it (the sprites' are 0 to 1)
 const float kShadowU = 4.0f;
@@ -702,10 +699,10 @@ VGLRenderer::VGLRenderer()
       mClipping(false), mScissorOn(false), mFbo(0), mFboTex(0), mDepth(0), mpApplied(0), mBlit(0), mUniGamma(-1), mCopy(0),
       mSamplerNearest(0), mSamplerLinear(0), mSamplerMip(0), mWhiteTex(0), mSurfaceTex(0), mSurfaceW(0), mSurfaceH(0),
       mImageTex(0), mImageW(0), mImageH(0), mDown(0), mBlur(0), mCompose(0), mUniDownTexel(-1), mUniBlurStep(-1),
-      mUniComposeGamma(-1), mAdd(0), mUniAddBloom(-1), mBloomW(0), mBloomH(0), mBloomValid(false), mBatchCount(0), mBatchTex(0), mBatchState(0), mAppliedState(0),
+      mUniComposeGamma(-1), mAdd(0), mUniAddBloom(-1), mBloomW(0), mBloomH(0), mBloomValid(false), mBatchCount(0), mShadowCount(0), mBatchTex(0), mBatchState(0), mAppliedState(0),
       mStateValid(false), mOffsetX(0.5f - 1.0f / 2048.0f), mOffsetY(0.5f - 1.0f / 2048.0f), mSmoothMagnify(false),
       mDrawCalls(0), mUploads(0), mVertices(0), mAppliedBlend(-1), mBlendSwitches(0), mDrawKind(PortProfile::kDrawOther),
-      mBatchKind(PortProfile::kDrawOther), mFlushReason(PortProfile::kFlushOther), mFrameNo(0)
+      mBatchKind(PortProfile::kDrawOther), mShadowKind(PortProfile::kDrawShadow), mFlushReason(PortProfile::kFlushOther), mFrameNo(0)
 {
     memset(&mAtlas, 0, sizeof(mAtlas));
     mAtlas.mCell = -1;
@@ -721,7 +718,6 @@ VGLRenderer::VGLRenderer()
         mHudCell[i] = -1;
         mHudNext[i] = 0;
     }
-    mBatchShadows = false;
     memset(&mStats, 0, sizeof(mStats));
     memset(mForecast, 0, sizeof(mForecast));
     memset(mClip, 0, sizeof(mClip));
@@ -863,6 +859,7 @@ bool VGLRenderer::Init(void* (*)(const char*), const char** ppError)
 void VGLRenderer::Shutdown()
 {
     mBatchCount = 0;
+    mShadowCount = 0;
     if (mAtlas.mId)
     {
         glDeleteTextures(1, &mAtlas.mId);
@@ -2122,10 +2119,10 @@ void VGLRenderer::ApplyState(u32 state, const SceneProgram* pProgram)
 // in the SPRITE ATLAS: that atlas the same way, its region's last draw marked (Reserve), and where its UVs go past the
 // copy's edges, a texture of its own from then on; as a soft shadow, where the copy starts and its size for kShadowFS
 // instead. A HUD sprite drawn without filtering, not as a soft shadow: its HUD COPY in the atlas the same way. None (or
-// none uploaded): RS_NO_TEXTURE. A soft shadow: in the batch of the alpha blended sprites with its texture (kShadowFS),
-// its UVs moved kShadowU along. Runs on the workers' cores too (PackPolygon): reads only the textures' places, the
-// atlases' and the options, which change at an upload, a texture freed or new options, never while the DRAW QUEUE holds
-// primitives.
+// none uploaded): RS_NO_TEXTURE. A soft shadow: in the run of the alpha blended sprites with its texture, among its
+// shadows (Reserve, kShadowFS), its UVs moved kShadowU along. Runs on the workers' cores too (PackPolygon): reads only the
+// textures' places, the atlases' and the options, which change at an upload, a texture freed or new options, never while
+// the DRAW QUEUE holds primitives.
 VGLRenderer::BatchKey VGLRenderer::KeyOf(RTexture* pTex, u32 state, const RVertex* pVerts, s32 count) const
 {
     BatchKey k;
@@ -2205,8 +2202,8 @@ bool VGLRenderer::Linear(u32 state) const
     return (state & RS_FILTER_LINEAR) && !pixelated;
 }
 
-// Room for count more vertices in the batch, a draw call first where the key's texture or state is another (KeyOf's).
-// NULL when nothing is drawn.
+// Room for count more vertices in the batch, a draw call first where the key's texture or state is another (KeyOf's); a
+// soft shadow's in the batch's shadows (Flush). NULL when nothing is drawn.
 VGLRenderer::BatchVertex* VGLRenderer::Reserve(const BatchKey& k, s32 count)
 {
     if (!mReady || count <= 0)
@@ -2226,28 +2223,29 @@ VGLRenderer::BatchVertex* VGLRenderer::Reserve(const BatchKey& k, s32 count)
             r.mpOwner->mSprLost = true;
         }
     }
-    if (mBatchCount && (k.mpTex != mBatchTex || k.mState != mBatchState || mBatchCount + count > kMaxBatchVerts))
+    const s32 had = k.mShadow ? mShadowCount : mBatchCount;
+    if ((mBatchCount || mShadowCount) && (k.mpTex != mBatchTex || k.mState != mBatchState || had + count > kMaxBatchVerts))
     {
-        mFlushReason = mBatchCount + count > kMaxBatchVerts   ? PortProfile::kFlushFull
+        mFlushReason = had + count > kMaxBatchVerts            ? PortProfile::kFlushFull
                        : k.mState == mBatchState              ? PortProfile::kFlushTexture
                        : (k.mState ^ mBatchState) == RS_SHADOW ? PortProfile::kFlushShadow
                                                               : PortProfile::kFlushState;
         Flush();
     }
-    if (!mBatchCount)
-    {
-        mBatchKind = mDrawKind;
-        mBatchShadows = false;
-    }
     mBatchTex = k.mpTex;
     mBatchState = k.mState;
-    mBatchShadows = mBatchShadows || k.mShadow;
-    if ((size_t)(mBatchCount + count) > mBatch.size())
+    std::vector<BatchVertex>& verts = k.mShadow ? mShadowBatch : mBatch;
+    s32& n = k.mShadow ? mShadowCount : mBatchCount;
+    if (!n)
     {
-        mBatch.resize((size_t)(mBatchCount + count));
+        (k.mShadow ? mShadowKind : mBatchKind) = mDrawKind;
     }
-    BatchVertex* pOut = &mBatch[(size_t)mBatchCount];
-    mBatchCount += count;
+    if ((size_t)(n + count) > verts.size())
+    {
+        verts.resize((size_t)(n + count));
+    }
+    BatchVertex* pOut = &verts[(size_t)n];
+    n += count;
     return pOut;
 }
 
@@ -2443,6 +2441,8 @@ unsigned long long VGLRenderer::CoveredPixels(const BatchVertex* pVerts, s32 cou
     return (unsigned long long)(twice * 0.5f * scale);
 }
 
+// The batch's draw calls: its soft shadows' first, then its other draws', so a run of sprites is drawn over all of its
+// sprites' shadows, those of the sprites drawn after it too (in one call with them, a shadow covered the sprites before it).
 void VGLRenderer::Flush()
 {
     const s32 reason = mFlushReason;
@@ -2451,63 +2451,78 @@ void VGLRenderer::Flush()
     {
         mForecast[0].mOpen = mForecast[1].mOpen = false;
     }
-    if (!mBatchCount || !mReady)
+    if ((!mBatchCount && !mShadowCount) || !mReady)
     {
         mBatchCount = 0;
+        mShadowCount = 0;
         return;
     }
-    // PROFILER: the pixels counted 1 frame in kSampleEvery and scaled up, timed apart from vitaGL's draws
-    if (PortProfile::gOn && mFrameNo % PortProfile::kSampleEvery == 0)
-    {
-        const SceUInt64 start = sceKernelGetProcessTimeWide();
-        mStats.pixelsKind[mBatchKind] += CoveredPixels(&mBatch[0], mBatchCount) * PortProfile::kSampleEvery;
-        mStats.pixelUs += sceKernelGetProcessTimeWide() - start;
-    }
-    GLTime time(kGlDraw);
     mStats.flush[reason]++;
-    mStats.callsKind[mBatchKind]++;
     if (mBatchTex && mBatchTex->mFrameUsed != mFrameNo)
     {
         mBatchTex->mFrameUsed = mFrameNo;
         mStats.textures++;
     }
-    if (!mStateValid)
     {
-        BindTarget();
-        glActiveTexture(GL_TEXTURE0);
-        glBindBuffer(GL_ARRAY_BUFFER, 0);
-        for (int i = 0; i < 6; i++)
+        GLTime time(kGlDraw);
+        if (!mStateValid)
         {
-            if (i < 3)
+            BindTarget();
+            glActiveTexture(GL_TEXTURE0);
+            glBindBuffer(GL_ARRAY_BUFFER, 0);
+            for (int i = 0; i < 6; i++)
             {
-                glEnableVertexAttribArray(i);
-            }
-            else
-            {
-                glDisableVertexAttribArray(i);
+                if (i < 3)
+                {
+                    glEnableVertexAttribArray(i);
+                }
+                else
+                {
+                    glDisableVertexAttribArray(i);
+                }
             }
         }
+        glBindTexture(GL_TEXTURE_2D, mBatchTex && !(mBatchState & RS_NO_TEXTURE) ? mBatchTex->mId : mWhiteTex);
     }
-    glBindTexture(GL_TEXTURE_2D, mBatchTex && !(mBatchState & RS_NO_TEXTURE) ? mBatchTex->mId : mWhiteTex);
     u32 state = Linear(mBatchState) ? mBatchState : mBatchState & ~RS_FILTER_LINEAR;
     if ((state & RS_FILTER_LINEAR) && mBatchTex && mBatchTex->mLevels > 1)
     {
         state |= kStateMipmap;
     }
-    // Each draw with the lightest program for it: the shadows' where the batch has a soft shadow (with sprites or not).
-    const bool shadow = (mBatchShadows || (state & RS_SHADOW)) && mShadow.mId && mBatchTex;
+    if (mShadowCount)
+    {
+        DrawBatch(&mShadowBatch[0], mShadowCount, mShadowKind, state, true);
+    }
+    if (mBatchCount)
+    {
+        DrawBatch(&mBatch[0], mBatchCount, mBatchKind, state, false);
+    }
+    mBatchCount = 0;
+    mShadowCount = 0;
+}
+
+void VGLRenderer::DrawBatch(const BatchVertex* pVerts, s32 count, s32 kind, u32 state, bool shadow)
+{
+    // PROFILER: the pixels counted 1 frame in kSampleEvery and scaled up, timed apart from vitaGL's draws
+    if (PortProfile::gOn && mFrameNo % PortProfile::kSampleEvery == 0)
+    {
+        const SceUInt64 start = sceKernelGetProcessTimeWide();
+        mStats.pixelsKind[kind] += CoveredPixels(pVerts, count) * PortProfile::kSampleEvery;
+        mStats.pixelUs += sceKernelGetProcessTimeWide() - start;
+    }
+    GLTime time(kGlDraw);
+    mStats.callsKind[kind]++;
+    // Each draw with the lightest program for it
     const SceneProgram* pProgram = shadow ? &mShadow : (mOptions.mBloom > 0.0f && mGlow.mId ? &mGlow : &mFaithful);
     ApplyState(state, pProgram);
     if (shadow)
     {
         glUniform4f(mShadow.mTexSize, (f32)mBatchTex->mWidth, (f32)mBatchTex->mHeight, mBatchTex == &mSprAtlas ? 1.0f : 0.0f, 0.0f);
     }
-    const s32 count = mBatchCount;
-    SetAttributes(&mBatch[0]);
+    SetAttributes(pVerts);
     glDrawArrays(GL_TRIANGLES, 0, count);
     mDrawCalls++;
     mVertices += (u32)count;
-    mBatchCount = 0;
 }
 
 void VGLRenderer::DrawQuad(GLuint program, GLuint tex, f32 v0, f32 v1, bool blend, bool linear)
