@@ -384,16 +384,34 @@ int AccelCode()
 #endif
 }
 
-// In a vehicle: RT accelerates and LT brakes or reverses, as do the d-pad's up and down, and the stick only
-// steers (the Vita's pedals: Pedal). The triggers' own controls give them up, SPECIAL 2 (the camera pan) to L3 if no
-// control uses it.
+// The d-pad's up or down, for a control whose pad input is one of them: in a vehicle the stick steers (on the Vita, or is
+// DRIVING's pedals).
+bool DpadDown(int code)
+{
+    return code == kPadUp ? Button(SDL_GAMEPAD_BUTTON_DPAD_UP) : (code == kPadDown && Button(SDL_GAMEPAD_BUTTON_DPAD_DOWN));
+}
+
+// FORWARD's or BACKWARD's pad input that leaves the vehicle's pedals to them: the d-pad's up or down, or none, the d-pad
+// given to another control (the radio's stations).
+bool KeepsPedals(int code)
+{
+    return code < 0 || code == kPadUp || code == kPadDown;
+}
+
+// In a vehicle: RT accelerates and LT brakes or reverses, as do the d-pad's up and down where FORWARD and BACKWARD have
+// them, and the stick only steers (the Vita's pedals: Pedal). The triggers' own controls give them up, SPECIAL 2 (the
+// camera pan) to L3 if no control uses it.
 bool CarPadDown(int control, int code, bool l3Free)
 {
     if (control < 2)
     {
-        return Button(control ? SDL_GAMEPAD_BUTTON_DPAD_DOWN : SDL_GAMEPAD_BUTTON_DPAD_UP) || Pedal(control == 1) > PedalDeadZone();
+        return DpadDown(code) || Pedal(control == 1) > PedalDeadZone();
     }
     code = CarCode(code);
+    if (code == kPadUp || code == kPadDown)
+    {
+        return DpadDown(code);
+    }
     if (code == kPadLeft || code == kPadRight)
     {
         const Sint16 x = Axis(SDL_GAMEPAD_AXIS_LEFTX);
@@ -876,7 +894,7 @@ void port_UpdatePad()
     sAccelHeld = CodeDown(AccelCode()) && (sAccelHeld || port_Driving() || port_EnteringCar());
     // The vehicle's triggers, unless FORWARD or BACKWARD has a pad input of the player's choice; how far they and the
     // stick press only in single player, as a network game's server gets the input bits alone.
-    const bool car = inGame && !quitShown && port_InVehicle() && port_GetPadBinding(0) == kPadUp && port_GetPadBinding(1) == kPadDown;
+    const bool car = inGame && !quitShown && port_InVehicle() && KeepsPedals(port_GetPadBinding(0)) && KeepsPedals(port_GetPadBinding(1));
     const bool analog = car && port_Driving();
     bool l3Free = true;
     for (int i = 0; i < kNumBindings; i++)
@@ -897,8 +915,8 @@ void port_UpdatePad()
     const Sint16 x = Axis(SDL_GAMEPAD_AXIS_LEFTX);
     const bool steerFull = key(2) || key(3) || Button(SDL_GAMEPAD_BUTTON_DPAD_LEFT) || Button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
     const float steer = CarAnalog(steerFull, x < 0 ? static_cast<Sint16>(-(x + 1)) : x, kStickDeadZone);
-    sCarForward = CarAnalog(!analog || key(0) || Button(SDL_GAMEPAD_BUTTON_DPAD_UP), Pedal(false), PedalDeadZone());
-    sCarBackward = CarAnalog(!analog || key(1) || Button(SDL_GAMEPAD_BUTTON_DPAD_DOWN), Pedal(true), PedalDeadZone());
+    sCarForward = CarAnalog(!analog || key(0) || DpadDown(port_GetPadBinding(0)), Pedal(false), PedalDeadZone());
+    sCarBackward = CarAnalog(!analog || key(1) || DpadDown(port_GetPadBinding(1)), Pedal(true), PedalDeadZone());
     // From three fifths of the wheels' turn: less, a car at town speeds slides sideways without turning. A thumb on the
     // touch controls has no spring to hold a stick part way: from two fifths.
     SDL_Gamepad* pActive = port_ActivePad();

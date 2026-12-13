@@ -278,7 +278,9 @@ Status: builds to a VPK (`port/vita`) and plays on a Vita at 60 frames per secon
 - The Vita's buttons are SDL's gamepad (the port's pad bindings). No touch: both panels are off
   (`SDL_HINT_VITA_ENABLE_FRONT_TOUCH` and `_BACK_TOUCH`), as the front screen would be the mouse, which aims and fires.
   It has no triggers for a vehicle's accelerator and brake: CONTROLS' DRIVING puts them on the left stick's up and
-  down (the default), on R and L, or on Cross and Square (attack then on R, the horn on L).
+  down (the default), on R and L, or on Cross and Square (attack then on R, the horn on L). They stay there with the
+  d-pad's up and down bound to other controls (the radio's stations), where FORWARD and BACKWARD were left with none
+  and the pedals stopped: they kept them only with FORWARD and BACKWARD on the d-pad (`KeepsPedals` in `pad.cpp`).
 - TWIN STICK on foot: with ATTACK on Cross (the default) R attacks and Cross takes R's control (NEXT WEAPON), so the
   right thumb stays on the aiming stick; R2, where there is one (a PS TV's pad), attacks as well. Attacking without
   the aiming stick keeps the player's facing. Out of a vehicle with DRIVING's R still held, R waits for its release.

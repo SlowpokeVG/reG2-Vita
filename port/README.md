@@ -69,9 +69,10 @@ between window and full screen, and is no Enter for the game or the menus. Other
 (LOOK AROUND by default) act as usual: the original dropped Space, Tab and Enter while it was held. Every gamepad drives the player (only those whose name contains
 `GTA2_GAMEPAD` if set): a button counts on any of them, the sticks are those of the pad used last.
 Bind them in the game's control options (stick and d-pad are the two axes).
-In a vehicle, with FORWARD and BACKWARD on the pad's up and down (the default), RT accelerates, LT brakes
+In a vehicle, with FORWARD and BACKWARD on the pad's up and down (the default) or on none (the d-pad given
+to another control, as the radio's stations), RT accelerates, LT brakes
 or reverses, both as far as they are pressed, the left stick only steers, more gently when pushed part
-way, and the d-pad works as on foot; LOOK AROUND (the camera pan, LT
+way, and the d-pad works as on foot, its up and down only for the controls they are bound to; LOOK AROUND (the camera pan, LT
 by default) is then on L3, unless a control uses it.
 The menus, the pause menu too, move with the arrows or WASD by their position (ZQSD on AZERTY), whatever the
 controls, except while a player name is typed.
