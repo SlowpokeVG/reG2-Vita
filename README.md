@@ -14,11 +14,6 @@ This fork is about the Vita only. The game, its logic and reG2's extras are reG2
 Vita build: a renderer on [vitaGL](https://github.com/Rinnegatamante/vitaGL), the Vita's controls and menus, and
 the work to make it run well on the Vita's CPU and GPU.
 
-> [!WARNING]
-> **Beta, not tested yet.** The builds here are fresh and haven't been played through. Expect bugs, and expect it to
-> run **below 60 fps** at times: with the camera zoomed out, at night with many lights, in big fights, and with
-> PEDESTRIANS or TRAFFIC raised above X1. Performance work is ongoing.
-
 You need your own copy of GTA2 for PC (the free 2004 release works) and a Vita that runs homebrew.
 
 ## Download

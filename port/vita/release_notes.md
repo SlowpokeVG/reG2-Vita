@@ -1,6 +1,3 @@
-> [!WARNING]
-> **Not tested much yet.** Expect bugs, and expect it to run **below 60 fps** at times: with the camera zoomed out, at night with many lights, in big fights, and with PEDESTRIANS or TRAFFIC above X1.
-
 reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's extras.
 
 ## Install
@@ -51,8 +48,8 @@ The first start compiles the shaders for a few seconds; they are kept after that
 - A settings page longer than the screen scrolls, with an arrow by its first and last lines while there are more above or under.
 - DISPLAY, FRAME LIMIT: 30 ORIGINAL, a frame for each of the game's steps as in 1999, or 60, with the sprites and the camera interpolated in between.
 - CONTROLS, TOUCH LOOK (off at first): drag the front screen to look around, on foot or driving, the player kept on screen; the view comes back when you let go. The screen is not read at all while it is off.
-- CONTROLS, rebuilt: the left stick's four directions are inputs of their own, bound like the buttons and the d-pad's (FORWARD to RIGHT on the stick by default, the radio's stations on the d-pad's left and right), and each control takes a second input in the ALTERNATE column, empty at first. Square clears a binding, Start cancels one being set, SELECT can be bound. The controls, DRIVING and VIBRATION go back to their defaults once with this version.
-- GAS and BRAKE, a vehicle's pedals, are controls of their own (R and L by default): in a vehicle their buttons are theirs alone, so R is the gas and Cross, ATTACK's second button, fires a car's gun; L brakes, and is PREVIOUS WEAPON on foot (the d-pad's up and down change weapons in a vehicle). ATTACK is on R itself, where Cross used to be swapped with it unseen.
+- CONTROLS: the left stick's four directions are inputs of their own, bound like the buttons and the d-pad's (FORWARD to RIGHT on the stick by default, the radio's stations on the d-pad's left and right), and each control takes a second input in the ALTERNATE column. Square clears a binding, Start cancels one being set, SELECT can be bound. A test build's controls, DRIVING and VIBRATION go back to their defaults once.
+- GAS and BRAKE, a vehicle's pedals, are controls of their own (R and L by default): in a vehicle their buttons are theirs alone, so R is the gas and Cross, ATTACK's second button, fires a car's gun; L brakes, and is PREVIOUS WEAPON on foot (the d-pad's up and down change weapons in a vehicle). ATTACK is on R, under the finger while the thumb aims.
 - DRIVING: PEDALS (the default), only GAS and BRAKE drive; CLASSIC, FORWARD and BACKWARD (the stick's up and down) drive too, as in the original.
 - VIBRATION is off by default, for an external pad such as a PS TV's: the handheld has no motor.
 - The player's name is typed on the Vita's keyboard (the Russian game takes Cyrillic), in place of picking each letter with the d-pad.
@@ -66,7 +63,7 @@ The first start compiles the shaders for a few seconds; they are kept after that
 
 ## Known
 
-- Can drop below 60 fps in heavy scenes, see above. Performance work continues.
+- Can drop below 60 fps in heavy scenes: the camera zoomed out, night with many lights, big fights, PEDESTRIANS or TRAFFIC above X1. Performance work continues.
 - No multiplayer; the touch screen only for TOUCH LOOK and the name's keyboard.
 
 ## Reporting
