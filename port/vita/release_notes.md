@@ -35,7 +35,7 @@ reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's ex
 - The MAP shows the job phones and the gangs' information phones from the start, where they waited, as the shops and cranes do, for the player to have been there: the HUD's arrows led to them already.
 - CHEATS: WHOLE MAP, the MAP and the minimap as if you had been everywhere: nothing dark, every shop, garage, crane and station shown. Switched off, the places you found come back as they were; saves keep them.
 - The pause menu opens without the wait for the MAP's gang territories: they are tinted once, as the level starts, where every pause tinted the whole map again and uploaded it.
-- DISPLAY, SUBTITLES: the job briefs' TEXT COLOUR and HIGHLIGHT COLOUR, each any of the font's 10 colours (GOLD and TEAL are the original's) or a BRIGHT one, twice as light (BRIGHT GREY is nearly white); OUTLINE: a black SHADOW or OUTLINE around the letters; BACKGROUND: a dark box behind the brief. The pause menu's MESSAGES take the colours and the outline too.
+- DISPLAY, SUBTITLES: the job briefs' TEXT COLOUR and HIGHLIGHT COLOUR, each any of the font's 10 colours (GOLD and TEAL are the original's) or a BRIGHT one, twice as light (BRIGHT GREY is nearly white); OUTLINE: a black SHADOW or OUTLINE around the letters; BACKGROUND: a dark box behind the brief. The pause menu's MESSAGES take the colours and the outline too. TEXT COLOUR is for most of a brief's letters, HIGHLIGHT COLOUR for its key words, also in the briefs the original drew TEAL with GOLD words (the tutorial's and the gangs' phones' among them).
 
 ## New in 1.3
 

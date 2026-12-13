@@ -15,14 +15,35 @@ namespace PortSubtitles
 {
 namespace
 {
-// While DrawText draws: HIGHLIGHT COLOUR at a '#', whether the letters are highlighted, and the shade of the pass; in its
-// bright pass, which of the two colours are bright.
+// While DrawText draws: the colours of the letters out of and between '#'s, whether the letters are between them, and the
+// shade of the pass; in its bright pass, only the letters of a bright colour are drawn.
 bool sDrawing;
+s32 sOutColour;
+s32 sInColour;
 bool sHighlighted;
 u8 sShade = 255;
 bool sBrightPass;
-bool sTextBright;
-bool sHighlightBright;
+
+// Whether most of a brief's letters are between '#'s: a brief can be one highlight with its key words out of it ("#Apart
+// from neutral areas like this one, ... the #Zaibatsu# in grey, ...#"), 204 of the 713 English ones with a '#' and 195 of
+// Buka's 714. The original drew those TEAL with GOLD words.
+bool MostlyBetween(const wchar_t* pStr)
+{
+    s32 counts[2] = {0, 0};
+    s32 between = 0;
+    for (; *pStr; pStr++)
+    {
+        if (*pStr == L'#')
+        {
+            between ^= 1;
+        }
+        else if (*pStr != L' ' && *pStr != L'\n')
+        {
+            counts[between]++;
+        }
+    }
+    return counts[1] > counts[0];
+}
 
 // A colour of the settings' as DrawString's palette: of the font's, 0 its own (sprites_2's 0), 1 to 9 its remaps; one past
 // the style's remaps, the font's own.
@@ -52,7 +73,7 @@ bool Toggle(u16 font, s32 textPaletteType, u16 textPalette, s32* pPaletteType, u
     sHighlighted = !sHighlighted;
     if (sHighlighted)
     {
-        Palette(PortSettings::HighlightColour(), pPaletteType, pPalette);
+        Palette(sInColour, pPaletteType, pPalette);
     }
     else
     {
@@ -64,7 +85,7 @@ bool Toggle(u16 font, s32 textPaletteType, u16 textPalette, s32* pPaletteType, u
 
 bool Draws()
 {
-    return !sBrightPass || (sHighlighted ? sHighlightBright : sTextBright);
+    return !sBrightPass || (sHighlighted ? sInColour : sOutColour) % 2 != 0;
 }
 
 u8 Shade()
@@ -101,9 +122,13 @@ void DrawBox(const wchar_t* pStr, s32 y, u16 font)
 
 void DrawText(const wchar_t* pStr, s32 y, u16 font)
 {
+    // TEXT COLOUR for most of the letters, HIGHLIGHT COLOUR for the rest, on whichever side of the '#'s they are.
+    const bool swap = MostlyBetween(pStr);
+    sOutColour = swap ? PortSettings::HighlightColour() : PortSettings::SubtitleColour();
+    sInColour = swap ? PortSettings::SubtitleColour() : PortSettings::HighlightColour();
     s32 paletteType;
     u16 palette;
-    Palette(PortSettings::SubtitleColour(), &paletteType, &palette);
+    Palette(sOutColour, &paletteType, &palette);
     const Fix16 x = UI_STR_X(pStr, Fix16(64), font);
     const Fix16 top = UI_Y(Fix16(y));
     const Fix16 scale = gViewCamera->mUiScale;
@@ -130,9 +155,7 @@ void DrawText(const wchar_t* pStr, s32 y, u16 font)
     sHighlighted = false;
     DrawString(pStr, x, top, font, scale, paletteType, palette, 0, 0);
     // Bright: the letters drawn again, added (CalcQuadFlags' mode 2): twice their colour, as far as white.
-    sTextBright = PortSettings::SubtitleColour() % 2 != 0;
-    sHighlightBright = PortSettings::HighlightColour() % 2 != 0;
-    if (sTextBright || sHighlightBright)
+    if (sOutColour % 2 || sInColour % 2)
     {
         sBrightPass = true;
         sHighlighted = false;

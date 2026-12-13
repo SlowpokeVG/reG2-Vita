@@ -7,7 +7,8 @@
 // shadow or an outline of the same letters in black, and a dark box behind them.
 namespace PortSubtitles
 {
-// DrawString's palette at a '#', while a brief draws: HIGHLIGHT COLOUR's into the highlighted words, the text's out of them.
+// DrawString's palette at a '#', while a brief draws: into the letters between '#'s and out of them. TEXT COLOUR is for
+// most of a brief's letters, HIGHLIGHT COLOUR for the rest: a brief can be one highlight with its key words out of it.
 // False otherwise, for DrawString's own.
 bool Toggle(u16 font, s32 textPaletteType, u16 textPalette, s32* pPaletteType, u16* pPalette);
 // Whether DrawString draws the letter: in the bright pass, only of a bright colour.
