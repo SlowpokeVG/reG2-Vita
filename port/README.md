@@ -68,7 +68,10 @@ English, else any language there. Alt+Enter switches
 between window and full screen, and is no Enter for the game or the menus. Other keys pressed with Left Alt
 (LOOK AROUND by default) act as usual: the original dropped Space, Tab and Enter while it was held. Every gamepad drives the player (only those whose name contains
 `GTA2_GAMEPAD` if set): a button counts on any of them, the sticks are those of the pad used last.
-Bind them in the game's control options (stick and d-pad are the two axes).
+Bind them in the game's control options. The left stick is no binding: it always moves on foot (FORWARD, BACKWARD, LEFT
+and RIGHT) and steers in a vehicle, whatever they are bound to; the d-pad's directions are buttons like the others,
+those four controls' by default, and can be given to other controls (the radio's stations) without taking the stick
+with them, which went with them when it was one of the d-pad's codes (`StickDown` in `compat/src/pad.cpp`).
 In a vehicle, with FORWARD and BACKWARD on the pad's up and down (the default) or on none (the d-pad given
 to another control, as the radio's stations), RT accelerates, LT brakes
 or reverses, both as far as they are pressed, the left stick only steers, more gently when pushed part
@@ -113,7 +116,7 @@ along the right stick, further the more it is pushed, as far as keeps the player
 TOUCH LOOK (CONTROLS, the Vita only, off by default) moves the view with a finger on the front screen, as a map is
 dragged: the city follows the finger, on foot and in a vehicle, as far as keeps the player a tenth of the half screen
 inside its edges (the traffic and the peds are made just off the screen, so a view far from him would bring them out
-of nowhere), and the view comes back when the finger is lifted (0.12 of the way each step: 85% in half a second). It goes on top of
+of nowhere), and the view comes back when the finger is lifted (0.15 of the way each step: 91% in half a second). It goes on top of
 the original's leads (a car's speed, LOOK AROUND, AIM CAMERA): at speed the view already leads the car, so there is
 little more to see ahead and all of it behind. The panel is read only while it is on, once a game step, by the
 Vita's own call (`sceTouchPeek`), not as SDL's mouse: off, nothing reads it (`src/touch_look.cpp`).

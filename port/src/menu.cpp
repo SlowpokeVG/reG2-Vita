@@ -22,6 +22,9 @@
 // No std::wstring: with -fshort-wchar its traits would call the C library's 4-byte wide functions.
 
 bool port_GameRunning();
+#if defined(__vita__)
+bool port_VitaPadRumbles();
+#endif
 #if defined(GTA2_PORT_SDL)
 bool port_PadMode();
 int port_GetPadBinding(int control);
@@ -433,7 +436,13 @@ s32 Items(Page page, Item* pItems)
             pItems[n++] = Item{kSetting, PortSettings::kAimCamera, false};
             pItems[n++] = Item{kSetting, PortSettings::kStrafeAnimation, false};
             pItems[n++] = Item{kSetting, PortSettings::kCrosshair, false};
-            pItems[n++] = Item{kSetting, PortSettings::kVibration, false};
+#if defined(__vita__)
+            // Only on a PS TV: the handheld cannot shake.
+            if (port_VitaPadRumbles())
+#endif
+            {
+                pItems[n++] = Item{kSetting, PortSettings::kVibration, false};
+            }
 #endif
             // Under the TWIN STICK settings, or set apart from the bindings.
             const bool gap = n == kNumShownControls;
@@ -1250,6 +1259,13 @@ const f32 kSaveSpace = 4;
 const f32 kTabsStep = 46;
 const f32 kHeadingsStep = 20;
 
+// The controls page's lines a heading lower in the MODERN menu's panel, its tabs right above them: their columns' names
+// went over the tabs.
+f32 HeadingsRoom(bool controls)
+{
+    return controls && IsModern() && sPanelBottom > 0 ? kHeadingsStep : 0;
+}
+
 f32 Height(const Item& item, f32 lineStep)
 {
     wchar_t texts[kMaxTexts][kTextLength];
@@ -1395,7 +1411,7 @@ void GetLayout(Layout* pLayout)
         pLayout->mLineStep = step;
         // BACK under the statistics, the briefs or NO MESSAGES YET; the saves under the tabs, BACK under NO SAVE; LOAD GAME's
         // choices under its two lines.
-        f32 y = ListTop() + (sPage == kStatsPage ? sStatRows * kStatStep + kGapStep - kLineStep : 0);
+        f32 y = ListTop() + HeadingsRoom(controls) + (sPage == kStatsPage ? sStatRows * kStatStep + kGapStep - kLineStep : 0);
         y += sPage == kTranscriptPage ? Max(sTranscript, kLineStep) + kGapStep - kLineStep : 0;
         y += sPage == kLoadPage ? kLineStep + kGapStep : 0;
         y += saves ? (count == 1 ? kTabsStep - kHeadingsStep + kGapStep : kTabsStep) : 0;
@@ -1430,7 +1446,7 @@ void GetLayout(Layout* pLayout)
     // A line's top with its group's title, and whether the lines from first to last fit.
     auto top = [&](s32 i) { return pLayout->mY[i] - (pItems[i].mTitle ? kTitleStep : 0); };
     auto fits = [&](s32 first, s32 last)
-    { return pLayout->mY[last] - top(first) + ListTop() + Max(Height(pItems[last], step), helpRoom) <= lowest; };
+    { return pLayout->mY[last] - top(first) + ListTop() + HeadingsRoom(controls) + Max(Height(pItems[last], step), helpRoom) <= lowest; };
     const s32 selected = Clamp(sSelected[sPage], 0, count - 1);
     s32 first = Clamp(sFirstLine[sPage], 0, selected);
     while (first < selected && !fits(first, selected))
@@ -1447,7 +1463,7 @@ void GetLayout(Layout* pLayout)
         last++;
     }
     sFirstLine[sPage] = first;
-    const f32 up = top(first) - ListTop();
+    const f32 up = top(first) - ListTop() - HeadingsRoom(controls);
     for (s32 i = 0; i < count; i++)
     {
         pLayout->mY[i] -= up;
@@ -2311,7 +2327,7 @@ void Draw(f32 scale, f32 left, f32 top, bool panel)
     }
     for (s32 c = 0; c < layout.mColumns && layout.mControls; c++)
     {
-        Text(Translate(ColumnName(c)), layout.mColumnX[c], ListTop() - 20, normal);
+        Text(Translate(ColumnName(c)), layout.mColumnX[c], ListTop() - kHeadingsStep + HeadingsRoom(true), normal);
     }
     if (sPage == kSavesPage)
     {

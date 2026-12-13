@@ -34,6 +34,8 @@ int port_VitaDriving();
 // The system's keyboard over a black screen (vgl_context.cpp): pText, UTF-16, edited up to maxLength characters. 1 with its
 // ENTER, 0 closed without it, -1 not shown; pText as it was but with ENTER. russian: its Russian letters too.
 int port_VitaEditText(const unsigned short* pTitle, unsigned short* pText, int maxLength, bool russian);
+// A pad that can shake (platform_vita.cpp): a PS TV's DualShock. The handheld has no motor: no VIBRATION there.
+bool port_VitaPadRumbles();
 #endif
 // Windows (crash_win32.cpp): an unhandled exception or abort() reported in the log and a message box.
 void port_InstallCrashHandler();

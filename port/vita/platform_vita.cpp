@@ -3,6 +3,7 @@
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_messagebox.h>
 #include <psp2/kernel/processmgr.h>
+#include <psp2/kernel/sysmem.h>
 #include <psp2/power.h>
 #include <psp2/touch.h>
 #include <stdio.h>
@@ -114,6 +115,14 @@ int port_Prepare(const char*, const char*, std::string* pError)
 
 void port_SetWindowIcon(SDL_Window*)
 {
+}
+
+// The PS TV's pads shake; the handheld has no motor, where SDL still says its pad can (SDL_sysjoystick.c sets the rumble
+// capability for every Vita pad).
+bool port_VitaPadRumbles()
+{
+    static const bool sTv = sceKernelIsPSVitaTV() != 0;
+    return sTv;
 }
 
 // TOUCH LOOK's finger: the first on the front panel, read here and only when asked. SDL's touch stays off (main.cpp), so no

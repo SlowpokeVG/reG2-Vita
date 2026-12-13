@@ -20,8 +20,8 @@ namespace
 {
 // The player kept this part of the half screen from its edges.
 const f32 kEdge = 0.1f;
-// Let go: this part of the way back each step, 30 a second (85% of it in half a second).
-const f32 kReturn = 0.12f;
+// Let go: this part of the way back each step, 30 a second (91% of it in half a second).
+const f32 kReturn = 0.15f;
 
 bool sDown;
 int sId;

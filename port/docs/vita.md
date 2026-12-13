@@ -294,6 +294,12 @@ Status: builds to a VPK (`port/vita`) and plays on a Vita at 60 frames per secon
   down (the default), on R and L, or on Cross and Square (attack then on R, the horn on L). They stay there with the
   d-pad's up and down bound to other controls (the radio's stations), where FORWARD and BACKWARD were left with none
   and the pedals stopped: they kept them only with FORWARD and BACKWARD on the d-pad (`KeepsPedals` in `pad.cpp`).
+- The left stick moves and steers whatever FORWARD, BACKWARD, LEFT and RIGHT are bound to, and DRIVING's pedals stay
+  whatever FORWARD and BACKWARD are bound to (`KeepsPedals`): the d-pad's directions, theirs by default, can go to the
+  radio's stations without the stick. Before, the stick was the d-pad's codes, and LEFT and RIGHT moved to the stations
+  left a vehicle with no steering.
+- VIBRATION only on a PS TV (`sceKernelIsPSVitaTV`, `port_VitaPadRumbles`): the handheld has no motor, though SDL says
+  its pad can shake; there the line is not shown and no rumble is sent.
 - TWIN STICK on foot: with ATTACK on Cross (the default) R attacks and Cross takes R's control (NEXT WEAPON), so the
   right thumb stays on the aiming stick; R2, where there is one (a PS TV's pad), attacks as well. Attacking without
   the aiming stick keeps the player's facing. Out of a vehicle with DRIVING's R still held, R waits for its release.

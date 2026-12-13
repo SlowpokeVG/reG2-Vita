@@ -51,6 +51,8 @@ The first start compiles the shaders for a few seconds; they are kept after that
 - A settings page longer than the screen scrolls, with an arrow by its first and last lines while there are more above or under.
 - DISPLAY, FRAME LIMIT: 30 ORIGINAL, a frame for each of the game's steps as in 1999, or 60, with the sprites and the camera interpolated in between.
 - CONTROLS, TOUCH LOOK (off at first): drag the front screen to look around, on foot or driving, the player kept on screen; the view comes back when you let go. The screen is not read at all while it is off.
+- The left stick always walks and drives: the d-pad's directions can be given to the radio's stations (or anything else) and the stick still steers, where it stopped with them.
+- VIBRATION is shown only on a PS TV, the handheld having no motor.
 - The player's name is typed on the Vita's keyboard (the Russian game takes Cyrillic), in place of picking each letter with the d-pad.
 - TWIN STICK: the right stick's reticle stays at one distance from the player whatever the push, which only turns him: shots and throws go as far as the weapon takes them. R3 looks further the more the stick is pushed.
 

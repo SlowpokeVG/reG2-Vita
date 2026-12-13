@@ -34,6 +34,9 @@ void __stdcall Init_FrameRateLightingAndExplodingScores();
 void OnVideoModeChanged();
 char_type IsWindowedModeAvailable();
 bool port_GameRunning();
+#if defined(__vita__)
+bool port_VitaPadRumbles();
+#endif
 #if defined(GTA2_PORT_SDL)
 void port_SetRenderOptions(bool trueColour, int bloomTenths, bool perPixelLighting, int textureFilter, int msaa, bool softShadows);
 int port_MaxMsaaSamples();
@@ -2053,6 +2056,13 @@ bool Crosshair()
 }
 bool Vibration()
 {
+#if defined(__vita__)
+    // Not on the handheld, which has no motor: no call goes to the pads for it.
+    if (!port_VitaPadRumbles())
+    {
+        return false;
+    }
+#endif
     return Screen(kVibration) != 0;
 }
 
