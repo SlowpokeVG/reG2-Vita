@@ -38,6 +38,7 @@ reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's ex
 - DISPLAY, SUBTITLES: the job briefs' TEXT COLOUR and HIGHLIGHT COLOUR, each any of the font's 10 colours (GOLD and TEAL are the original's) or a BRIGHT one, twice as light (BRIGHT GREY is nearly white); OUTLINE: a black SHADOW or OUTLINE around the letters; BACKGROUND: a dark box behind the brief. The pause menu's MESSAGES take the colours and the outline too. KEY WORDS ONLY (on at first; OFF is the original's): HIGHLIGHT COLOUR for a brief's key words only, also in the briefs the original highlights whole but them (the tutorial's and the gangs' phones' among them), which then take TEXT COLOUR.
 - A settings page longer than the screen scrolls, with an arrow by its first and last lines while there are more above or under: DISPLAY, with SUBTITLES, ran off the bottom in the CLASSIC pause menu, its hints out of sight, and the other pages crowd closer before they scroll.
 - FRAME LIMIT is 30 ORIGINAL or 60: the Vita's screen shows 60 frames a second, so 120, 144, 240 and UNLIMITED drew 60 too. A higher limit set before reads as 60.
+- TWIN STICK: the right stick's reticle stays at one distance from the player, three quarters of the way to the screen's top or bottom edge, whatever the push: the push only turns the player, and shots and throws go as far as the weapon takes them, where the reticle went out to the screen's edge and got lost at the sides. R3 still looks further the more the stick is pushed.
 
 ## New in 1.3
 

@@ -90,8 +90,9 @@ SCORES, after them, shows a network game's scoreboard while held (Tab by default
 When another control has SCORES' key too (an older profile's HORN OR TAUNT on Tab), a network game only shows the board.
 CONTROLS on the controls page chooses how the player walks on foot: CLASSIC, the original's tank
 controls, or TWIN STICK, which moves and aims apart, both relative to the screen.
-The left stick, the d-pad or the movement keys walk; the right stick aims (its reticle
-further out the more it is pushed, up to the screen's edge, and held a moment once released), or the mouse does (confined to the window,
+The left stick, the d-pad or the movement keys walk; the right stick aims (its reticle at 0.75 of the half screen
+height from the player whatever the push, which only aims and does not change how far a shot or throw goes, and held a
+moment once released), or the mouse does (confined to the window,
 a reticle in place of the cursor). RT attacks (held from driving or getting in, once pressed again), the other controls stay as bound. Without an aim the player faces the
 way he walks; with one he turns to it and walks any way at the same speed (backward with the run
 animation, as the original's back key; his shots, flames and throws take on only the part of his walk toward the aim,
@@ -108,7 +109,7 @@ AIM CAMERA (on by default) leads the view a little ahead of the player on foot, 
 the half screen height along the aim (the mouse's direction from him or the right stick's), however far the
 cursor or the reticle is, and along the last aim once the stick is released; held, left Shift, LT (instead of
 LOOK AROUND, while that keeps its default LT) or R3 (unless a control is bound to it) looks toward the cursor or
-the reticle, as far as keeps the player on screen.
+along the right stick, further the more it is pushed, as far as keeps the player on screen.
 In vehicles the controls stay classic, but the fire truck's, the tank's and the gun jeep's roof gun turns
 toward the mouse or the right stick's reticle at the original's turret speed; ATTACK fires it as before, RB
 too (instead of NEXT WEAPON, while that keeps its default RB), and HORN OR TAUNT with left or right still turns it

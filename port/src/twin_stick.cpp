@@ -45,11 +45,14 @@ const s32 kMaxJumpTurn = 24;
 const s32 kTurretStep = 0x14;
 // A released stick's aim holds for these steps, as its reticle fades.
 const s32 kAimSteps = 10;
-// The pad's reticle: from this part of the half screen height away from the ped at the dead zone's edge, out to
+// The pad's aim point: from this part of the half screen height away from the ped at the dead zone's edge, out to
 // as far as the screen's centre is from its edge (the mouse's reach) with the stick pushed fully, by the deflection
 // to the power 1.5; it follows the stick by this part per step. The camera's look-ahead never changes the reach.
+// Only its direction aims (shots and throws go as far as the weapon takes them) and LOOK FURTHER its distance, so its
+// reticle is drawn this part of the half screen height from the ped, however far the stick is pushed.
 const f32 kMinReach = 0.2f;
 const f32 kPadFollow = 0.5f;
+const f32 kReticleReach = 0.75f;
 // AIM CAMERA leads this many half screen heights along the last aim, however far the aim is. While Shift, LT
 // or R3 is held it looks this times the aim's offset on screen from the centre, at most this many half heights
 // and with the player this many inside the screen's edges. It follows by this part per step.
@@ -897,8 +900,10 @@ void DrawReticle()
     else
     {
         PortView::GroundToScreen(ToF(pSprite->mXy.x), ToF(pSprite->mXy.y), ToF(pSprite->mZpos), &x, &y);
-        x += sPadX;
-        y += sPadY;
+        const f32 m = sqrtf(sPadX * sPadX + sPadY * sPadY);
+        const f32 r = m > 1e-3f ? kReticleReach * gViewCamera->mScreenPxCenterY / m : 0.0f;
+        x += sPadX * r;
+        y += sPadY * r;
     }
     port_DrawReticle(x, y, 18.0f * ToF(gViewCamera->mUiScale), sMouse ? 1.0f : static_cast<f32>(sAimSteps) / kAimSteps);
 #endif
