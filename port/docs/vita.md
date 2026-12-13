@@ -293,20 +293,25 @@ Status: builds to a VPK (`port/vita`) and plays on a Vita at 60 frames per secon
 - The bindings, as CONTROLS shows them, two columns, BUTTONS and ALTERNATE (the PC's keyboard columns are not shown):
   each control takes two pad inputs, either pressing it; an input is a button, one of the d-pad's four directions or
   one of the left stick's four, each its own (`kStickLeft` to `kStickDown`, `pad2_<n>` the second's registry value).
-  The defaults: FORWARD, BACKWARD, LEFT and RIGHT on the stick, PREVIOUS and NEXT STATION on the d-pad's left and
-  right, its up and down free, ALTERNATE empty. Square clears the selected input, Start cancels one being waited for
-  (SELECT is a button to bind like the others), an input another control has moves to it, that control taking the
-  one it replaces (in either column). Before, the stick was not bindable: it moved and steered whatever the bindings,
-  and the d-pad kept codes that could not be cleared.
-- In a vehicle LEFT's and RIGHT's inputs steer (the stick as far as it is pushed), and CONTROLS' DRIVING puts the
-  accelerator and brake (the Vita has no triggers) on R and L (the default), on FORWARD's and BACKWARD's inputs (the
-  stick's up and down as far as pushed, a button whole), or on Cross and Square (attack then on R, the horn on L).
+  The defaults: FORWARD, BACKWARD, LEFT and RIGHT on the stick; GAS R, BRAKE L; ATTACK R and Cross; ENTER Triangle,
+  JUMP Circle, HORN Square, LOOK AROUND SELECT; PREVIOUS WEAPON L and the d-pad's down, NEXT WEAPON its up; PREVIOUS and
+  NEXT STATION its left and right. Square clears the selected input, Start cancels one being waited for (SELECT is a
+  button to bind like the others), an input another control has moves to it, that control taking the one it replaces
+  (in either column; GAS and BRAKE swap between themselves alone). Before, the stick was not bindable: it moved and
+  steered whatever the bindings, and the d-pad kept codes that could not be cleared.
+- GAS and BRAKE (`kGas`, `kBrake` in `pad.cpp`, pad bindings 15 and 16 that press no key of their own) are a vehicle's
+  pedals, the Vita having no triggers: in a vehicle their inputs are theirs (`CarCode`), the other controls on them
+  doing nothing there, so with the defaults R accelerates, Cross (ATTACK's second) fires a car's gun, L brakes and the
+  d-pad's up and down change weapons. LEFT's and RIGHT's inputs steer (the stick as far as it is pushed). CONTROLS'
+  DRIVING: PEDALS (the default), GAS and BRAKE alone; CLASSIC, FORWARD's and BACKWARD's inputs too (the stick's up and
+  down as far as pushed), as in the original.
 - VIBRATION is off by default, its help saying so: the handheld has no motor, though SDL says its pad can shake; it is
-  for an external pad, as a PS TV's. The bindings saved before stick inputs existed, DRIVING and VIBRATION are the
-  defaults again, once (`pad_version`, `port_VitaResetControlSettings` in `settings.cpp`).
-- TWIN STICK on foot: with ATTACK on Cross (the default) R attacks and Cross takes R's control (NEXT WEAPON), so the
-  right thumb stays on the aiming stick; R2, where there is one (a PS TV's pad), attacks as well. Attacking without
-  the aiming stick keeps the player's facing. Out of a vehicle with DRIVING's R still held, R waits for its release.
+  for an external pad, as a PS TV's. The bindings saved before GAS and BRAKE existed, DRIVING and VIBRATION are the
+  defaults again, once (`pad_version` 3, `port_VitaResetControlSettings` in `settings.cpp`).
+- TWIN STICK on foot: ATTACK on R, so the right thumb stays on the aiming stick (it was on Cross, R swapped with it
+  unseen); R2, where there is one (a PS TV's pad), attacks as well. Attacking without the aiming stick keeps the
+  player's facing. Out of a vehicle with GAS's button still held, its control on foot (ATTACK's R) waits for its
+  release.
 - The menus show the Vita's buttons (`port/resources/prompts_atlas.py` draws L, R, SELECT and START from the
   PlayStation's pictures) and only the pad's two binding columns, without the PC's keyboard, window, VSYNC, SAFE AREA and 3D
   SOUND settings.

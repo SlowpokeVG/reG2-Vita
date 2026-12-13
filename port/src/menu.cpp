@@ -27,6 +27,7 @@ bool port_PadMode();
 int port_GetPadBinding(int control);
 void port_SetPadBinding(int control, int code);
 int port_DefaultPadBinding(int control);
+int port_DefaultPadBinding2(int control);
 int port_GetPadBinding2(int control);
 void port_SetPadBinding2(int control, int code);
 int port_GetAltBinding(int control);
@@ -106,25 +107,43 @@ const wchar_t* const kTitles[kNumPages] = {L"OPTIONS", L"GAME", L"GRAPHICS", L"D
                                            L"MONEY AND RESPECT"};
 
 // The game's 12 controls; SCORES: held, a network game's scoreboard (compat/src/pad.cpp), its pad input Back; then the
-// radio's, which the pause menu takes (StationKey).
+// radio's, which the pause menu takes (StationKey). The Vita's GAS and BRAKE, a vehicle's pedals, are pad inputs alone.
 const s32 kScoresControl = 12;
 const s32 kPreviousStationControl = 13;
+const s32 kNumKeyControls = 15; // those with keys
+#if defined(__vita__)
+const s32 kGasControl = 15;
+const s32 kNumControls = 17;
+#else
 const s32 kNumControls = 15;
+#endif
 // The page's order. SPECIAL 3 does nothing in the game: it keeps its bindings but is not shown. The DirectX build and the
 // Vita's have no network game, so no SCORES.
+#if defined(__vita__)
+const s32 kShownControls[] = {0, 1, 2, 3, kGasControl, kGasControl + 1, 4, 5, 6, 7, 8, 9, 10, 13, 14};
+#else
 const s32 kShownControls[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14,
-#if defined(GTA2_PORT_SDL) && !defined(__vita__)
+#if defined(GTA2_PORT_SDL)
                               kScoresControl
 #endif
 };
+#endif
 const s32 kNumShownControls = GTA2_COUNTOF_S(kShownControls);
 // As compat/src/pad.cpp's
 const s32 kDefaultControls[kNumControls] = {DIK_UP, DIK_DOWN, DIK_LEFT, DIK_RIGHT, DIK_LCONTROL, DIK_RETURN, DIK_SPACE, DIK_Z,
-                                            DIK_X, DIK_C, DIK_LMENU, DIK_RSHIFT, DIK_TAB, DIK_F1, DIK_F2};
+                                            DIK_X, DIK_C, DIK_LMENU, DIK_RSHIFT, DIK_TAB, DIK_F1, DIK_F2,
+#if defined(__vita__)
+                                            0, 0
+#endif
+};
 const wchar_t* const kControlNames[kNumControls] = {L"FORWARD", L"BACKWARD", L"LEFT", L"RIGHT", L"ATTACK", L"ENTER OR EXIT",
                                                     L"JUMP OR BRAKE", L"PREVIOUS WEAPON", L"NEXT WEAPON", L"HORN OR TAUNT",
                                                     L"LOOK AROUND", L"SPECIAL 3", L"SCORES", L"PREVIOUS STATION",
-                                                    L"NEXT STATION"};
+                                                    L"NEXT STATION",
+#if defined(__vita__)
+                                                    L"GAS", L"BRAKE"
+#endif
+};
 // Pad binding codes (compat/src/pad.cpp): buttons 0 to 11, then the d-pad's directions and the left stick's. The Vita has
 // no stick buttons or triggers.
 #if defined(__vita__)
@@ -709,8 +728,20 @@ void ReloadKeys()
     }
 }
 
+// Whether a control is one of the Vita's pedals, whose inputs other controls share: the pedals' in a vehicle only.
+bool IsPedal(s32 control)
+{
+#if defined(__vita__)
+    return control >= kGasControl;
+#else
+    (void)control;
+    return false;
+#endif
+}
+
 // A key or pad input already used by another binding moves to the one being changed, keys between both keyboard columns
-// and pad inputs between both pad columns too, but a KEYBOARD binding never gets none or a mouse input.
+// and pad inputs between both pad columns too, but a KEYBOARD binding never gets none or a mouse input. The pedals'
+// inputs move between the pedals alone.
 void Bind(s32 column, s32 control, s32 binding)
 {
     const s32 old = GetBinding(column, control);
@@ -718,7 +749,7 @@ void Bind(s32 column, s32 control, s32 binding)
     {
         for (s32 i = 0; i < kNumControls; i++)
         {
-            const bool sameDevice = IsPad(c) == IsPad(column);
+            const bool sameDevice = IsPad(c) == IsPad(column) && IsPedal(i) == IsPedal(control);
             if (sameDevice && (c != column || i != control) && GetBinding(c, i) == binding &&
                 (c != kKeyColumn || (old > 0 && old < kMouseCode)))
             {
@@ -734,11 +765,16 @@ void DefaultKeys()
 {
     for (s32 i = 0; i < kNumControls; i++)
     {
-        SetKey(i, DefaultKey(i));
+        if (i < kNumKeyControls)
+        {
+            SetKey(i, DefaultKey(i));
 #if defined(GTA2_PORT_SDL)
-        port_SetAltBinding(i, port_DefaultAltBinding(i));
+            port_SetAltBinding(i, port_DefaultAltBinding(i));
+#endif
+        }
+#if defined(GTA2_PORT_SDL)
         port_SetPadBinding(i, port_DefaultPadBinding(i));
-        port_SetPadBinding2(i, -1);
+        port_SetPadBinding2(i, port_DefaultPadBinding2(i));
 #endif
     }
     ReloadKeys();

@@ -56,9 +56,9 @@ Get `reg2.vpk` from [Releases](../../releases).
   beside it the city map open at once (with the garages by what they sell: respray, car bombs, machine guns, oil,
   mines), PROGRESS (money, jobs, frenzies, tokens, each gang's jobs and respect, the crimes so far), the mission
   messages, and SETTINGS and CHEATS under tabs. DISPLAY, PAUSE MENU: CLASSIC keeps the old list.
-- **Vita controls.** Twin stick on foot (aim with the right stick, attack on R or Cross). Driving on the left stick,
-  on R and L, or on Cross and Square. Every button can be rebound in OPTIONS, CONTROLS, and the menus show the Vita's
-  buttons.
+- **Vita controls.** Twin stick on foot (aim with the right stick, attack on R). Steering on the left stick, GAS and
+  BRAKE on R and L, controls of their own; DRIVING's CLASSIC lets the stick's up and down drive too. Every button can be
+  rebound in OPTIONS, CONTROLS, and the menus show the Vita's buttons.
 - **reG2's comforts.** Autosave, job retry, frenzy respawn, infinite lives, a real options menu, HUD scale.
 - **CHEATS page** (OPTIONS, CHEATS): every cheat code of the original, named by what it does and switched on or
   off at any time: GOD MODE, ALL WEAPONS, KEEP WEAPONS, ENDLESS AMMO (electro gun, flamethrower or both), DOUBLE

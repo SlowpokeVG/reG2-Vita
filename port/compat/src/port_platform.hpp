@@ -29,10 +29,10 @@ void port_WebCanvasResized();
 // VSYNC on the Vita (port/vita/vgl_context.cpp): the swap waits for the screen's refresh; its period, 0 when off.
 void port_VitaSetVsync(bool on);
 unsigned long long port_VitaRefreshNs();
-// DRIVING (port/src/settings.cpp): a vehicle's accelerator and brake on 0 FORWARD's and BACKWARD's inputs, 1 R and L,
-// 2 Cross and Square.
+// DRIVING (port/src/settings.cpp): 0 CLASSIC, FORWARD and BACKWARD a vehicle's pedals as GAS and BRAKE are; 1 PEDALS,
+// GAS and BRAKE alone.
 int port_VitaDriving();
-// DRIVING and VIBRATION as new (settings.cpp), once with the pad's bindings (pad.cpp): R AND L, and no shaking.
+// DRIVING and VIBRATION as new (settings.cpp), once with the pad's bindings (pad.cpp): PEDALS, and no shaking.
 void port_VitaResetControlSettings();
 // The system's keyboard over a black screen (vgl_context.cpp): pText, UTF-16, edited up to maxLength characters. 1 with its
 // ENTER, 0 closed without it, -1 not shown; pText as it was but with ENTER. russian: its Russian letters too.
@@ -117,7 +117,8 @@ bool port_MouseMode(); // the mouse gave the last input
 int port_GetPadBinding(int control);
 void port_SetPadBinding(int control, int code);
 int port_DefaultPadBinding(int control);
-// A control's second pad input (pad2_<n>, the Vita's ALTERNATE column), -1 for none, the default.
+// A control's second pad input (pad2_<n>, the Vita's ALTERNATE column), -1 for none.
+int port_DefaultPadBinding2(int control);
 int port_GetPadBinding2(int control);
 void port_SetPadBinding2(int control, int code);
 int port_GetAltBinding(int control);

@@ -429,25 +429,20 @@ const Translation kTranslations[] = {
     {L"OPACITY", NULL, {L"OPACITE", L"DECKKRAFT", L"OPACITÀ", L"OPACIDAD"}},
     {L"DRIVING", NULL, {L"CONDUITE", L"FAHREN", L"GUIDA", L"CONDUCCIÓN"}},
     {L"STICK", NULL, {L"STICK", L"STICK", L"STICK", L"STICK"}},
-    {L"R AND L", NULL, {L"R ET L", L"R UND L", L"R E L", L"R Y L"}},
-    {L"CROSS AND SQUARE", NULL, {L"CROIX ET CARRE", L"KREUZ UND QUADRAT", L"CROCE E QUADRATO", L"CRUZ Y CUADRADO"}},
-    {L"FORWARD AND BACKWARD", NULL, {L"AVANT ET ARRIERE", L"VORWÄRTS UND ZURÜCK", L"AVANTI E INDIETRO", L"ADELANTE Y ATRÁS"}},
+    {L"PEDALS", NULL, {L"PEDALES", L"PEDALE", L"PEDALI", L"PEDALES"}},
+    {L"GAS", NULL, {L"GAZ", L"GAS", L"GAS", L"GAS"}},
+    {L"BRAKE", NULL, {L"FREIN", L"BREMSE", L"FRENO", L"FRENO"}},
     {L"D-PAD", NULL, {L"D-PAD", L"D-PAD", L"D-PAD", L"CRUCETA"}},
-    {L"IN A VEHICLE: FORWARD ACCELERATES, BACKWARD BRAKES, LEFT AND RIGHT STEER", NULL,
-     {L"EN VEHICULE : AVANT ACCELERE, ARRIERE FREINE, GAUCHE ET DROITE DIRIGENT",
-      L"IM FAHRZEUG: VORWÄRTS GIBT GAS, ZURÜCK BREMST, LINKS UND RECHTS LENKEN",
-      L"IN UN VEICOLO: AVANTI ACCELERA, INDIETRO FRENA, SINISTRA E DESTRA STERZANO",
-      L"EN UN VEHICULO: ADELANTE ACELERA, ATRÁS FRENA, IZQUIERDA Y DERECHA GIRAN"}},
-    {L"IN A VEHICLE: R ACCELERATES, L BRAKES, LEFT AND RIGHT STEER", NULL,
-     {L"EN VEHICULE : R ACCELERE, L FREINE, GAUCHE ET DROITE DIRIGENT",
-      L"IM FAHRZEUG: R GIBT GAS, L BREMST, LINKS UND RECHTS LENKEN",
-      L"IN UN VEICOLO: R ACCELERA, L FRENA, SINISTRA E DESTRA STERZANO",
-      L"EN UN VEHICULO: R ACELERA, L FRENA, IZQUIERDA Y DERECHA GIRAN"}},
-    {L"IN A VEHICLE: CROSS ACCELERATES, SQUARE BRAKES. R ATTACKS, L HORNS", NULL,
-     {L"EN VEHICULE : CROIX ACCELERE, CARRE FREINE. R ATTAQUE, L KLAXONNE",
-      L"IM FAHRZEUG: KREUZ GIBT GAS, QUADRAT BREMST. R GREIFT AN, L HUPT",
-      L"IN UN VEICOLO: CROCE ACCELERA, QUADRATO FRENA. R ATTACCA, L SUONA IL CLACSON",
-      L"EN UN VEHICULO: CRUZ ACELERA, CUADRADO FRENA. R ATACA, L TOCA EL CLAXON"}},
+    {L"IN A VEHICLE FORWARD AND BACKWARD ACCELERATE AND BRAKE TOO, AS IN THE ORIGINAL", NULL,
+     {L"EN VEHICULE, AVANT ET ARRIERE ACCELERENT ET FREINENT AUSSI, COMME DANS L'ORIGINAL",
+      L"IM FAHRZEUG GEBEN VORWÄRTS UND ZURÜCK AUCH GAS UND BREMSEN, WIE IM ORIGINAL",
+      L"IN UN VEICOLO ANCHE AVANTI E INDIETRO ACCELERANO E FRENANO, COME NELL'ORIGINALE",
+      L"EN UN VEHICULO ADELANTE Y ATRÁS TAMBIÉN ACELERAN Y FRENAN, COMO EN EL ORIGINAL"}},
+    {L"IN A VEHICLE ONLY GAS AND BRAKE DRIVE, FORWARD AND BACKWARD DO NOTHING", NULL,
+     {L"EN VEHICULE, SEULS GAZ ET FREIN CONDUISENT, AVANT ET ARRIERE NE FONT RIEN",
+      L"IM FAHRZEUG FAHREN NUR GAS UND BREMSE, VORWÄRTS UND ZURÜCK TUN NICHTS",
+      L"IN UN VEICOLO GUIDANO SOLO GAS E FRENO, AVANTI E INDIETRO NON FANNO NULLA",
+      L"EN UN VEHICULO SOLO GAS Y FRENO CONDUCEN, ADELANTE Y ATRÁS NO HACEN NADA"}},
     {L"AUTO", NULL, {L"AUTO", L"AUTO", L"AUTO", L"AUTO"}},
     {L"SHOWN WHILE YOU PLAY BY TOUCH, HIDDEN WHILE A GAMEPAD OR KEYBOARD IS USED", NULL,
      {L"AFFICHEES QUAND VOUS JOUEZ AU DOIGT, CACHEES AVEC UNE MANETTE OU UN CLAVIER",
@@ -929,13 +924,12 @@ const RussianText kRussian[] = {
     {L"OPACITY", L"НЕПРОЗРАЧНОСТЬ"},
     {L"DRIVING", L"ВОЖДЕНИЕ"},
     {L"STICK", L"СТИК"},
-    {L"R AND L", L"R И L"},
-    {L"CROSS AND SQUARE", L"КРЕСТ И КВАДРАТ"},
-    {L"FORWARD AND BACKWARD", L"ВПЕРЕД И НАЗАД"},
+    {L"PEDALS", L"ПЕДАЛИ"},
+    {L"GAS", L"ГАЗ"},
+    {L"BRAKE", L"ТОРМОЗ"},
     {L"D-PAD", L"Д-ПАД"},
-    {L"IN A VEHICLE: FORWARD ACCELERATES, BACKWARD BRAKES, LEFT AND RIGHT STEER", L"В МАШИНЕ: ВПЕРЕД - ГАЗ, НАЗАД - ТОРМОЗ, ВЛЕВО И ВПРАВО - РУЛЬ"},
-    {L"IN A VEHICLE: R ACCELERATES, L BRAKES, LEFT AND RIGHT STEER", L"В МАШИНЕ: R - ГАЗ, L - ТОРМОЗ, ВЛЕВО И ВПРАВО - РУЛЬ"},
-    {L"IN A VEHICLE: CROSS ACCELERATES, SQUARE BRAKES. R ATTACKS, L HORNS", L"В МАШИНЕ: КРЕСТ - ГАЗ, КВАДРАТ - ТОРМОЗ. R - АТАКА, L - СИГНАЛ"},
+    {L"IN A VEHICLE FORWARD AND BACKWARD ACCELERATE AND BRAKE TOO, AS IN THE ORIGINAL", L"В МАШИНЕ ВПЕРЕД И НАЗАД ТОЖЕ ГАЗ И ТОРМОЗ, КАК В ОРИГИНАЛЕ"},
+    {L"IN A VEHICLE ONLY GAS AND BRAKE DRIVE, FORWARD AND BACKWARD DO NOTHING", L"В МАШИНЕ ЕДУТ ТОЛЬКО ГАЗ И ТОРМОЗ, ВПЕРЕД И НАЗАД НИЧЕГО НЕ ДЕЛАЮТ"},
     {L"AUTO", L"АВТО"},
     {L"SHOWN WHILE YOU PLAY BY TOUCH, HIDDEN WHILE A GAMEPAD OR KEYBOARD IS USED",
      L"ВИДНЫ ПРИ ИГРЕ КАСАНИЕМ, СКРЫТЫ ПРИ ИГРЕ С ГЕЙМПАДОМ ИЛИ КЛАВИАТУРОЙ"},
@@ -1487,8 +1481,8 @@ s32 ScreenDefault(Id id)
         return 18;
     }
 #if defined(__vita__)
-    // The handheld has no motor: nothing asks a pad to shake until an external one's owner turns it on. Its pedals R and L,
-    // the left stick moving and steering.
+    // The handheld has no motor: nothing asks a pad to shake until an external one's owner turns it on. DRIVING's PEDALS:
+    // GAS and BRAKE alone drive, the left stick moving and steering.
     if (id == kVibration)
     {
         return 0;
@@ -1650,7 +1644,7 @@ const s32 kMaxTouchSize = 200;
 const s32 kMinTouchOpacity = 10;
 const s32 kMaxTouchOpacity = 100;
 const wchar_t* const kTouchModes[] = {L"AUTO", L"ON", L"OFF"};
-const wchar_t* const kDrivingModes[] = {L"FORWARD AND BACKWARD", L"R AND L", L"CROSS AND SQUARE"};
+const wchar_t* const kDrivingModes[] = {L"CLASSIC", L"PEDALS"};
 s32 sHudScale = -1;
 s32 sSafeArea = -1;
 s32 sTwinStick = -1;
@@ -1978,7 +1972,7 @@ s32 TouchControls()
 
 s32 Driving()
 {
-    return Clamp(Screen(kDriving), 0, 2);
+    return Clamp(Screen(kDriving), 0, 1);
 }
 
 f32 TouchSize()
@@ -2406,9 +2400,8 @@ const wchar_t* Help(Id id)
         case kTouchControls:
             return TouchControls() == 0 ? L"SHOWN WHILE YOU PLAY BY TOUCH, HIDDEN WHILE A GAMEPAD OR KEYBOARD IS USED" : NULL;
         case kDriving:
-            return Driving() == 0   ? L"IN A VEHICLE: FORWARD ACCELERATES, BACKWARD BRAKES, LEFT AND RIGHT STEER"
-                   : Driving() == 1 ? L"IN A VEHICLE: R ACCELERATES, L BRAKES, LEFT AND RIGHT STEER"
-                                    : L"IN A VEHICLE: CROSS ACCELERATES, SQUARE BRAKES. R ATTACKS, L HORNS";
+            return Driving() == 0 ? L"IN A VEHICLE FORWARD AND BACKWARD ACCELERATE AND BRAKE TOO, AS IN THE ORIGINAL"
+                                  : L"IN A VEHICLE ONLY GAS AND BRAKE DRIVE, FORWARD AND BACKWARD DO NOTHING";
         case kTouchSize:
             return L"THE TOUCH CONTROLS' SIZE, IN PERCENT";
         case kTouchOpacity:
@@ -3377,7 +3370,7 @@ void Change(Id id, s32 delta)
             gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(TouchControls() + delta, 3));
             break;
         case kDriving:
-            gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(Driving() + delta, 3));
+            gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(Driving() + delta, 2));
             break;
         case kTouchSize:
             gRegistry.Set_Screen_Setting(ScreenName(id), Clamp(Clamp(Screen(id), kMinTouchSize, kMaxTouchSize) / 10 * 10 + delta * 10,
@@ -3484,7 +3477,7 @@ int port_VitaDriving()
     return PortSettings::Driving();
 }
 
-// Saved before R AND L and no VIBRATION were the defaults (a value read without one is written): those again, once.
+// Saved before PEDALS and no VIBRATION were the defaults (a value read without one is written): those again, once.
 void port_VitaResetControlSettings()
 {
     const PortSettings::Id ids[] = {PortSettings::kDriving, PortSettings::kVibration};

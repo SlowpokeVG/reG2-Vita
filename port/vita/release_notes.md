@@ -18,7 +18,7 @@ The first start compiles the shaders for a few seconds; they are kept after that
 - A 16:9 main menu in new pictures (DISPLAY, MAIN MENU: ORIGINAL for the 1999 one).
 - A new pause menu with the city map open at once, PROGRESS, and SETTINGS and CHEATS under tabs (DISPLAY, PAUSE MENU: CLASSIC for the old one).
 - Job briefs in the colours you pick, bright, outlined or on a dark box (DISPLAY, SUBTITLES).
-- Twin stick on foot, driving on R and L (or the stick, or Cross and Square), every control on any button, d-pad or stick direction, two per control.
+- Twin stick on foot with attack on R, driving on GAS and BRAKE (R and L, or any button), every control on any button, d-pad or stick direction, two per control.
 - Autosave, job retry, frenzy respawn, infinite lives.
 - OPTIONS, CHEATS: god mode, all weapons and the rest of the original's cheats, money, lives, wanted level and respect.
 - Crowds and traffic up to X2 on GAME, the profiler on GRAPHICS, camera zoom and fps counter on DISPLAY.
@@ -52,7 +52,8 @@ The first start compiles the shaders for a few seconds; they are kept after that
 - DISPLAY, FRAME LIMIT: 30 ORIGINAL, a frame for each of the game's steps as in 1999, or 60, with the sprites and the camera interpolated in between.
 - CONTROLS, TOUCH LOOK (off at first): drag the front screen to look around, on foot or driving, the player kept on screen; the view comes back when you let go. The screen is not read at all while it is off.
 - CONTROLS, rebuilt: the left stick's four directions are inputs of their own, bound like the buttons and the d-pad's (FORWARD to RIGHT on the stick by default, the radio's stations on the d-pad's left and right), and each control takes a second input in the ALTERNATE column, empty at first. Square clears a binding, Start cancels one being set, SELECT can be bound. The controls, DRIVING and VIBRATION go back to their defaults once with this version.
-- DRIVING: R and L by default; FORWARD AND BACKWARD (was STICK) accelerates and brakes on whatever those two are bound to.
+- GAS and BRAKE, a vehicle's pedals, are controls of their own (R and L by default): in a vehicle their buttons are theirs alone, so R is the gas and Cross, ATTACK's second button, fires a car's gun; L brakes, and is PREVIOUS WEAPON on foot (the d-pad's up and down change weapons in a vehicle). ATTACK is on R itself, where Cross used to be swapped with it unseen.
+- DRIVING: PEDALS (the default), only GAS and BRAKE drive; CLASSIC, FORWARD and BACKWARD (the stick's up and down) drive too, as in the original.
 - VIBRATION is off by default, for an external pad such as a PS TV's: the handheld has no motor.
 - The player's name is typed on the Vita's keyboard (the Russian game takes Cyrillic), in place of picking each letter with the d-pad.
 - TWIN STICK: the right stick's reticle stays at one distance from the player whatever the push, which only turns him: shots and throws go as far as the weapon takes them. R3 looks further the more the stick is pushed.
