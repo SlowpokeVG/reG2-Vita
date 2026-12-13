@@ -29,13 +29,14 @@ void port_WebCanvasResized();
 // VSYNC on the Vita (port/vita/vgl_context.cpp): the swap waits for the screen's refresh; its period, 0 when off.
 void port_VitaSetVsync(bool on);
 unsigned long long port_VitaRefreshNs();
-// DRIVING (port/src/settings.cpp): a vehicle's accelerator and brake on 0 the left stick, 1 R and L, 2 Cross and Square.
+// DRIVING (port/src/settings.cpp): a vehicle's accelerator and brake on 0 FORWARD's and BACKWARD's inputs, 1 R and L,
+// 2 Cross and Square.
 int port_VitaDriving();
+// DRIVING and VIBRATION as new (settings.cpp), once with the pad's bindings (pad.cpp): R AND L, and no shaking.
+void port_VitaResetControlSettings();
 // The system's keyboard over a black screen (vgl_context.cpp): pText, UTF-16, edited up to maxLength characters. 1 with its
 // ENTER, 0 closed without it, -1 not shown; pText as it was but with ENTER. russian: its Russian letters too.
 int port_VitaEditText(const unsigned short* pTitle, unsigned short* pText, int maxLength, bool russian);
-// A pad that can shake (platform_vita.cpp): a PS TV's DualShock. The handheld has no motor: no VIBRATION there.
-bool port_VitaPadRumbles();
 #endif
 // Windows (crash_win32.cpp): an unhandled exception or abort() reported in the log and a message box.
 void port_InstallCrashHandler();
@@ -84,13 +85,18 @@ void port_InitTestInput();
 void port_InjectTestInput(unsigned frame);
 
 // The gamepad (pad.cpp). Pad binding codes: 0 to 11 the buttons (A, B, X, Y, LB, RB, Back, Start,
-// left and right stick press, LT, RT), then the four directions of the stick and d-pad.
+// left and right stick press, LT, RT), then the d-pad's four directions and the left stick's, in the same order: each
+// is an input of its own, bound as a button is.
 enum
 {
     kPadLeft = 224,
     kPadRight = 225,
     kPadUp = 226,
     kPadDown = 227,
+    kStickLeft = 228,
+    kStickRight = 229,
+    kStickUp = 230,
+    kStickDown = 231,
 };
 // Second key binding codes: a DIK code, or kMouseCode plus an SDL mouse button, or a wheel notch; 0 none.
 enum
@@ -111,6 +117,9 @@ bool port_MouseMode(); // the mouse gave the last input
 int port_GetPadBinding(int control);
 void port_SetPadBinding(int control, int code);
 int port_DefaultPadBinding(int control);
+// A control's second pad input (pad2_<n>, the Vita's ALTERNATE column), -1 for none, the default.
+int port_GetPadBinding2(int control);
+void port_SetPadBinding2(int control, int code);
 int port_GetAltBinding(int control);
 void port_SetAltBinding(int control, int code);
 int port_DefaultAltBinding(int control);

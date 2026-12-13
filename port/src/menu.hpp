@@ -16,6 +16,7 @@ enum Input
     kRight,
     kSelect,
     kCancel,
+    kClear, // a pad input or second key bound to the selected control taken off (Delete, the pad's X or Square)
 };
 
 // What an input did, numbered as the frontend's sounds up to kWentBack.

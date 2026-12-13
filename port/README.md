@@ -68,32 +68,37 @@ English, else any language there. Alt+Enter switches
 between window and full screen, and is no Enter for the game or the menus. Other keys pressed with Left Alt
 (LOOK AROUND by default) act as usual: the original dropped Space, Tab and Enter while it was held. Every gamepad drives the player (only those whose name contains
 `GTA2_GAMEPAD` if set): a button counts on any of them, the sticks are those of the pad used last.
-Bind them in the game's control options. The left stick is no binding: it always moves on foot (FORWARD, BACKWARD, LEFT
-and RIGHT) and steers in a vehicle, whatever they are bound to; the d-pad's directions are buttons like the others,
-those four controls' by default, and can be given to other controls (the radio's stations) without taking the stick
-with them, which went with them when it was one of the d-pad's codes (`StickDown` in `compat/src/pad.cpp`).
-In a vehicle, with FORWARD and BACKWARD on the pad's up and down (the default) or on none (the d-pad given
-to another control, as the radio's stations), RT accelerates, LT brakes
-or reverses, both as far as they are pressed, the left stick only steers, more gently when pushed part
-way, and the d-pad works as on foot, its up and down only for the controls they are bound to; LOOK AROUND (the camera pan, LT
-by default) is then on L3, unless a control uses it.
+Bind them in the game's control options. A gamepad input is a button, a trigger, one of the d-pad's four directions or
+one of the left stick's four directions, each an input of its own (`kStickLeft` to `kStickDown` in
+`compat/src/port_platform.hpp`): FORWARD, BACKWARD, LEFT and RIGHT are on the left stick by default, PREVIOUS and NEXT
+STATION on the d-pad's left and right, its up and down free. A stick direction moves as far as the stick is pushed.
+In a vehicle, with FORWARD and BACKWARD on the stick or the d-pad (the default) or on none, RT accelerates and LT brakes
+or reverses, both as far as they are pressed; LEFT's and RIGHT's inputs steer, the stick more gently when pushed part
+way; FORWARD and BACKWARD on a d-pad direction accelerate and brake as well, on the stick they don't, the stick steering,
+so pushed aslant it doesn't accelerate. With FORWARD or BACKWARD on a button the vehicle drives with the bindings alone
+and the triggers are their own controls'. LOOK AROUND (the camera pan, LT by default) is then on L3, unless a control
+uses it. Gamepad bindings saved before the stick had inputs of its own (when it was the d-pad's) are the defaults
+again, once (`pad_version` in the registry's Control key).
 The menus, the pause menu too, move with the arrows or WASD by their position (ZQSD on AZERTY), whatever the
 controls, except while a player name is typed.
 They also take the mouse: pointing selects, a click enters or changes a value, the right
 button goes back, the wheel changes a value; the cursor shows while the mouse is in use over a menu.
 Each control has a key, a second key (ALTERNATE: a key, a mouse button or a wheel notch, by default
 WASD by their position (ZQSD on AZERTY) to move, F to enter or exit, E for the horn, the left button to attack
-and the wheel to change weapons; Delete clears it) and a gamepad input. F3 to F12 cannot be bound: they keep their
-own uses (F7 the brief, F9 the zone name, F10 the network chat).
+and the wheel to change weapons) and a gamepad input. Delete, or the pad's X (Square), clears the selected second key
+or gamepad input; while a binding waits for its input, Escape or Start cancels it (B on the keyboard columns, Back on
+the gamepad's), and the key pressed for it goes nowhere else (Escape no longer also leaves the page). An input another
+control has moves to it, that control taking the one it replaces. F3 to F12 cannot be bound: they keep their own uses
+(F7 the brief, F9 the zone name, F10 the network chat).
 The original's SPECIAL 1 is HORN OR TAUNT (C by default), SPECIAL 2 is LOOK AROUND, and SPECIAL 3,
 which the game never reads, is not listed but keeps its bindings. Saved bindings keep their keys.
-PREVIOUS STATION and NEXT STATION change the car radio's station as the original's F1 and F2 (their default keys; no
-gamepad input by default), its name shown where the car's shows; a network game has no radio.
+PREVIOUS STATION and NEXT STATION change the car radio's station as the original's F1 and F2 (their default keys; the
+d-pad's left and right on a gamepad), its name shown where the car's shows; a network game has no radio.
 SCORES, after them, shows a network game's scoreboard while held (Tab by default; on a gamepad, Back held).
 When another control has SCORES' key too (an older profile's HORN OR TAUNT on Tab), a network game only shows the board.
 CONTROLS on the controls page chooses how the player walks on foot: CLASSIC, the original's tank
 controls, or TWIN STICK, which moves and aims apart, both relative to the screen.
-The left stick, the d-pad or the movement keys walk; the right stick aims (its reticle at 0.75 of the half screen
+FORWARD, BACKWARD, LEFT and RIGHT walk, on any of their inputs (the left stick by default, as far as it is pushed); the right stick aims (its reticle at 0.75 of the half screen
 height from the player whatever the push, which only aims and does not change how far a shot or throw goes, and held a
 moment once released), or the mouse does (confined to the window,
 a reticle in place of the cursor). RT attacks (held from driving or getting in, once pressed again), the other controls stay as bound. Without an aim the player faces the
@@ -124,7 +129,7 @@ In vehicles the controls stay classic, but the fire truck's, the tank's and the 
 toward the mouse or the right stick's reticle at the original's turret speed; ATTACK fires it as before, RB
 too (instead of NEXT WEAPON, while that keeps its default RB), and HORN OR TAUNT with left or right still turns it
 while held. The stick and mouse are not recorded in replays.
-VIBRATION (on by default) shakes the pad used last when the player is hit on foot, at an explosion within a few
+VIBRATION (on by default; off on the Vita, which has no motor, for an external pad) shakes the pad used last when the player is hit on foot, at an explosion within a few
 blocks (more the nearer it is) and when the car he drives crashes (more the harder the hit), never in the menus or the pause.
 The intro movie (`data/Movie/intro.bik`, after `preintro.bik` in the editions that have one) plays as in
 the original, and any key or a pad button that works in the menus skips it. libbink decodes it at the file's

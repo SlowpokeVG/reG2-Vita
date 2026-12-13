@@ -290,21 +290,25 @@ Status: builds to a VPK (`port/vita`) and plays on a Vita at 60 frames per secon
   Russian game takes Cyrillic and Latin, the others the Latin-1 letters); closed or left empty, the name stays. Should
   the keyboard not open, the letters on the d-pad as on the other pads. The menus wait for the buttons to be let go
   after it, as one that closed it would choose the name again.
-  It has no triggers for a vehicle's accelerator and brake: CONTROLS' DRIVING puts them on the left stick's up and
-  down (the default), on R and L, or on Cross and Square (attack then on R, the horn on L). They stay there with the
-  d-pad's up and down bound to other controls (the radio's stations), where FORWARD and BACKWARD were left with none
-  and the pedals stopped: they kept them only with FORWARD and BACKWARD on the d-pad (`KeepsPedals` in `pad.cpp`).
-- The left stick moves and steers whatever FORWARD, BACKWARD, LEFT and RIGHT are bound to, and DRIVING's pedals stay
-  whatever FORWARD and BACKWARD are bound to (`KeepsPedals`): the d-pad's directions, theirs by default, can go to the
-  radio's stations without the stick. Before, the stick was the d-pad's codes, and LEFT and RIGHT moved to the stations
-  left a vehicle with no steering.
-- VIBRATION only on a PS TV (`sceKernelIsPSVitaTV`, `port_VitaPadRumbles`): the handheld has no motor, though SDL says
-  its pad can shake; there the line is not shown and no rumble is sent.
+- The bindings, as CONTROLS shows them, two columns, BUTTONS and ALTERNATE (the PC's keyboard columns are not shown):
+  each control takes two pad inputs, either pressing it; an input is a button, one of the d-pad's four directions or
+  one of the left stick's four, each its own (`kStickLeft` to `kStickDown`, `pad2_<n>` the second's registry value).
+  The defaults: FORWARD, BACKWARD, LEFT and RIGHT on the stick, PREVIOUS and NEXT STATION on the d-pad's left and
+  right, its up and down free, ALTERNATE empty. Square clears the selected input, Start cancels one being waited for
+  (SELECT is a button to bind like the others), an input another control has moves to it, that control taking the
+  one it replaces (in either column). Before, the stick was not bindable: it moved and steered whatever the bindings,
+  and the d-pad kept codes that could not be cleared.
+- In a vehicle LEFT's and RIGHT's inputs steer (the stick as far as it is pushed), and CONTROLS' DRIVING puts the
+  accelerator and brake (the Vita has no triggers) on R and L (the default), on FORWARD's and BACKWARD's inputs (the
+  stick's up and down as far as pushed, a button whole), or on Cross and Square (attack then on R, the horn on L).
+- VIBRATION is off by default, its help saying so: the handheld has no motor, though SDL says its pad can shake; it is
+  for an external pad, as a PS TV's. The bindings saved before stick inputs existed, DRIVING and VIBRATION are the
+  defaults again, once (`pad_version`, `port_VitaResetControlSettings` in `settings.cpp`).
 - TWIN STICK on foot: with ATTACK on Cross (the default) R attacks and Cross takes R's control (NEXT WEAPON), so the
   right thumb stays on the aiming stick; R2, where there is one (a PS TV's pad), attacks as well. Attacking without
   the aiming stick keeps the player's facing. Out of a vehicle with DRIVING's R still held, R waits for its release.
 - The menus show the Vita's buttons (`port/resources/prompts_atlas.py` draws L, R, SELECT and START from the
-  PlayStation's pictures) and only the button bindings, without the PC's keyboard, window, VSYNC, SAFE AREA and 3D
+  PlayStation's pictures) and only the pad's two binding columns, without the PC's keyboard, window, VSYNC, SAFE AREA and 3D
   SOUND settings.
 - No network play: the netcode builds without `GTA2_NET_PLAY`, as on the web, and the main menu has no MULTIPLAYER line
   (the original's three options) nor its page; the PEDESTRIANS and TRAFFIC help leaves out the network game.

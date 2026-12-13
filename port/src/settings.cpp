@@ -34,9 +34,6 @@ void __stdcall Init_FrameRateLightingAndExplodingScores();
 void OnVideoModeChanged();
 char_type IsWindowedModeAvailable();
 bool port_GameRunning();
-#if defined(__vita__)
-bool port_VitaPadRumbles();
-#endif
 #if defined(GTA2_PORT_SDL)
 void port_SetRenderOptions(bool trueColour, int bloomTenths, bool perPixelLighting, int textureFilter, int msaa, bool softShadows);
 int port_MaxMsaaSamples();
@@ -331,6 +328,11 @@ const Translation kTranslations[] = {
     {L"THE PAD SHAKES WHEN YOU ARE HIT, IN EXPLOSIONS AND IN CRASHES", NULL,
      {L"LA MANETTE VIBRE AUX COUPS RECUS, EXPLOSIONS ET ACCIDENTS", L"DAS GAMEPAD VIBRIERT BEI TREFFERN, EXPLOSIONEN UND UNFÄLLEN",
       L"IL GAMEPAD VIBRA SE SEI COLPITO, IN ESPLOSIONI E SCONTRI", L"EL MANDO VIBRA AL RECIBIR GOLPES, EN EXPLOSIONES Y CHOQUES"}},
+    {L"FOR AN EXTERNAL PAD, AS ON A PS TV: THE VITA ITSELF HAS NO MOTOR", NULL,
+     {L"POUR UNE MANETTE EXTERNE, COMME SUR PS TV : LA VITA N'A PAS DE MOTEUR",
+      L"FÜR EIN EXTERNES GAMEPAD, WIE AM PS TV: DIE VITA SELBST HAT KEINEN MOTOR",
+      L"PER UN GAMEPAD ESTERNO, COME SU PS TV: LA VITA NON HA UN MOTORE",
+      L"PARA UN MANDO EXTERNO, COMO EN PS TV: LA VITA NO TIENE MOTOR"}},
     {L"HEADLIGHT BEAMS AND BRAKE LIGHTS ON CARS AFTER DARK", NULL,
      {L"PHARES ET FEUX STOP DES VOITURES A LA NUIT TOMBEE", L"SCHEINWERFER UND BREMSLICHTER DER AUTOS, WENN ES DUNKEL IST",
       L"FARI E LUCI DEI FRENI DELLE AUTO CON IL BUIO", L"FAROS Y LUCES DE FRENO DE LOS COCHES AL ANOCHECER"}},
@@ -429,16 +431,18 @@ const Translation kTranslations[] = {
     {L"STICK", NULL, {L"STICK", L"STICK", L"STICK", L"STICK"}},
     {L"R AND L", NULL, {L"R ET L", L"R UND L", L"R E L", L"R Y L"}},
     {L"CROSS AND SQUARE", NULL, {L"CROIX ET CARRE", L"KREUZ UND QUADRAT", L"CROCE E QUADRATO", L"CRUZ Y CUADRADO"}},
-    {L"IN A VEHICLE: THE LEFT STICK STEERS, ACCELERATES AND BRAKES", NULL,
-     {L"EN VEHICULE : LE STICK GAUCHE DIRIGE, ACCELERE ET FREINE",
-      L"IM FAHRZEUG: DER LINKE STICK LENKT, GIBT GAS UND BREMST",
-      L"IN UN VEICOLO: LO STICK SINISTRO STERZA, ACCELERA E FRENA",
-      L"EN UN VEHICULO: EL STICK IZQUIERDO GIRA, ACELERA Y FRENA"}},
-    {L"IN A VEHICLE: R ACCELERATES, L BRAKES, THE LEFT STICK STEERS", NULL,
-     {L"EN VEHICULE : R ACCELERE, L FREINE, LE STICK GAUCHE DIRIGE",
-      L"IM FAHRZEUG: R GIBT GAS, L BREMST, DER LINKE STICK LENKT",
-      L"IN UN VEICOLO: R ACCELERA, L FRENA, LO STICK SINISTRO STERZA",
-      L"EN UN VEHICULO: R ACELERA, L FRENA, EL STICK IZQUIERDO GIRA"}},
+    {L"FORWARD AND BACKWARD", NULL, {L"AVANT ET ARRIERE", L"VORWÄRTS UND ZURÜCK", L"AVANTI E INDIETRO", L"ADELANTE Y ATRÁS"}},
+    {L"D-PAD", NULL, {L"D-PAD", L"D-PAD", L"D-PAD", L"CRUCETA"}},
+    {L"IN A VEHICLE: FORWARD ACCELERATES, BACKWARD BRAKES, LEFT AND RIGHT STEER", NULL,
+     {L"EN VEHICULE : AVANT ACCELERE, ARRIERE FREINE, GAUCHE ET DROITE DIRIGENT",
+      L"IM FAHRZEUG: VORWÄRTS GIBT GAS, ZURÜCK BREMST, LINKS UND RECHTS LENKEN",
+      L"IN UN VEICOLO: AVANTI ACCELERA, INDIETRO FRENA, SINISTRA E DESTRA STERZANO",
+      L"EN UN VEHICULO: ADELANTE ACELERA, ATRÁS FRENA, IZQUIERDA Y DERECHA GIRAN"}},
+    {L"IN A VEHICLE: R ACCELERATES, L BRAKES, LEFT AND RIGHT STEER", NULL,
+     {L"EN VEHICULE : R ACCELERE, L FREINE, GAUCHE ET DROITE DIRIGENT",
+      L"IM FAHRZEUG: R GIBT GAS, L BREMST, LINKS UND RECHTS LENKEN",
+      L"IN UN VEICOLO: R ACCELERA, L FRENA, SINISTRA E DESTRA STERZANO",
+      L"EN UN VEHICULO: R ACELERA, L FRENA, IZQUIERDA Y DERECHA GIRAN"}},
     {L"IN A VEHICLE: CROSS ACCELERATES, SQUARE BRAKES. R ATTACKS, L HORNS", NULL,
      {L"EN VEHICULE : CROIX ACCELERE, CARRE FREINE. R ATTAQUE, L KLAXONNE",
       L"IM FAHRZEUG: KREUZ GIBT GAS, QUADRAT BREMST. R GREIFT AN, L HUPT",
@@ -862,6 +866,7 @@ const RussianText kRussian[] = {
     {L"NO RING: THE PLAYER FACES WHERE YOU AIM", L"БЕЗ КОЛЬЦА: ИГРОК СМОТРИТ ТУДА, КУДА ТЫ ЦЕЛИШЬСЯ"},
     {L"THE VIEW STAYS ON THE PLAYER", L"КАМЕРА ОСТАЕТСЯ НА ИГРОКЕ"},
     {L"THE PAD SHAKES WHEN YOU ARE HIT, IN EXPLOSIONS AND IN CRASHES", L"ГЕЙМПАД ДРОЖИТ ОТ ПОПАДАНИЙ, ВЗРЫВОВ И АВАРИЙ"},
+    {L"FOR AN EXTERNAL PAD, AS ON A PS TV: THE VITA ITSELF HAS NO MOTOR", L"ДЛЯ ВНЕШНЕГО ГЕЙМПАДА, КАК НА PS TV: В САМОЙ VITA МОТОРА НЕТ"},
     {L"HEADLIGHT BEAMS AND BRAKE LIGHTS ON CARS AFTER DARK", L"СВЕТ ФАР И СТОП-СИГНАЛЫ МАШИН В ТЕМНОТЕ"},
     {L"LIGHT FROM FIRES, EXPLOSIONS AND GUNFIRE", L"СВЕТ ОТ ОГНЯ, ВЗРЫВОВ И ВЫСТРЕЛОВ"},
     {L"HEAT HAZE, SMOKE AND EMBERS AROUND FIRES", L"МАРЕВО, ДЫМ И ИСКРЫ ВОКРУГ ОГНЯ"},
@@ -926,8 +931,10 @@ const RussianText kRussian[] = {
     {L"STICK", L"СТИК"},
     {L"R AND L", L"R И L"},
     {L"CROSS AND SQUARE", L"КРЕСТ И КВАДРАТ"},
-    {L"IN A VEHICLE: THE LEFT STICK STEERS, ACCELERATES AND BRAKES", L"В МАШИНЕ: ЛЕВЫЙ СТИК - РУЛЬ, ГАЗ И ТОРМОЗ"},
-    {L"IN A VEHICLE: R ACCELERATES, L BRAKES, THE LEFT STICK STEERS", L"В МАШИНЕ: R - ГАЗ, L - ТОРМОЗ, ЛЕВЫЙ СТИК - РУЛЬ"},
+    {L"FORWARD AND BACKWARD", L"ВПЕРЕД И НАЗАД"},
+    {L"D-PAD", L"Д-ПАД"},
+    {L"IN A VEHICLE: FORWARD ACCELERATES, BACKWARD BRAKES, LEFT AND RIGHT STEER", L"В МАШИНЕ: ВПЕРЕД - ГАЗ, НАЗАД - ТОРМОЗ, ВЛЕВО И ВПРАВО - РУЛЬ"},
+    {L"IN A VEHICLE: R ACCELERATES, L BRAKES, LEFT AND RIGHT STEER", L"В МАШИНЕ: R - ГАЗ, L - ТОРМОЗ, ВЛЕВО И ВПРАВО - РУЛЬ"},
     {L"IN A VEHICLE: CROSS ACCELERATES, SQUARE BRAKES. R ATTACKS, L HORNS", L"В МАШИНЕ: КРЕСТ - ГАЗ, КВАДРАТ - ТОРМОЗ. R - АТАКА, L - СИГНАЛ"},
     {L"AUTO", L"АВТО"},
     {L"SHOWN WHILE YOU PLAY BY TOUCH, HIDDEN WHILE A GAMEPAD OR KEYBOARD IS USED",
@@ -1479,6 +1486,18 @@ s32 ScreenDefault(Id id)
     {
         return 18;
     }
+#if defined(__vita__)
+    // The handheld has no motor: nothing asks a pad to shake until an external one's owner turns it on. Its pedals R and L,
+    // the left stick moving and steering.
+    if (id == kVibration)
+    {
+        return 0;
+    }
+    if (id == kDriving)
+    {
+        return 1;
+    }
+#endif
     if (id == kVibration || id == kMainMenu || id == kPauseMenu)
     {
         return 1;
@@ -1631,7 +1650,7 @@ const s32 kMaxTouchSize = 200;
 const s32 kMinTouchOpacity = 10;
 const s32 kMaxTouchOpacity = 100;
 const wchar_t* const kTouchModes[] = {L"AUTO", L"ON", L"OFF"};
-const wchar_t* const kDrivingModes[] = {L"STICK", L"R AND L", L"CROSS AND SQUARE"};
+const wchar_t* const kDrivingModes[] = {L"FORWARD AND BACKWARD", L"R AND L", L"CROSS AND SQUARE"};
 s32 sHudScale = -1;
 s32 sSafeArea = -1;
 s32 sTwinStick = -1;
@@ -2056,13 +2075,6 @@ bool Crosshair()
 }
 bool Vibration()
 {
-#if defined(__vita__)
-    // Not on the handheld, which has no motor: no call goes to the pads for it.
-    if (!port_VitaPadRumbles())
-    {
-        return false;
-    }
-#endif
     return Screen(kVibration) != 0;
 }
 
@@ -2394,8 +2406,8 @@ const wchar_t* Help(Id id)
         case kTouchControls:
             return TouchControls() == 0 ? L"SHOWN WHILE YOU PLAY BY TOUCH, HIDDEN WHILE A GAMEPAD OR KEYBOARD IS USED" : NULL;
         case kDriving:
-            return Driving() == 0   ? L"IN A VEHICLE: THE LEFT STICK STEERS, ACCELERATES AND BRAKES"
-                   : Driving() == 1 ? L"IN A VEHICLE: R ACCELERATES, L BRAKES, THE LEFT STICK STEERS"
+            return Driving() == 0   ? L"IN A VEHICLE: FORWARD ACCELERATES, BACKWARD BRAKES, LEFT AND RIGHT STEER"
+                   : Driving() == 1 ? L"IN A VEHICLE: R ACCELERATES, L BRAKES, LEFT AND RIGHT STEER"
                                     : L"IN A VEHICLE: CROSS ACCELERATES, SQUARE BRAKES. R ATTACKS, L HORNS";
         case kTouchSize:
             return L"THE TOUCH CONTROLS' SIZE, IN PERCENT";
@@ -2415,7 +2427,11 @@ const wchar_t* Help(Id id)
         case kCrosshair:
             return Screen(id) ? L"A RING SHOWS WHERE YOU AIM" : L"NO RING: THE PLAYER FACES WHERE YOU AIM";
         case kVibration:
+#if defined(__vita__)
+            return L"FOR AN EXTERNAL PAD, AS ON A PS TV: THE VITA ITSELF HAS NO MOTOR";
+#else
             return L"THE PAD SHAKES WHEN YOU ARE HIT, IN EXPLOSIONS AND IN CRASHES";
+#endif
         case kHeadlights:
             return L"HEADLIGHT BEAMS AND BRAKE LIGHTS ON CARS AFTER DARK";
         case kLightEffects:
@@ -3466,5 +3482,15 @@ Fix16 PortCarCameraZoom(Fix16 zoom)
 int port_VitaDriving()
 {
     return PortSettings::Driving();
+}
+
+// Saved before R AND L and no VIBRATION were the defaults (a value read without one is written): those again, once.
+void port_VitaResetControlSettings()
+{
+    const PortSettings::Id ids[] = {PortSettings::kDriving, PortSettings::kVibration};
+    for (const PortSettings::Id id : ids)
+    {
+        gRegistry.Set_Screen_Setting(PortSettings::ScreenName(id), PortSettings::ScreenDefault(id));
+    }
 }
 #endif

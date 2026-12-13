@@ -22,14 +22,13 @@
 // No std::wstring: with -fshort-wchar its traits would call the C library's 4-byte wide functions.
 
 bool port_GameRunning();
-#if defined(__vita__)
-bool port_VitaPadRumbles();
-#endif
 #if defined(GTA2_PORT_SDL)
 bool port_PadMode();
 int port_GetPadBinding(int control);
 void port_SetPadBinding(int control, int code);
 int port_DefaultPadBinding(int control);
+int port_GetPadBinding2(int control);
+void port_SetPadBinding2(int control, int code);
 int port_GetAltBinding(int control);
 void port_SetAltBinding(int control, int code);
 int port_DefaultAltBinding(int control);
@@ -126,8 +125,8 @@ const wchar_t* const kControlNames[kNumControls] = {L"FORWARD", L"BACKWARD", L"L
                                                     L"JUMP OR BRAKE", L"PREVIOUS WEAPON", L"NEXT WEAPON", L"HORN OR TAUNT",
                                                     L"LOOK AROUND", L"SPECIAL 3", L"SCORES", L"PREVIOUS STATION",
                                                     L"NEXT STATION"};
-// Pad binding codes (compat/src/pad.cpp): buttons 0 to 11, then the stick and d-pad directions. The Vita has no stick
-// buttons or triggers.
+// Pad binding codes (compat/src/pad.cpp): buttons 0 to 11, then the d-pad's directions and the left stick's. The Vita has
+// no stick buttons or triggers.
 #if defined(__vita__)
 const wchar_t* const kPadButtonNames[12] = {L"CROSS", L"CIRCLE", L"SQUARE", L"TRIANGLE", L"L", L"R", L"SELECT", L"START", L"L3", L"R3", L"LT", L"RT"};
 #else
@@ -135,33 +134,44 @@ const wchar_t* const kPadButtonNames[12] = {L"A", L"B", L"X", L"Y", L"LB", L"RB"
 #endif
 const s32 kPadB = 1;
 const s32 kPadBack = 6;
+const s32 kPadStart = 7;
 const s32 kPadLeft = 224;
-const s32 kPadRight = 225;
-const s32 kPadUp = 226;
-const s32 kPadDown = 227;
+const s32 kStickLeft = 228;
+const s32 kStickDown = 231;
 // Second key codes (compat/src/port_platform.hpp): a DIK code, a mouse button, a wheel notch.
 const s32 kMouseCode = 0x100;
 const s32 kWheelUpCode = 0x110;
 
-// A binding's columns, the first kColumns shown: KEYBOARD alone without SDL, the buttons alone on the Vita.
+// A binding's columns, the first kColumns shown: KEYBOARD alone without SDL, on the Vita the pad's two (BUTTONS and
+// ALTERNATE), elsewhere the keyboard's two and the pad's first.
 enum Column
 {
 #if defined(__vita__)
     kPadColumn,
+    kPad2Column,
     kKeyColumn,
     kAltColumn,
 #else
     kKeyColumn,
     kAltColumn,
     kPadColumn,
+    kPad2Column, // the Vita's second pad input; not shown elsewhere, where the keyboard has two
 #endif
     kNumColumns,
 };
-#if defined(GTA2_PORT_SDL) && !defined(__vita__)
-const s32 kColumns = kNumColumns;
+#if defined(__vita__)
+const s32 kColumns = 2;
+#elif defined(GTA2_PORT_SDL)
+const s32 kColumns = 3;
 #else
 const s32 kColumns = 1;
 #endif
+
+// A pad input's column, the first or the second: -1 for none, where a key's has 0.
+bool IsPad(s32 column)
+{
+    return column == kPadColumn || column == kPad2Column;
+}
 
 const wchar_t* ColumnName(s32 column)
 {
@@ -170,7 +180,7 @@ const wchar_t* ColumnName(s32 column)
 #else
     const wchar_t* const pPad = L"GAMEPAD";
 #endif
-    return column == kKeyColumn ? L"KEYBOARD" : (column == kAltColumn ? L"ALTERNATE" : pPad);
+    return column == kKeyColumn ? L"KEYBOARD" : (column == kAltColumn || column == kPad2Column ? L"ALTERNATE" : pPad);
 }
 // A save's line: its kind, then its money, jobs and date under their headings.
 const s32 kSaveColumns = 3;
@@ -436,13 +446,7 @@ s32 Items(Page page, Item* pItems)
             pItems[n++] = Item{kSetting, PortSettings::kAimCamera, false};
             pItems[n++] = Item{kSetting, PortSettings::kStrafeAnimation, false};
             pItems[n++] = Item{kSetting, PortSettings::kCrosshair, false};
-#if defined(__vita__)
-            // Only on a PS TV: the handheld cannot shake.
-            if (port_VitaPadRumbles())
-#endif
-            {
-                pItems[n++] = Item{kSetting, PortSettings::kVibration, false};
-            }
+            pItems[n++] = Item{kSetting, PortSettings::kVibration, false};
 #endif
             // Under the TWIN STICK settings, or set apart from the bindings.
             const bool gap = n == kNumShownControls;
@@ -611,9 +615,10 @@ void KeyName(s32 dik, wchar_t* pOut)
 void PadName(s32 code, wchar_t* pOut)
 {
     static const wchar_t* const kDirections[] = {L"LEFT", L"RIGHT", L"UP", L"DOWN"};
-    if (code >= kPadLeft && code <= kPadDown)
+    if (code >= kPadLeft && code <= kStickDown)
     {
-        wcscpy(pOut, Translate(kDirections[code - kPadLeft]));
+        // The d-pad's and the left stick's directions, each an input of its own.
+        swprintf(pOut, L"%ls %ls", Translate(code < kStickLeft ? L"D-PAD" : L"STICK"), Translate(kDirections[(code - kPadLeft) % 4]));
     }
     else
     {
@@ -675,7 +680,8 @@ s32 GetBinding(s32 column, s32 control)
 #if defined(GTA2_PORT_SDL)
     if (column != kKeyColumn)
     {
-        return column == kAltColumn ? port_GetAltBinding(control) : port_GetPadBinding(control);
+        return column == kAltColumn ? port_GetAltBinding(control)
+                                    : (column == kPad2Column ? port_GetPadBinding2(control) : port_GetPadBinding(control));
     }
 #endif
     return GetKey(control);
@@ -686,7 +692,8 @@ void SetBinding(s32 column, s32 control, s32 binding)
 #if defined(GTA2_PORT_SDL)
     if (column != kKeyColumn)
     {
-        column == kAltColumn ? port_SetAltBinding(control, binding) : port_SetPadBinding(control, binding);
+        column == kAltColumn ? port_SetAltBinding(control, binding)
+                             : (column == kPad2Column ? port_SetPadBinding2(control, binding) : port_SetPadBinding(control, binding));
         return;
     }
 #endif
@@ -702,8 +709,8 @@ void ReloadKeys()
     }
 }
 
-// A key or pad input already used by another binding moves to the one being changed, keys between both
-// keyboard columns too, but a KEYBOARD binding never gets none or a mouse input.
+// A key or pad input already used by another binding moves to the one being changed, keys between both keyboard columns
+// and pad inputs between both pad columns too, but a KEYBOARD binding never gets none or a mouse input.
 void Bind(s32 column, s32 control, s32 binding)
 {
     const s32 old = GetBinding(column, control);
@@ -711,7 +718,7 @@ void Bind(s32 column, s32 control, s32 binding)
     {
         for (s32 i = 0; i < kNumControls; i++)
         {
-            const bool sameDevice = (c == kPadColumn) == (column == kPadColumn);
+            const bool sameDevice = IsPad(c) == IsPad(column);
             if (sameDevice && (c != column || i != control) && GetBinding(c, i) == binding &&
                 (c != kKeyColumn || (old > 0 && old < kMouseCode)))
             {
@@ -731,6 +738,7 @@ void DefaultKeys()
 #if defined(GTA2_PORT_SDL)
         port_SetAltBinding(i, port_DefaultAltBinding(i));
         port_SetPadBinding(i, port_DefaultPadBinding(i));
+        port_SetPadBinding2(i, -1);
 #endif
     }
     ReloadKeys();
@@ -757,7 +765,11 @@ void GoTo(Page page)
 {
     if (page == kControlsPage)
     {
+#if defined(__vita__)
+        sColumn = kPadColumn;
+#else
         sColumn = PadMode() ? kPadColumn : kKeyColumn;
+#endif
     }
     sPage = page;
     // LOAD GAME's question on CANCEL, as the frontend's; QUIT GAME's choices on CANCEL if SAVE AND QUIT is greyed.
@@ -1350,6 +1362,7 @@ void GetLayout(Layout* pLayout)
         }
     }
     sSaveNameWidth = 610 - widths[0] - widths[1] - widths[2] - 12 * columns;
+    f32 valueWidth = 0;
     for (s32 i = 0; i < (saves ? sNumSaves : count); i++)
     {
         const Item item = saves ? Item{kSave, i, false} : pItems[i];
@@ -1357,7 +1370,10 @@ void GetLayout(Layout* pLayout)
         {
             ItemValues(item, texts);
             nameWidth = Max(nameWidth, Width(ItemName(item), normal));
-            for (s32 c = 0; c < columns; c++)
+            // The controls page's settings, a value alone on its line, run under the bindings' next columns.
+            const bool alone = controls && item.mKind != kBinding;
+            valueWidth = alone ? Max(valueWidth, TextOffset(item) + Width(texts[0], normal)) : valueWidth;
+            for (s32 c = 0; c < columns && !alone; c++)
             {
                 widths[c] = Max(widths[c], (c ? 0 : TextOffset(item)) + Width(texts[c], normal));
             }
@@ -1376,7 +1392,7 @@ void GetLayout(Layout* pLayout)
         {
             columnX[c] = columnX[c - 1] + widths[c - 1] + gap;
         }
-        right = columnX[columns - 1] + widths[columns - 1];
+        right = Max(columnX[columns - 1] + widths[columns - 1], columnX[0] + valueWidth);
         if (right - (x - 20) <= 630)
         {
             break;
@@ -1551,7 +1567,7 @@ f32 GlyphAt(PortPrompts::Glyph glyph, f32 x, f32 y, bool draw, bool selected = f
 // drawn: another column, the directions (in words) or a binding being captured.
 bool PadGlyphAt(const Item& item, s32 column, f32 x, f32 y, bool selected)
 {
-    const s32 code = item.mKind == kBinding && column == kPadColumn && sCapturing != item.mArg ? GetBinding(column, item.mArg) : -1;
+    const s32 code = item.mKind == kBinding && IsPad(column) && sCapturing != item.mArg ? GetBinding(column, item.mArg) : -1;
     if (code < 0 || code >= 12 || !PortPrompts::Available())
     {
         return false;
@@ -1647,22 +1663,41 @@ void DrawHints(f32 y)
          resume ? L"RESUME" : (touch ? L"" : L"BACK")},
         {{pad ? PortPrompts::kPadLeftShoulder : cityGlyphs[0], pad ? PortPrompts::kPadRightShoulder : cityGlyphs[1]}, cityKeys,
          sPage == kSavesPage ? L"CITY" : L"TAB"}};
-    // Capture: B cancels on the keyboard columns, Back on the pad column (B can be bound there); Delete
-    // clears a second key or a pad input.
-    const bool padColumn = sColumn == kPadColumn;
-    const PortPrompts::Glyph cancel = pad ? (padColumn ? PortPrompts::kPadBack : PortPrompts::kPadEast) : PortPrompts::kKeyEscape;
-    const Hint kCapture[] = {{{cancel, kNoGlyph}, pad && padColumn ? L"BACK" : L"ESC", L"CANCEL"},
-                             {{PortPrompts::kKeyDelete, kNoGlyph}, L"DEL", L"CLEAR"}};
-    const bool capturing = sCapturing >= 0;
-#if defined(__vita__)
-    // No keyboard to clear a binding with.
-    const bool clears = false;
-#else
-    const bool clears = sColumn != kKeyColumn;
+    // Capture: Escape or Start cancels (B on the keyboard columns too, Back on the pad column but on the Vita); Delete
+    // clears a second key or a pad input. A binding's line: Delete, the pad's X or Square, clears it.
+    const bool padColumn = IsPad(sColumn);
+    const Hint cancel = {{pad ? PortPrompts::kPadStart : PortPrompts::kKeyEscape, kNoGlyph}, pad ? L"START" : L"ESC", L"CANCEL"};
+    const Hint clear = {{pad ? PortPrompts::kPadWest : PortPrompts::kKeyDelete, kNoGlyph}, L"DEL", L"CLEAR"};
+    Item items[kMaxItems];
+    const s32 numItems = Items(sPage, items);
+    const Item& item = items[Clamp(sSelected[sPage], 0, numItems - 1)];
+    const bool clears = !touch && item.mKind == kBinding && sColumn != kKeyColumn && !(item.mArg == kScoresControl && padColumn);
+    Hint hints[4];
+    s32 count = 0;
+    if (sCapturing >= 0)
+    {
+        hints[count++] = cancel;
+#if !defined(__vita__)
+        if (clears && !pad)
+        {
+            hints[count++] = clear; // the keyboard's Delete; the pad's buttons are bound
+        }
 #endif
-    const bool tabs = (sPage == kSavesPage || sModernTabs) && !touch;
-    const s32 count = capturing ? (clears ? 2 : 1) : (tabs ? 3 : 2);
-    DrawHintRow(capturing ? kCapture : kNavigate, count, y);
+    }
+    else
+    {
+        hints[count++] = kNavigate[0];
+        hints[count++] = kNavigate[1];
+        if (clears)
+        {
+            hints[count++] = clear;
+        }
+        if ((sPage == kSavesPage || sModernTabs) && !touch)
+        {
+            hints[count++] = kNavigate[2];
+        }
+    }
+    DrawHintRow(hints, count, y);
 }
 
 // The saves page's tabs, centred on a row: where each starts and its width.
@@ -2004,6 +2039,24 @@ void Close()
 #endif
 }
 
+// The selected control's pad input or second key taken off, none bound; not its KEYBOARD key, which it always has, nor
+// SCORES' Back.
+Result ClearBinding(const Item& item)
+{
+#if defined(GTA2_PORT_SDL)
+    if (item.mKind == kBinding && sColumn != kKeyColumn && !(item.mArg == kScoresControl && IsPad(sColumn)) &&
+        GetBinding(sColumn, item.mArg) != (IsPad(sColumn) ? -1 : 0))
+    {
+        SetBinding(sColumn, item.mArg, IsPad(sColumn) ? -1 : 0);
+        ReloadKeys();
+        return kLowered;
+    }
+#else
+    (void)item;
+#endif
+    return kNothing;
+}
+
 Result HandleInput(Input input)
 {
     Item items[kMaxItems];
@@ -2018,6 +2071,8 @@ Result HandleInput(Input input)
         case kDown:
             selected = (selected + 1) % count;
             return kMovedDown;
+        case kClear:
+            return ClearBinding(item);
         case kLeft:
         case kRight:
             if (sPage == kSavesPage)
@@ -2071,7 +2126,7 @@ Result HandleInput(Input input)
                     return kRaised;
                 case kBinding:
 #if defined(GTA2_PORT_SDL)
-                    if (item.mArg == kScoresControl && sColumn == kPadColumn)
+                    if (item.mArg == kScoresControl && IsPad(sColumn))
                     {
                         return kNothing; // Back, whose short press is the network game's ready and yes
                     }
@@ -2141,7 +2196,8 @@ Result UpdateCapture()
     {
         return kNothing;
     }
-    // Escape cancels; B cancels on the keyboard columns, Back on the pad column.
+    // Escape and Start cancel; B also on the keyboard columns, Back on the pad column but on the Vita, where it is SELECT,
+    // a button like the others (LOOK AROUND's by default).
 #if defined(GTA2_PORT_SDL)
     const s32 key = port_CapturedKey();
     const s32 pad = port_CapturedPad();
@@ -2149,8 +2205,13 @@ Result UpdateCapture()
     const s32 key = FrontendKeyPressed();
     const s32 pad = -1;
 #endif
-    const bool padColumn = sColumn == kPadColumn;
-    if (key == DIK_ESCAPE || (!padColumn && pad == kPadB) || (padColumn && pad == kPadBack))
+    const bool padColumn = IsPad(sColumn);
+#if defined(__vita__)
+    const bool backCancels = false;
+#else
+    const bool backCancels = padColumn;
+#endif
+    if (key == DIK_ESCAPE || pad == kPadStart || (!padColumn && pad == kPadB) || (backCancels && pad == kPadBack))
     {
         sCapturing = -1;
         return kWentBack;
@@ -2165,6 +2226,10 @@ Result UpdateCapture()
     if (binding < 0 || (!padColumn && (binding == 0 || IsFunctionKey(binding))) ||
         (sColumn == kKeyColumn && binding >= kMouseCode))
     {
+#if defined(GTA2_PORT_SDL)
+        // Not for this column (a pad's input on a keyboard's): the next input is looked at, Start or Escape among them.
+        port_CaptureStart();
+#endif
         return kNothing;
     }
     Bind(sColumn, sCapturing, binding);

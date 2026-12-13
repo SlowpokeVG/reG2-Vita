@@ -25,15 +25,17 @@ const int kNumBindings = 15;
 // As the controls menu's (port/src/menu.cpp)
 const DWORD kDefaultKeys[kNumBindings] = {DIK_UP, DIK_DOWN, DIK_LEFT, DIK_RIGHT, DIK_LCONTROL, DIK_RETURN, DIK_SPACE, DIK_Z,
                                           DIK_X, DIK_C, DIK_LMENU, DIK_RSHIFT, DIK_TAB, DIK_F1, DIK_F2};
-// Forward, backward, left, right, attack, enter/exit, jump/handbrake, previous and next weapon,
-// special 1 to 3, scores (Back, fixed: the capture takes Back as cancel), the stations (none).
+// Forward, backward, left, right (the left stick), attack, enter/exit, jump/handbrake, previous and next weapon,
+// special 1 to 3, scores (Back, fixed: the capture takes Back as cancel), the stations (the d-pad's left and right).
 #if defined(__vita__)
 // The Vita has no triggers, L3 or R3: LOOK AROUND (special 2) on Select, which SCORES has no use for without a network
 // game; special 3 does nothing in the game.
-const int kDefaultPad[kNumBindings] = {kPadUp, kPadDown, kPadLeft, kPadRight, 0, 3, 1, 4, 5, 2, 6, -1, -1, -1, -1};
+const int kDefaultPad[kNumBindings] = {kStickUp, kStickDown, kStickLeft, kStickRight, 0, 3, 1, 4, 5, 2, 6, -1, -1, kPadLeft, kPadRight};
 #else
-const int kDefaultPad[kNumBindings] = {kPadUp, kPadDown, kPadLeft, kPadRight, 0, 3, 1, 4, 5, 2, 10, 11, 6, -1, -1};
+const int kDefaultPad[kNumBindings] = {kStickUp, kStickDown, kStickLeft, kStickRight, 0, 3, 1, 4, 5, 2, 10, 11, 6, kPadLeft, kPadRight};
 #endif
+// The pad bindings saved before this version are the defaults again, once: the d-pad's codes were the stick's too.
+const DWORD kPadBindingsVersion = 2;
 // W, S, A, D, F and E by position.
 const int kDefaultAlt[kNumBindings] = {DIK_W, DIK_S, DIK_A, DIK_D, kMouseCode + SDL_BUTTON_LEFT, DIK_F, 0,
                                        kWheelUpCode, kWheelDownCode, DIK_E, 0, 0, 0, 0, 0};
@@ -74,6 +76,7 @@ unsigned sButtonsDown; // bit n: SDL mouse button n
 int sAlt[kNumBindings];
 bool sAltRead;
 int sPad[kNumBindings]; // pad_<n>, read once: port_UpdatePad wants them several times a frame
+int sPad2[kNumBindings]; // pad2_<n>, a second input of the player's choice: none by default
 bool sPadRead;
 int sWheelCode; // a wheel notch holds its control down for two steps
 unsigned sWheelUntil;
@@ -150,6 +153,19 @@ bool PadInput(SDL_JoystickID id)
     return false;
 }
 
+bool IsStick(int code)
+{
+    return code >= kStickLeft && code <= kStickDown;
+}
+
+// How far the left stick points the way of a stick code, -32767 to 32768.
+int StickToward(int code)
+{
+    const int x = Axis(SDL_GAMEPAD_AXIS_LEFTX);
+    const int y = Axis(SDL_GAMEPAD_AXIS_LEFTY); // down positive
+    return code == kStickLeft ? -x : (code == kStickRight ? x : (code == kStickUp ? -y : y));
+}
+
 bool CodeDown(int code)
 {
     if (code >= 0 && code < 10)
@@ -170,35 +186,41 @@ bool CodeDown(int code)
             return Button(SDL_GAMEPAD_BUTTON_DPAD_UP);
         case kPadDown:
             return Button(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+        case kStickLeft:
+        case kStickRight:
+        case kStickUp:
+        case kStickDown:
+            return StickToward(code) > kThreshold;
         default:
             return false;
     }
 }
 
-// The left stick past the threshold toward FORWARD (0), BACKWARD, LEFT or RIGHT (3), whatever they are bound to: it moves
-// and steers as the d-pad's directions do by default, which can be given to other controls (the radio's stations)
-// without it. Where the stick was one of the d-pad's codes, it went with them.
-bool StickDown(int control)
+// A menu's direction (a d-pad code): the d-pad's or the stick's, whatever the bindings.
+bool DirDown(int dpad)
 {
-    switch (control)
-    {
-        case 0:
-            return Axis(SDL_GAMEPAD_AXIS_LEFTY) < -kThreshold;
-        case 1:
-            return Axis(SDL_GAMEPAD_AXIS_LEFTY) > kThreshold;
-        case 2:
-            return Axis(SDL_GAMEPAD_AXIS_LEFTX) < -kThreshold;
-        case 3:
-            return Axis(SDL_GAMEPAD_AXIS_LEFTX) > kThreshold;
-        default:
-            return false;
-    }
+    return CodeDown(dpad) || CodeDown(dpad - kPadLeft + kStickLeft);
 }
 
-// A menu's direction (a d-pad code): the d-pad's or the stick's.
-bool DirDown(int code)
+// A control's pad inputs: slot 0 its own, 1 its second; -1 for none.
+int PadCode(int control, int slot)
 {
-    return CodeDown(code) || StickDown(code == kPadUp ? 0 : (code == kPadDown ? 1 : (code == kPadLeft ? 2 : 3)));
+    return slot ? port_GetPadBinding2(control) : port_GetPadBinding(control);
+}
+
+// Whether either of a control's pad inputs is that code.
+bool Uses(int control, int code)
+{
+    return port_GetPadBinding(control) == code || port_GetPadBinding2(control) == code;
+}
+
+// The more of a control's two pad inputs, each as amount has it (0 to 1).
+template <typename F>
+float Most(int control, F amount)
+{
+    const float a = amount(PadCode(control, 0));
+    const float b = amount(PadCode(control, 1));
+    return a > b ? a : b;
 }
 
 bool OpenControlKey(HKEY* phKey)
@@ -321,7 +343,7 @@ void Tap(DWORD dik)
     port_PushKey(dik, false);
 }
 
-// In a vehicle the triggers and the stick's X count past these, and give the physics how far past.
+// In a vehicle the triggers and the stick count past these, and give the physics how far past.
 const Sint16 kTriggerDeadZone = 2600;
 const Sint16 kStickDeadZone = 8192;
 float sCarForward = 1.0f;
@@ -329,42 +351,49 @@ float sCarBackward = 1.0f;
 float sCarSteer = 1.0f;
 
 // 0 at the dead zone, 1 at the end of the travel.
-float Beyond(Sint16 value, Sint16 deadZone)
+float Beyond(int value, Sint16 deadZone)
 {
     const float t = ((value < 0 ? -value : value) - deadZone) / static_cast<float>(32767 - deadZone);
     return t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
 }
 
-// A vehicle's accelerator (RT) or brake (LT), 0 to 32767. The Vita has no triggers: DRIVING's choice, the left stick's up
-// and down, R and L, or Cross and Square.
-Sint16 Pedal(bool brake)
+// A code's part of the way past a dead zone, 0 to 1: a stick direction or a trigger as far as it is pushed, a button whole.
+float CodeAmount(int code, Sint16 deadZone)
 {
+    if (IsStick(code) || code == 10 || code == 11)
+    {
+        const int v = IsStick(code) ? StickToward(code) : Axis(code == 10 ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+        return v > deadZone ? Beyond(v, deadZone) : 0.0f;
+    }
+    return CodeDown(code) ? 1.0f : 0.0f;
+}
+
+// Where a code starts to count in a vehicle.
+Sint16 DeadZone(int code)
+{
+    return IsStick(code) ? kStickDeadZone : kTriggerDeadZone;
+}
+
+// A vehicle's accelerator (FORWARD) or brake (BACKWARD), 0 to 1. The Vita's are DRIVING's: FORWARD's and BACKWARD's own
+// inputs (the left stick's up and down by default, as far as it is pushed), R and L, or Cross and Square, FORWARD and
+// BACKWARD then doing nothing in a vehicle. Elsewhere RT and LT as far as pressed, and FORWARD's and BACKWARD's own d-pad
+// direction or button: not a stick direction, the stick steering, so pushed aslant it doesn't accelerate.
+float Pedal(bool brake)
+{
+    const int control = brake ? 1 : 0;
 #if defined(__vita__)
     switch (port_VitaDriving())
     {
         case 1:
-            return Button(brake ? SDL_GAMEPAD_BUTTON_LEFT_SHOULDER : SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) ? 32767 : 0;
+            return Button(brake ? SDL_GAMEPAD_BUTTON_LEFT_SHOULDER : SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) ? 1.0f : 0.0f;
         case 2:
-            return Button(brake ? SDL_GAMEPAD_BUTTON_WEST : SDL_GAMEPAD_BUTTON_SOUTH) ? 32767 : 0;
+            return Button(brake ? SDL_GAMEPAD_BUTTON_WEST : SDL_GAMEPAD_BUTTON_SOUTH) ? 1.0f : 0.0f;
         default:
-        {
-            const int y = Axis(SDL_GAMEPAD_AXIS_LEFTY); // down positive
-            const int v = brake ? y : -y;
-            return static_cast<Sint16>(v < 0 ? 0 : (v > 32767 ? 32767 : v));
-        }
+            return Most(control, [](int code) { return CodeAmount(code, DeadZone(code)); });
     }
 #else
-    return Axis(brake ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
-#endif
-}
-
-// Where a pedal starts to count: the stick's dead zone on the Vita's stick.
-Sint16 PedalDeadZone()
-{
-#if defined(__vita__)
-    return port_VitaDriving() == 0 ? kStickDeadZone : kTriggerDeadZone;
-#else
-    return kTriggerDeadZone;
+    const float trigger = CodeAmount(brake ? 10 : 11, kTriggerDeadZone);
+    return Most(control, [](int code) { return !IsStick(code) && CodeDown(code) ? 1.0f : 0.0f; }) > 0.0f ? 1.0f : trigger;
 #endif
 }
 
@@ -382,6 +411,18 @@ int CarCode(int code)
     }
 #endif
     return code;
+}
+
+// LEFT's or RIGHT's part of the steering, 0 to 1: its own input in a vehicle (the left stick's left or right by default,
+// as far as it is pushed).
+float Steer(int control)
+{
+    return Most(control,
+                [](int code)
+                {
+                    code = CarCode(code);
+                    return CodeAmount(code, DeadZone(code));
+                });
 }
 
 // The pad code that presses a control on foot with TWIN STICK in place of its own. The Vita has no RT to attack with: with
@@ -404,54 +445,49 @@ int AccelCode()
 {
 #if defined(__vita__)
     const int style = port_VitaDriving();
-    return style == 1 ? 5 : (style == 2 ? 0 : -1);
+    const int forward = port_GetPadBinding(0) >= 0 && port_GetPadBinding(0) < 12 ? port_GetPadBinding(0) : port_GetPadBinding2(0);
+    return style == 1 ? 5 : (style == 2 ? 0 : (forward >= 0 && forward < 12 ? forward : -1));
 #else
     return 11;
 #endif
 }
 
-// FORWARD's or BACKWARD's pad input that leaves the vehicle's pedals to them: the d-pad's up or down, or none, the d-pad
-// given to another control (the radio's stations). On the Vita the pedals are DRIVING's choice whatever they are bound to,
-// their own buttons pressing them too.
+// FORWARD's or BACKWARD's pad input that leaves the vehicle's pedals to Pedal: the d-pad's or the stick's, or none. Bound
+// to another button, it drives with its bindings alone and the triggers are their own controls' (not on the Vita, whose
+// pedals are DRIVING's whatever the bindings).
 bool KeepsPedals(int code)
 {
 #if defined(__vita__)
     (void)code;
     return true;
 #else
-    return code < 0 || code == kPadUp || code == kPadDown;
+    return code < 0 || (code >= kPadLeft && code <= kStickDown);
 #endif
 }
 
-// In a vehicle: RT accelerates and LT brakes or reverses, as do FORWARD's and BACKWARD's own buttons (the d-pad's up and
-// down), and the stick steers whatever LEFT and RIGHT are bound to (the Vita's pedals: Pedal). The triggers' own controls
-// give them up, SPECIAL 2 (the camera pan) to L3 if no control uses it.
+// In a vehicle: FORWARD and BACKWARD are the pedals (Pedal), LEFT and RIGHT steer with their own inputs (Steer), the
+// other controls as on foot but for the buttons DRIVING takes (CarCode). Elsewhere than on the Vita the triggers' own
+// controls give them up, SPECIAL 2 (the camera pan) to L3 if no control uses it.
 bool CarPadDown(int control, int code, bool l3Free)
 {
     if (control < 2)
     {
-        return Pedal(control == 1) > PedalDeadZone() || CodeDown(code);
+        return Pedal(control == 1) > 0.0f;
     }
     if (control < 4)
     {
-        const Sint16 x = Axis(SDL_GAMEPAD_AXIS_LEFTX);
-        if (control == 2 ? x < -kStickDeadZone : x > kStickDeadZone)
-        {
-            return true;
-        }
+        return Steer(control) > 0.0f;
     }
     code = CarCode(code);
+#if !defined(__vita__)
     if (code == 10 || code == 11)
     {
         return control == 10 && l3Free && CodeDown(8);
     }
+#else
+    (void)l3Free;
+#endif
     return CodeDown(code);
-}
-
-// A trigger's or the stick's part of the way, 1 while a key or the d-pad presses the control too.
-float CarAnalog(bool full, Sint16 value, Sint16 deadZone)
-{
-    return full || value <= deadZone ? 1.0f : Beyond(value, deadZone);
 }
 
 // A stick within its dead zone (a quarter of its range) is centred.
@@ -466,14 +502,26 @@ void Stick(SDL_GamepadAxis x, SDL_GamepadAxis y, float* pX, float* pY)
 }
 } // namespace
 
+// TWIN STICK on foot: the movement controls' own inputs move (both pad inputs and the second key), a stick direction as
+// far as the stick is pushed (out of its round dead zone), a button, the d-pad or a key whole; the right stick aims.
 bool port_TwinStickInput(float* pMoveX, float* pMoveY, float* pAimX, float* pAimY)
 {
-    Stick(SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, pMoveX, pMoveY);
+    float x, y;
+    Stick(SDL_GAMEPAD_AXIS_LEFTX, SDL_GAMEPAD_AXIS_LEFTY, &x, &y);
+    const auto move = [x, y](int control)
+    {
+        const float v = Most(control,
+                             [x, y](int code)
+                             {
+                                 code = FootCode(code);
+                                 const float s = code == kStickLeft ? -x : (code == kStickRight ? x : (code == kStickUp ? -y : y));
+                                 return IsStick(code) ? (s > 0.0f ? s : 0.0f) : (CodeDown(code) ? 1.0f : 0.0f);
+                             });
+        return v > 0.0f ? v : (AltDown(control) ? 1.0f : 0.0f);
+    };
+    *pMoveX = move(3) - move(2);
+    *pMoveY = move(1) - move(0);
     Stick(SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, pAimX, pAimY);
-    // The movement controls' own buttons (the d-pad by default), not the d-pad's given to other controls.
-    const auto bound = [](int control) { return CodeDown(FootCode(port_GetPadBinding(control))) || AltDown(control); };
-    *pMoveX += bound(3) - bound(2);
-    *pMoveY += bound(1) - bound(0);
     return sMouseAims;
 }
 
@@ -487,7 +535,7 @@ void port_PadVehicleInput(float* pForward, float* pBackward, float* pSteer)
 // TWIN STICK on foot, with SPECIAL 2 on its default LT: LT looks further instead.
 static bool LtLooks()
 {
-    return port_TwinStick() == 1 && port_GetPadBinding(10) == 10;
+    return port_TwinStick() == 1 && Uses(10, 10);
 }
 
 bool port_LookFurther()
@@ -495,7 +543,7 @@ bool port_LookFurther()
     bool r3 = CodeDown(9);
     for (int i = 0; i < kNumBindings; i++)
     {
-        r3 = r3 && (!Presses(i) || port_GetPadBinding(i) != 9);
+        r3 = r3 && (!Presses(i) || !Uses(i, 9));
     }
     return sKeyDown[DIK_LSHIFT] || r3 || (LtLooks() && CodeDown(10));
 }
@@ -589,9 +637,24 @@ int port_GetPadBinding(int control)
             MigrateBindings();
         }
         sPadRead = true;
+        // Saved before the stick had codes of its own (its moves were the d-pad's): the defaults again, once.
+        const bool reset = ReadControl("pad_version", 0, 0) < kPadBindingsVersion;
         for (int i = 0; i < kNumBindings; i++)
         {
-            sPad[i] = static_cast<int>(ReadControl("pad_%d", i, static_cast<DWORD>(kDefaultPad[i])));
+            sPad[i] = static_cast<int>(reset ? static_cast<DWORD>(kDefaultPad[i]) : ReadControl("pad_%d", i, static_cast<DWORD>(kDefaultPad[i])));
+            sPad2[i] = static_cast<int>(reset ? 0xFFFFFFFF : ReadControl("pad2_%d", i, 0xFFFFFFFF));
+            if (reset)
+            {
+                WriteControl("pad_%d", i, static_cast<DWORD>(sPad[i]));
+                WriteControl("pad2_%d", i, static_cast<DWORD>(sPad2[i]));
+            }
+        }
+        if (reset)
+        {
+            WriteControl("pad_version", 0, kPadBindingsVersion);
+#if defined(__vita__)
+            port_VitaResetControlSettings();
+#endif
         }
     }
     return sPad[control];
@@ -607,6 +670,19 @@ void port_SetPadBinding(int control, int code)
 int port_DefaultPadBinding(int control)
 {
     return kDefaultPad[control];
+}
+
+int port_GetPadBinding2(int control)
+{
+    port_GetPadBinding(control);
+    return sPad2[control];
+}
+
+void port_SetPadBinding2(int control, int code)
+{
+    port_GetPadBinding(control);
+    sPad2[control] = code;
+    WriteControl("pad2_%d", control, static_cast<DWORD>(code));
 }
 
 int port_GetAltBinding(int control)
@@ -853,14 +929,14 @@ void port_UpdatePad()
         port_StopRumble();
     }
     // New presses: the pad is the last device used, as when its events come too late for the input they make (a
-    // pad's first press as it connects); and for binding capture (Start stays the pause button).
-    int codes[kNumControls + 4];
+    // pad's first press as it connects); and for binding capture (Start too, which cancels it: PortMenu::UpdateCapture).
+    int codes[12 + 8];
     int n = 0;
     for (int c = 0; c < 12; c++)
     {
         codes[n++] = c;
     }
-    for (int c = kPadLeft; c <= kPadDown; c++)
+    for (int c = kPadLeft; c <= kStickDown; c++)
     {
         codes[n++] = c;
     }
@@ -873,7 +949,7 @@ void port_UpdatePad()
             sMode = kPadMode;
             sMouseAims = false;
         }
-        if (down && !sPrevCode[code] && code != 7 && sCapturedPad < 0)
+        if (down && !sPrevCode[code] && sCapturedPad < 0)
         {
             sCapturedPad = code;
         }
@@ -903,7 +979,7 @@ void port_UpdatePad()
         bool anyDown = false;
         for (int i = 0; i < n; i++)
         {
-            anyDown |= CodeDown(codes[i]) || StickDown(i);
+            anyDown |= CodeDown(codes[i]);
         }
         anyDown |= sKeyDown[DIK_W] || sKeyDown[DIK_S] || sKeyDown[DIK_A] || sKeyDown[DIK_D];
         sMenuBlocked = anyDown;
@@ -919,17 +995,17 @@ void port_UpdatePad()
     sAccelHeld = CodeDown(AccelCode()) && (sAccelHeld || port_Driving() || port_EnteringCar());
     // The vehicle's triggers, unless FORWARD or BACKWARD has a pad input of the player's choice; how far they and the
     // stick press only in single player, as a network game's server gets the input bits alone.
-    const bool inVehicle = inGame && !quitShown && port_InVehicle();
-    const bool car = inVehicle && KeepsPedals(port_GetPadBinding(0)) && KeepsPedals(port_GetPadBinding(1));
+    const bool car = inGame && !quitShown && port_InVehicle() && KeepsPedals(PadCode(0, 0)) && KeepsPedals(PadCode(0, 1)) &&
+                     KeepsPedals(PadCode(1, 0)) && KeepsPedals(PadCode(1, 1));
     const bool analog = car && port_Driving();
     bool l3Free = true;
     for (int i = 0; i < kNumBindings; i++)
     {
-        l3Free = l3Free && (!Presses(i) || port_GetPadBinding(i) != 8);
+        l3Free = l3Free && (!Presses(i) || !Uses(i, 8));
     }
     const bool lt = LtLooks();
     // TWIN STICK in a vehicle with a roof gun: RB fires, so the thumb stays on the aiming stick.
-    const bool rbFires = twin == 2 && port_TwinStickAims() && port_GetPadBinding(8) == 5 && CarCode(5) == 5;
+    const bool rbFires = twin == 2 && port_TwinStickAims() && Uses(8, 5) && CarCode(5) == 5;
 #if defined(__vita__)
     // Out of the vehicle with DRIVING's accelerator button still held: its control on foot waits for its release, so R
     // (ATTACK with TWIN STICK, FootCode) or Cross doesn't fire as the player gets out.
@@ -938,30 +1014,35 @@ void port_UpdatePad()
     const bool accelWaits = false;
 #endif
     const auto key = [](int control) { return sKeyDown[KeyFor(control)] || AltDown(control); };
-    const Sint16 x = Axis(SDL_GAMEPAD_AXIS_LEFTX);
-    const auto bound = [](int control) { return CodeDown(control < 2 ? port_GetPadBinding(control) : CarCode(port_GetPadBinding(control))); };
-    const bool steerFull = key(2) || key(3) || bound(2) || bound(3);
-    const float steer = CarAnalog(steerFull, x < 0 ? static_cast<Sint16>(-(x + 1)) : x, kStickDeadZone);
-    sCarForward = CarAnalog(!analog || key(0) || bound(0), Pedal(false), PedalDeadZone());
-    sCarBackward = CarAnalog(!analog || key(1) || bound(1), Pedal(true), PedalDeadZone());
+    // How far the pedals and the steering go, given to the physics: whole with a key or a button, else as far as the
+    // stick or the trigger is pushed past its dead zone.
+    const float forward = Pedal(false);
+    const float backward = Pedal(true);
+    const float steer = key(2) || key(3) ? 1.0f : (Steer(2) > Steer(3) ? Steer(2) : Steer(3));
+    sCarForward = !analog || key(0) || forward <= 0.0f ? 1.0f : forward;
+    sCarBackward = !analog || key(1) || backward <= 0.0f ? 1.0f : backward;
     // From three fifths of the wheels' turn: less, a car at town speeds slides sideways without turning. A thumb on the
     // touch controls has no spring to hold a stick part way: from two fifths.
     SDL_Gamepad* pActive = port_ActivePad();
     const char* pName = pActive ? SDL_GetGamepadName(pActive) : NULL;
     const float least = pName && strcmp(pName, "Touch controls") == 0 ? 0.4f : 0.6f;
-    sCarSteer = analog && steer < 1.0f ? least + (1.0f - least) * steer : 1.0f;
+    sCarSteer = analog && steer > 0.0f && steer < 1.0f ? least + (1.0f - least) * steer : 1.0f;
     for (int i = 0; i < kNumBindings; i++)
     {
         if (!Presses(i))
         {
             continue;
         }
-        // TWIN STICK on foot: the stick, d-pad and movement second keys move (port_TwinStickInput), RT attacks.
-        const int code = twin == 1 ? FootCode(port_GetPadBinding(i)) : port_GetPadBinding(i);
+        // Either of its pad inputs presses it. TWIN STICK on foot: the movement controls' inputs and second keys move
+        // (port_TwinStickInput), RT attacks.
         const bool move = twin == 1 && i < 4;
-        const bool pad = (car ? CarPadDown(i, code, l3Free)
-                              : (CodeDown(code) && !(twin == 1 && (code == 11 || (code == 10 && lt)))) || (StickDown(i) && !(i < 2 && inVehicle))) &&
-            !(rbFires && code == 5) && !(accelWaits && code == AccelCode());
+        bool pad = false;
+        for (int slot = 0; slot < 2; slot++)
+        {
+            const int code = twin == 1 ? FootCode(PadCode(i, slot)) : PadCode(i, slot);
+            pad = pad || ((car ? CarPadDown(i, code, l3Free) : CodeDown(code) && !(twin == 1 && (code == 11 || (code == 10 && lt)))) &&
+                          !(rbFires && code == 5) && !(accelWaits && code == AccelCode()));
+        }
         const bool down = !move && (pad || (AltDown(i) && !chatting) || (twin == 1 && i == 4 && CodeDown(11) && !sAccelHeld) || (rbFires && i == 4 && CodeDown(5)));
         // A press begun in a menu, as the A that closes it, is the menu's: its control waits for the next one.
         static bool sMenuPress[kNumBindings];
@@ -973,7 +1054,7 @@ void port_UpdatePad()
     const bool menuTaps = quitShown && !port_MenuCapturing();
     if (inGame)
     {
-        if (start && !sPrevStart)
+        if (start && !sPrevStart && !port_MenuCapturing())
         {
             Tap(DIK_ESCAPE);
         }
@@ -984,7 +1065,7 @@ void port_UpdatePad()
         bool backFree = true; // unless a control has it
         for (int i = 0; i < kNumBindings; i++)
         {
-            backFree = backFree && (!Presses(i) || port_GetPadBinding(i) != 6);
+            backFree = backFree && (!Presses(i) || !Uses(i, 6));
         }
         // From a press in a network game's round, not one in a menu or a chat line
         sBackScores = (sBackScores || !sPrevBack) && back && roundPad && backFree;
