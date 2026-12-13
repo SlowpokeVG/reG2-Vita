@@ -7,64 +7,107 @@
 
 # reG2 for PS Vita
 
-**An unofficial PS Vita port of [reG2](https://github.com/reG2-project/reG2)**, the rebuilt GTA2 (Grand Theft
-Auto 2): the original 1999 game, rebuilt from its decompiled source, now running natively on the Vita.
-
-This fork is about the Vita only. The game, its logic and reG2's extras are reG2's; what this fork adds is the
-Vita build: a renderer on [vitaGL](https://github.com/Rinnegatamante/vitaGL), the Vita's controls and menus, and
-the work to make it run well on the Vita's CPU and GPU.
+**GTA2 on the PS Vita, natively.** An unofficial port of [reG2](https://github.com/reG2-project/reG2), the rebuilt
+GTA2 (Grand Theft Auto 2): the original 1999 game, rebuilt function by function from its decompiled source. The game
+logic is the original's own code, so it plays as it always did. Around it come reG2's comforts and extras, and this
+port's Vita build, controls, menus and fixes.
 
 You need your own copy of GTA2 for PC (the free 2004 release works) and a Vita that runs homebrew.
 
 ## Download
 
-Get `reg2.vpk` from [Releases](../../releases).
+Get `reg2.vpk` from [Releases](../../releases), then see [Install](#install).
 
-## Versions
+## At a glance
 
-- **1.3**: fewer draw calls. The game's sprites go into a texture of their own, each in a place of its size, and
-  their soft shadows are drawn from it in the same batch, where each sprite started a draw call; the draw queue's
-  cache lines are each written by one core and its ring is 128 long; PROFILER splits the cars' update (AI, physics,
-  the collision grid) for TRAFFIC at X8. The details are in [port/docs/vita.md](port/docs/vita.md).
-- **1.2**: less for the main core. The HUD's text and icons, a draw call a glyph, share the tile atlas's draw calls;
-  the cores that light the map also make its vertices ready for the batch, so the main one copies them in; PROFILER
-  splits the main thread's part of a tile and counts the HUD's draw calls. The details are in
-  [port/docs/vita.md](port/docs/vita.md).
-- **1.1**: the map's lighting on all three cores. The tiles, sprites and shadows are lit on the Vita's other two
-  cores while the main one goes on with the game, the same pixels in the same order; the main thread keeps a core of
-  its own. CHEATS, MULTICORE switches it off to compare. The details are in [port/docs/vita.md](port/docs/vita.md).
-- **1.0**: the first performance pass, on the main core: the lights' sums cached at the tiles' corners, the map's
-  tiles in one batch state, soft shadows in their sprites' batches, smoother interpolation work, lighter fire and
-  smoke, and a profiler that costs far less.
+- The whole game at the Vita's 960x544 and 60 fps, the game itself at its original 30 steps a second.
+- CLASSIC, the 1999 look, or ENHANCED: soft shadows, bloom, headlights that light the road, day and night.
+- Twin stick on foot, GAS and BRAKE on R and L, every control on any button or stick direction.
+- A 16:9 main menu, a new pause menu with the city map, a CHEATS page with every cheat of the original.
+- Autosave, job retry, frenzy respawn.
+- Menus in your copy's language: English, French, German, Italian, Spanish, or Russian with the Buka release's files.
+- Crashes and bugs of the original fixed, reG2's and this port's.
 
-## What's in it
+## From reG2
 
-- **The whole game**, at the Vita's 960x544. The game logic is the original's code, at its original 30 steps a
-  second, with smooth frames in between.
-- **CLASSIC or ENHANCED graphics.** CLASSIC is the 1999 look. ENHANCED on the Vita has soft shadows, bloom, fire and
-  smoke effects, true colour, trilinear filtering, car headlights and brake lights that light the road, new lighting
-  and the day and night cycle. Each one can be switched on its own.
-- **A 16:9 main menu.** The frontend across the whole screen, in new pictures drawn from the original's: the
-  photo at the left, the logo in the middle, the bars out to the edge. DISPLAY, MAIN MENU: ORIGINAL brings back the
-  1999 menu in 4:3.
-- **A new pause menu.** Over the game behind a shade: PAUSED with the district's name, the menu in a column, and
-  beside it the city map open at once (with the garages by what they sell: respray, car bombs, machine guns, oil,
-  mines), PROGRESS (money, jobs, frenzies, tokens, each gang's jobs and respect, the crimes so far), the mission
-  messages, and SETTINGS and CHEATS under tabs. DISPLAY, PAUSE MENU: CLASSIC keeps the old list.
-- **Vita controls.** Twin stick on foot (aim with the right stick, attack on R). Steering on the left stick, GAS and
-  BRAKE on R and L, controls of their own; DRIVING's CLASSIC lets the stick's up and down drive too. Every button can be
-  rebound in OPTIONS, CONTROLS, and the menus show the Vita's buttons.
-- **reG2's comforts.** Autosave, job retry, frenzy respawn, infinite lives, a real options menu, HUD scale.
-- **CHEATS page** (OPTIONS, CHEATS): every cheat code of the original, named by what it does and switched on or
-  off at any time: GOD MODE, ALL WEAPONS, KEEP WEAPONS, ENDLESS AMMO (electro gun, flamethrower or both), DOUBLE
-  DAMAGE, INVISIBILITY, NO LOSS IF BUSTED, FREE CAR SHOPS, OPEN ALL CITIES (from the main menu), ONLY ELVISES,
-  MUGGERS EVERYWHERE, NAKED PEDS and MINI CARS; FRENZY TIME (a kill frenzy's time X1.5 to X3) and FRENZY TARGETS
-  (how many it asks for, X0.75 to X0.25). In a game, MONEY AND RESPECT sets the money, lives, multiplier, wanted
-  level and each of the city's gangs' respect.
-- PEDESTRIANS and TRAFFIC (as dense as the original's in however much the view holds, up to twice that) are on
-  GAME; PROFILER, which writes where each frame's time goes to the log, and MULTICORE (on), the map's lighting on all
-  three cores, are on GRAPHICS; CAMERA ZOOM (up to twice as wide) and SHOW FPS on DISPLAY.
-- Not on the Vita: multiplayer, touch controls, per pixel lighting, ambient occlusion, anti-aliasing, heat haze.
+[reG2](https://github.com/reG2-project/reG2) is the remaster for PC, Android, the web and the 3DS that this port is
+built on. Everything that plays the game is reG2's:
+
+- **The game itself**, from the CriminalRETeam's [gta2_re](https://github.com/CriminalRETeam/gta2_re): the
+  original's logic at its 30 steps a second, with the frames in between interpolated, so it plays the same but
+  smoother.
+- **CLASSIC or ENHANCED** (GRAPHICS, PRESET). ENHANCED on the Vita: true colour, soft shadows, bloom, fire and smoke
+  effects, car headlights and brake lights that light the road, new lighting, and the day and night cycle. Each can
+  be switched on its own.
+- **A real options menu** in place of GTA2 Manager, with every control rebindable.
+- **Twin stick controls**, in the style of Hotline Miami: move with one stick, aim with the other, the camera leading
+  a little the way you aim. The turrets of the fire truck, tank and gun jeep aim the same way.
+- **Saves that don't punish you**: AUTOSAVE after each job, RETRY JOBS from the pause menu, FRENZY RESPAWN for a
+  failed kill frenzy, INFINITE LIVES, a church save per city, LOAD GAME with a tab per city.
+- **City map and minimap**: the whole city with its districts and gangs, the places you have found, a waypoint the
+  arrow leads to; a minimap as a police scanner or a round radar.
+- **Extras**: BLOOD EFFECTS (cars keep the blood, feet and tyres leave tracks, shots stain the ground), GUN EFFECTS
+  (spent casings, a machine gun smoking after a long burst), camera zoom, HUD scale, an fps counter.
+- **Fixes** of the original's crashes and bugs, some of them from the community's patches.
+
+## New in the Vita port
+
+What this fork adds to reG2:
+
+- **The Vita build.** A renderer on [vitaGL](https://github.com/Rinnegatamante/vitaGL) with reG2's ENHANCED effects,
+  and the work to run it at 60 fps on the Vita: the map's lighting spread over all three cores, the sprites and
+  their shadows drawn from one texture, the HUD in a few draw calls. PROFILER (GRAPHICS) logs where a frame's time
+  goes.
+- **Vita controls.**
+  - Twin stick on foot, attack on R, under the finger while the thumb aims.
+  - GAS and BRAKE, controls of their own (R and L by default). In a vehicle their buttons are the pedals alone, so
+    Cross, ATTACK's second button, fires a car's gun, and the d-pad's up and down change weapons. DRIVING: PEDALS,
+    or CLASSIC to let the stick's up and down drive too, as in the original.
+  - Every control on any button, d-pad direction or left stick direction, two per control (BUTTONS and ALTERNATE);
+    Square clears one.
+  - TOUCH LOOK (off at first): drag the front screen to look around, on foot or driving.
+  - The player's name typed on the Vita's own keyboard, and the Vita's buttons pictured in every menu.
+- **A 16:9 main menu**, in new pictures drawn from the original's: the photo at the left, the logo in the middle,
+  the bars out to the edge. DISPLAY, MAIN MENU: ORIGINAL brings back the 1999 one.
+- **A new pause menu.** The game behind a shade, the menu in a column, and beside it the city map at once (garages
+  marked by what they sell), PROGRESS (the money against the city's target, jobs, frenzies, tokens, each gang's
+  respect, the crimes so far), the mission messages, and SETTINGS and CHEATS under tabs. DISPLAY, PAUSE MENU:
+  CLASSIC keeps the old list.
+- **CHEATS page.** Every cheat code of the original as a switch, named by what it does: GOD MODE, ALL WEAPONS, KEEP
+  WEAPONS, ENDLESS AMMO, DOUBLE DAMAGE, INVISIBILITY, NO LOSS IF BUSTED, FREE CAR SHOPS, OPEN ALL CITIES, ONLY
+  ELVISES, MUGGERS EVERYWHERE, NAKED PEDS, MINI CARS, and WHOLE MAP. FRENZY TIME and FRENZY TARGETS make kill
+  frenzies easier; MONEY AND RESPECT sets the money, lives, multiplier, wanted level and each gang's respect.
+- **Job briefs your way** (DISPLAY, SUBTITLES): text and highlight in any of the font's colours or brighter ones,
+  an outline or a dark box behind, and KEY WORDS ONLY to highlight just a brief's key words.
+- **Busier streets.** PEDESTRIANS and TRAFFIC (GAME) up to twice the original's, scaled by how much of the city the
+  camera shows, so zooming further out (to -6) doesn't empty the streets.
+- **Russian**, with the Buka release's texts and styles, and the port's own menus translated.
+- **The intro movie** fills the 16:9 screen; FRAME LIMIT: 60, or 30 ORIGINAL.
+
+## Fixes
+
+The original's bugs fixed in this port, on top of reG2's:
+
+- "Sink or Swim" (Residential) is no longer lost when the crane brings the taxi over the water from the side.
+- A car dropped onto a crusher where nobody saw it no longer crashes the game.
+- A script command on a character or car the game had no room to create does nothing, where it crashed.
+- A car blown up by another car's explosion counts for every car kill frenzy: "20 cop cars with the electro gun" no
+  longer wants each car shocked by hand.
+- A church saves again for a player who walks out of it by any side and comes back.
+- A church save keeps the armour, the jail card and the timed power-ups.
+- Downtown's tutorial phone stays dead after a load, and RETRY JOBS takes no checkpoint before the tutorial.
+- The MAP shows the job phones and the gangs' phones from the start, as the HUD's arrows already led to them.
+- The GTA2 logo no longer shows a line of its edge around the settings pages' title.
+
+Taken from reG2 after this port began: turning on EXPLODING SCORES in a game no longer crashes; the arrows point at
+targets at every camera zoom; the MAP moves over the whole city; far 3D sounds are no longer louder than near ones;
+a car's emptied weapon no longer stays in the player's hand; the sides of the 16:9 screen count as on screen (peds
+there see the player, the scripts see items there).
+
+## Not on the Vita
+
+Multiplayer, the touch controls (the touch screen is for TOUCH LOOK and the keyboard), per pixel lighting, ambient
+occlusion, anti-aliasing and heat haze.
 
 ## Install
 
