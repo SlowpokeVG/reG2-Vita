@@ -4,6 +4,7 @@
 #include <SDL3/SDL_messagebox.h>
 #include <psp2/kernel/processmgr.h>
 #include <psp2/power.h>
+#include <psp2/touch.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -113,4 +114,31 @@ int port_Prepare(const char*, const char*, std::string* pError)
 
 void port_SetWindowIcon(SDL_Window*)
 {
+}
+
+// TOUCH LOOK's finger: the first on the front panel, read here and only when asked. SDL's touch stays off (main.cpp), so no
+// touch becomes the mouse.
+bool port_VitaFrontTouch(float* pX, float* pY, int* pId)
+{
+    static SceTouchPanelInfo sPanel;
+    static bool sStarted;
+    if (!sStarted)
+    {
+        sceTouchSetSamplingState(SCE_TOUCH_PORT_FRONT, SCE_TOUCH_SAMPLING_STATE_START);
+        sceTouchGetPanelInfo(SCE_TOUCH_PORT_FRONT, &sPanel);
+        sStarted = true;
+    }
+    SceTouchData data;
+    if (sceTouchPeek(SCE_TOUCH_PORT_FRONT, &data, 1) < 1 || data.reportNum == 0)
+    {
+        return false;
+    }
+    const float w = sPanel.maxAaX - sPanel.minAaX > 1 ? static_cast<float>(sPanel.maxAaX - sPanel.minAaX) : 1920.0f;
+    const float h = sPanel.maxAaY - sPanel.minAaY > 1 ? static_cast<float>(sPanel.maxAaY - sPanel.minAaY) : 1088.0f;
+    const SceTouchReport& r = data.report[0];
+    const auto unit = [](float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); };
+    *pX = unit((r.x - sPanel.minAaX) / w);
+    *pY = unit((r.y - sPanel.minAaY) / h);
+    *pId = r.id;
+    return true;
 }

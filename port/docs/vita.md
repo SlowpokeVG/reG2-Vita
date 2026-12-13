@@ -279,8 +279,17 @@ Status: builds to a VPK (`port/vita`) and plays on a Vita at 60 frames per secon
   its sounds, and its music's fade out (a step of volume a frame) took most of a retry. The log times each loading:
   a line `Loading, seconds:` with the time of each part, from `old game` to `start`, or `frontend` alone
   (`PortRetry::LoadLap`).
-- The Vita's buttons are SDL's gamepad (the port's pad bindings). No touch: both panels are off
+- The Vita's buttons are SDL's gamepad (the port's pad bindings). SDL's touch stays off on both panels
   (`SDL_HINT_VITA_ENABLE_FRONT_TOUCH` and `_BACK_TOUCH`), as the front screen would be the mouse, which aims and fires.
+  CONTROLS, TOUCH LOOK (off at first) reads the front panel itself, by `sceTouchPeek` once a game step and only while
+  it is on (`port_VitaFrontTouch` in `platform_vita.cpp`, `src/touch_look.cpp`): a finger drags the view, the player
+  kept on screen, back when it is lifted. The original's LOOK AROUND stays on SELECT; LOOK FURTHER (R3) is not on the
+  handheld, which has no R3.
+- The player's name is typed on the Vita's keyboard (`sceImeDialog`, `port_VitaEditText` in `vgl_context.cpp`, drawn
+  by vitaGL's swaps as the message box is): its ENTER keeps the letters the font has, in capitals, at most 8 (the
+  Russian game takes Cyrillic and Latin, the others the Latin-1 letters); closed or left empty, the name stays. Should
+  the keyboard not open, the letters on the d-pad as on the other pads. The menus wait for the buttons to be let go
+  after it, as one that closed it would choose the name again.
   It has no triggers for a vehicle's accelerator and brake: CONTROLS' DRIVING puts them on the left stick's up and
   down (the default), on R and L, or on Cross and Square (attack then on R, the horn on L). They stay there with the
   d-pad's up and down bound to other controls (the radio's stations), where FORWARD and BACKWARD were left with none

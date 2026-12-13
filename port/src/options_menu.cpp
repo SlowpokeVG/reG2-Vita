@@ -30,6 +30,11 @@ EXTERN_GLOBAL(SoundObject, snd1);
 bool port_TakeMouse(float* pX, float* pY, int* pLeft, int* pRight, int* pWheel);
 #endif
 
+#if defined(__vita__)
+// The Vita's keyboard (port/vita/vgl_context.cpp, compat/src/port_platform.hpp).
+int port_VitaEditText(const unsigned short* pTitle, unsigned short* pText, int maxLength, bool russian);
+#endif
+
 namespace PortOptionsMenu
 {
 namespace
@@ -650,12 +655,125 @@ void DrawUpdate(wchar_t* pVersion, s16 font)
 #endif
 }
 
+#if defined(__vita__)
+// A letter typed on the Vita's keyboard as the font has it, 0 if it has none: in capitals, as the keyboard files give
+// them; the Russian game's Cyrillic in code page 1251, the others' in Latin-1 (the codes those files hold), then as the
+// original maps a typed key (RemapExtendedChar) and keeps it only if the font draws it (HandlePlayerNameTyping).
+wchar_t TypedChar(u32 c, u16 font, bool russian)
+{
+    if (c == ' ')
+    {
+        return L' ';
+    }
+    if ((c >= 'a' && c <= 'z') || (c >= 0xE0 && c <= 0xFE && c != 0xF7) || (c >= 0x430 && c <= 0x44F))
+    {
+        c -= 0x20;
+    }
+    c = c == 0x451 ? 0x401 : c;
+    u32 code = c;
+    if (c >= 0x410 && c <= 0x42F)
+    {
+        code = russian ? c - 0x410 + 0xC0 : 0;
+    }
+    else if (c == 0x401)
+    {
+        code = russian ? 0xA8 : 0;
+    }
+    else if (c >= 0x100 || (c >= 0x80 && russian))
+    {
+        code = 0;
+    }
+    if (code < 0x21)
+    {
+        return 0;
+    }
+    const wchar_t ch = static_cast<wchar_t>(gText_0x14->RemapExtendedChar(static_cast<u16>(code)));
+    if ((ch == L'?' && code != '?') || static_cast<u16>(GetCharWidthFromFontType(font, ch)) < 3u)
+    {
+        return 0;
+    }
+    return ch;
+}
+
+// The player's name on the Vita's keyboard, with the touch screen: its ENTER keeps the letters the font has, at most 8,
+// closed or left empty the name stays. False if the keyboard does not open: the letters on the d-pad instead.
+bool TypeName(Frontend* pFrontend)
+{
+    wchar_t* pName = pFrontend->mCurrPlyrName;
+    u8& len = pFrontend->mCurrPlyrNameLength;
+    const bool russian = gText_0x14 && gText_0x14->mLangCode == 'r';
+    // Shown to edit as typed when the name is plain ASCII, as it is but in the Russian game's letters.
+    unsigned short text[9];
+    s32 n = 0;
+    bool ascii = true;
+    for (s32 i = 0; i < len && i < 8; i++)
+    {
+        ascii = ascii && pName[i] > 0 && pName[i] < 0x80;
+    }
+    for (; ascii && n < len && n < 8; n++)
+    {
+        text[n] = static_cast<unsigned short>(pName[n]);
+    }
+    text[n] = 0;
+    unsigned short title[64];
+    const wchar_t* pTitle = PortSettings::Translate(L"YOUR NAME");
+    for (n = 0; pTitle[n] && n < 63; n++)
+    {
+        title[n] = static_cast<unsigned short>(pTitle[n]);
+    }
+    title[n] = 0;
+    const int typed = port_VitaEditText(title, text, 8, russian);
+    if (typed < 0)
+    {
+        return false;
+    }
+    s32 kept = 0;
+    wchar_t name[9];
+    for (s32 i = 0; typed > 0 && text[i] && kept < 8; i++)
+    {
+        if (const wchar_t ch = TypedChar(text[i], pFrontend->mNormalFont, russian))
+        {
+            name[kept++] = ch;
+        }
+    }
+    pFrontend->mState = FrontendState::Menu_Navigation_1;
+    if (kept > 0)
+    {
+        for (s32 i = 0; i < kept; i++)
+        {
+            pName[i] = name[i];
+        }
+        len = static_cast<u8>(kept);
+    }
+    pFrontend->StripPlayerNameToCurrLength();
+    if (kept > 0)
+    {
+        pFrontend->SaveAndUpdatePlayerName();
+    }
+    pFrontend->mMenuPagesArray[MENUPAGE_PLAY].mCurrentOptionIdx = 0;
+    snd1.mObjectType = kept > 0 ? 5 : 6;
+    return true;
+}
+#endif
+
 bool UpdateNameEntry(Frontend* pFrontend)
 {
     if (!PortMenu::PadMode())
     {
         return false;
     }
+#if defined(__vita__)
+    // The keyboard once a name is chosen; the letters below, as on the other pads, only if it does not open.
+    static bool sLetters;
+    if (!sLetters)
+    {
+        if (TypeName(pFrontend))
+        {
+            return true;
+        }
+        sLetters = true;
+    }
+#endif
     static const wchar_t kLetters[] = L"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ";
     const s32 numLetters = static_cast<s32>(wcslen(kLetters));
     wchar_t* pName = pFrontend->mCurrPlyrName;
@@ -666,6 +784,9 @@ bool UpdateNameEntry(Frontend* pFrontend)
     }
     if (pFrontend->mReturnPressed || pFrontend->mEscapePressed)
     {
+#if defined(__vita__)
+        sLetters = false;
+#endif
         pFrontend->mState = FrontendState::Menu_Navigation_1;
         pFrontend->StripPlayerNameToCurrLength();
         if (pFrontend->mReturnPressed)

@@ -50,6 +50,8 @@ The first start compiles the shaders for a few seconds; they are kept after that
 - DISPLAY, SUBTITLES: the job briefs' TEXT COLOUR and HIGHLIGHT COLOUR, each any of the font's 10 colours (GOLD and TEAL are the original's) or a BRIGHT one, twice as light (BRIGHT GREY is nearly white); OUTLINE: a black SHADOW or OUTLINE around the letters; BACKGROUND: a dark box behind the brief. The pause menu's MESSAGES take the colours and the outline too. KEY WORDS ONLY (on at first; OFF is the original's): HIGHLIGHT COLOUR for a brief's key words only, also in the briefs the original highlights whole but them (the tutorial's and the gangs' phones' among them), which then take TEXT COLOUR.
 - A settings page longer than the screen scrolls, with an arrow by its first and last lines while there are more above or under.
 - DISPLAY, FRAME LIMIT: 30 ORIGINAL, a frame for each of the game's steps as in 1999, or 60, with the sprites and the camera interpolated in between.
+- CONTROLS, TOUCH LOOK (off at first): drag the front screen to look around, on foot or driving, the player kept on screen; the view comes back when you let go. The screen is not read at all while it is off.
+- The player's name is typed on the Vita's keyboard (the Russian game takes Cyrillic), in place of picking each letter with the d-pad.
 - TWIN STICK: the right stick's reticle stays at one distance from the player whatever the push, which only turns him: shots and throws go as far as the weapon takes them. R3 looks further the more the stick is pushed.
 
 ## Speed
@@ -61,7 +63,7 @@ The first start compiles the shaders for a few seconds; they are kept after that
 ## Known
 
 - Can drop below 60 fps in heavy scenes, see above. Performance work continues.
-- No multiplayer, no touch controls.
+- No multiplayer; the touch screen only for TOUCH LOOK and the name's keyboard.
 
 ## Reporting
 

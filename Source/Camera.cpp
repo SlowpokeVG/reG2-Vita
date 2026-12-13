@@ -12,6 +12,7 @@
 #if defined(GTA2_PORT)
 // Port: TWIN STICK's AIM CAMERA (UpdateFollowPedCamera).
 #include "../port/src/twin_stick.hpp"
+#include "../port/src/touch_look.hpp"
 #include "Player.hpp" // PortViewScale: the local player's camera
 #endif
 
@@ -719,6 +720,8 @@ void Camera::UpdateFollowPedCamera(Ped* pPed)
         }
         // Port: TWIN STICK's AIM CAMERA moves the camera's target toward the aim on foot.
         PortTwinStick::AimCamera(this, pPed, xpos, ypos);
+        // Port: TOUCH LOOK's drag on the screen, the player kept on it with the leads above.
+        PortTouchLook::Apply(this, pPed, xpos, ypos);
 #endif
         SetPendingTarget(xpos, ypos, zposToUse, zoom);
     }

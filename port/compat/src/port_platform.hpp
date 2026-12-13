@@ -31,6 +31,9 @@ void port_VitaSetVsync(bool on);
 unsigned long long port_VitaRefreshNs();
 // DRIVING (port/src/settings.cpp): a vehicle's accelerator and brake on 0 the left stick, 1 R and L, 2 Cross and Square.
 int port_VitaDriving();
+// The system's keyboard over a black screen (vgl_context.cpp): pText, UTF-16, edited up to maxLength characters. 1 with its
+// ENTER, 0 closed without it, -1 not shown; pText as it was but with ENTER. russian: its Russian letters too.
+int port_VitaEditText(const unsigned short* pTitle, unsigned short* pText, int maxLength, bool russian);
 #endif
 // Windows (crash_win32.cpp): an unhandled exception or abort() reported in the log and a message box.
 void port_InstallCrashHandler();
@@ -130,6 +133,13 @@ void port_UpdatePad();
 bool port_TwinStickInput(float* pMoveX, float* pMoveY, float* pAimX, float* pAimY);
 // AIM CAMERA looks further: left Shift, R3 unless a control is bound to it, or LT on foot (pad.cpp).
 bool port_LookFurther();
+// TOUCH LOOK (port/src/touch_look.cpp): whether a finger is on the screen, where (0 to 1 across and down it) and which
+// one. The Vita's front panel, read only when asked: its touches never reach SDL, which would make them the mouse that
+// aims and fires. A test's from GTA2_INPUT's "touch." (test_input.cpp); none elsewhere.
+bool port_TouchFinger(float* pX, float* pY, int* pId);
+#if defined(__vita__)
+bool port_VitaFrontTouch(float* pX, float* pY, int* pId); // platform_vita.cpp
+#endif
 
 // The mouse for the menus (mouse.cpp): the position in the game's frame and the clicks and wheel
 // notches since the last call, true if it moved; what the frame leaves is dropped at its end.

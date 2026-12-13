@@ -110,6 +110,13 @@ the half screen height along the aim (the mouse's direction from him or the righ
 cursor or the reticle is, and along the last aim once the stick is released; held, left Shift, LT (instead of
 LOOK AROUND, while that keeps its default LT) or R3 (unless a control is bound to it) looks toward the cursor or
 along the right stick, further the more it is pushed, as far as keeps the player on screen.
+TOUCH LOOK (CONTROLS, the Vita only, off by default) moves the view with a finger on the front screen, as a map is
+dragged: the city follows the finger, on foot and in a vehicle, as far as keeps the player a tenth of the half screen
+inside its edges (the traffic and the peds are made just off the screen, so a view far from him would bring them out
+of nowhere), and the view comes back when the finger is lifted (0.12 of the way each step: 85% in half a second). It goes on top of
+the original's leads (a car's speed, LOOK AROUND, AIM CAMERA): at speed the view already leads the car, so there is
+little more to see ahead and all of it behind. The panel is read only while it is on, once a game step, by the
+Vita's own call (`sceTouchPeek`), not as SDL's mouse: off, nothing reads it (`src/touch_look.cpp`).
 In vehicles the controls stay classic, but the fire truck's, the tank's and the gun jeep's roof gun turns
 toward the mouse or the right stick's reticle at the original's turret speed; ATTACK fires it as before, RB
 too (instead of NEXT WEAPON, while that keeps its default RB), and HORN OR TAUNT with left or right still turns it
@@ -620,7 +627,7 @@ the AppImage in a clean Debian, Ubuntu or Arch Linux container with the librarie
 
 | Variable | Effect |
 |---|---|
-| `GTA2_INPUT=<frame>:<key>[:<frames held>],...` | key presses at given frames (SDL key names: `Return`, `Up`, `Left Ctrl`, `Alt+Return`, `Shift+1`, `Comma`), a virtual gamepad (`pad.a`, `pad.dpup`, `pad.lefty-`, `pad.rightx=0.5` for part of an axis; `pad2.` a second one, the first then idle; it logs the rumble it gets), or the mouse (`mouse.<x>x<y>` moves it to that window position, `mouse.left`, `mouse.right`, `mouse.wheelup`, `mouse.wheeldown`) |
+| `GTA2_INPUT=<frame>:<key>[:<frames held>],...` | key presses at given frames (SDL key names: `Return`, `Up`, `Left Ctrl`, `Alt+Return`, `Shift+1`, `Comma`), a virtual gamepad (`pad.a`, `pad.dpup`, `pad.lefty-`, `pad.rightx=0.5` for part of an axis; `pad2.` a second one, the first then idle; it logs the rumble it gets), or the mouse (`mouse.<x>x<y>` moves it to that window position, `mouse.left`, `mouse.right`, `mouse.wheelup`, `mouse.wheeldown`), or a finger on the screen (`touch.<x>x<y>` puts it down or moves it, 0 to 1 across the screen, `touch.up` lifts it; read by TOUCH LOOK whatever the platform) |
 | `GTA2_EXIT_AT=<frame>` | quit at that frame |
 | `GTA2_WELCOME=1` | the first start's CHOOSE YOUR STYLE screen shown again |
 | `GTA2_CURSOR_BMP=<file>` | the mouse cursor's image written to that BMP |

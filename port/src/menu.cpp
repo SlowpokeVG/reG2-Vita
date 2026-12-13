@@ -428,6 +428,7 @@ s32 Items(Page page, Item* pItems)
             pItems[n++] = Item{kSetting, PortSettings::kControls, true};
 #if defined(__vita__)
             pItems[n++] = Item{kSetting, PortSettings::kDriving, false};
+            pItems[n++] = Item{kSetting, PortSettings::kTouchLook, false};
 #endif
             pItems[n++] = Item{kSetting, PortSettings::kAimCamera, false};
             pItems[n++] = Item{kSetting, PortSettings::kStrafeAnimation, false};

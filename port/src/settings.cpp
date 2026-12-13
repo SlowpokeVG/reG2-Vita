@@ -138,7 +138,8 @@ const wchar_t* const kNames[kCount] = {L"SOUND EFFECTS", L"MUSIC", L"3D SOUND", 
                                        L"FREE CAR SHOPS", L"OPEN ALL CITIES", L"ONLY ELVISES", L"MUGGERS EVERYWHERE", L"NAKED PEDS",
                                        L"MINI CARS", L"MONEY", L"LIVES", L"MULTIPLIER", L"WANTED LEVEL", L"RESPECT", L"RESPECT",
                                        L"RESPECT", L"MAIN MENU", L"PAUSE MENU", L"WHOLE MAP", L"TEXT COLOUR",
-                                       L"HIGHLIGHT COLOUR", L"OUTLINE", L"BACKGROUND", L"KEY WORDS ONLY"};
+                                       L"HIGHLIGHT COLOUR", L"OUTLINE", L"BACKGROUND", L"KEY WORDS ONLY",
+                                       L"TOUCH LOOK"};
 const wchar_t* const kGroupNames[kGroupsEnd - kCount - 1] = {L"SAVES", L"DIFFICULTY", L"TIME OF DAY", L"LIGHTING", L"IMAGE", L"SCREEN", L"VIEW", L"HUD", L"TOUCH SCREEN",
                                                                   L"PERFORMANCE", L"PLAYER", L"STREETS", L"KILL FRENZIES", L"RESPECT", L"SUBTITLES"};
 
@@ -710,6 +711,16 @@ const Translation kTranslations[] = {
     {L"A DARK OUTLINE AROUND THE BRIEFS' LETTERS", NULL, {L"UN CONTOUR SOMBRE AUTOUR DES LETTRES", L"EINE DUNKLE KONTUR UM DIE BUCHSTABEN", L"UN CONTORNO SCURO INTORNO ALLE LETTERE", L"UN CONTORNO OSCURO ALREDEDOR DE LAS LETRAS"}},
     {L"KEY WORDS ONLY", NULL, {L"MOTS CLES SEULS", L"NUR SCHLÜSSELWÖRTER", L"SOLO PAROLE CHIAVE", L"SOLO PALABRAS CLAVE"}},
     {L"THE HIGHLIGHT COLOUR FOR KEY WORDS ONLY, IN EVERY BRIEF", NULL, {L"LA COULEUR DES MOTS CLES POUR EUX SEULS, DANS CHAQUE MISSION", L"DIE HERVORHEBUNG NUR FÜR SCHLÜSSELWÖRTER, IN JEDEM AUFTRAG", L"IL COLORE EVIDENZIATO SOLO PER LE PAROLE CHIAVE, IN OGNI INCARICO", L"EL COLOR DE RESALTADO SOLO PARA LAS PALABRAS CLAVE, EN CADA ENCARGO"}},
+    {L"TOUCH LOOK", NULL, {L"VUE TACTILE", L"TOUCH-UMSCHAUEN", L"VISTA TATTILE", L"VISTA TÁCTIL"}},
+    {L"YOUR NAME", NULL, {L"VOTRE NOM", L"DEIN NAME", L"IL TUO NOME", L"TU NOMBRE"}},
+    {L"DRAG THE SCREEN TO LOOK AROUND, THE VIEW COMES BACK WHEN YOU LET GO", NULL,
+     {L"GLISSEZ SUR L'ECRAN POUR REGARDER AUTOUR, LA VUE REVIENT QUAND VOUS LACHEZ",
+      L"ÜBER DEN BILDSCHIRM ZIEHEN ZUM UMSCHAUEN, LOSLASSEN UND DIE ANSICHT KEHRT ZURÜCK",
+      L"TRASCINA LO SCHERMO PER GUARDARTI INTORNO, LASCIA E LA VISTA TORNA",
+      L"ARRASTRA LA PANTALLA PARA MIRAR ALREDEDOR, AL SOLTAR LA VISTA VUELVE"}},
+    {L"THE TOUCH SCREEN IS NOT READ", NULL,
+     {L"L'ECRAN TACTILE N'EST PAS LU", L"DER TOUCHSCREEN WIRD NICHT GELESEN", L"LO SCHERMO TATTILE NON VIENE LETTO",
+      L"LA PANTALLA TÁCTIL NO SE LEE"}},
     {L"AS IN 1999: SOME BRIEFS HIGHLIGHTED WHOLE BUT THEIR KEY WORDS", NULL, {L"COMME EN 1999: DES MISSIONS EN SURBRILLANCE SAUF LEURS MOTS CLES", L"WIE 1999: MANCHE AUFTRÄGE GANZ HERVORGEHOBEN, AUSSER DEN SCHLÜSSELWÖRTERN", L"COME NEL 1999: ALCUNI INCARICHI EVIDENZIATI INTERI TRANNE LE PAROLE CHIAVE", L"COMO EN 1999: ALGUNOS ENCARGOS RESALTADOS ENTEROS SALVO SUS PALABRAS CLAVE"}},
     {L"A DARK BOX BEHIND THE BRIEFS, FOR BRIGHT STREETS", NULL, {L"UN FOND SOMBRE DERRIERE LES MISSIONS", L"EIN DUNKLER KASTEN HINTER DEN AUFTRÄGEN", L"UN RIQUADRO SCURO DIETRO GLI INCARICHI", L"UN RECUADRO OSCURO TRAS LOS ENCARGOS"}},
     {L"LIVES", NULL, {L"VIES", L"LEBEN", L"VITE", L"VIDAS"}},
@@ -1116,6 +1127,10 @@ const RussianText kRussian[] = {
     {L"A DARK BOX BEHIND THE BRIEFS, FOR BRIGHT STREETS", L"ТЕМНАЯ ПОДЛОЖКА ПОД ЗАДАНИЯМИ"},
     {L"KEY WORDS ONLY", L"КЛЮЧЕВЫЕ СЛОВА"},
     {L"THE HIGHLIGHT COLOUR FOR KEY WORDS ONLY, IN EVERY BRIEF", L"ЦВЕТ ВЫДЕЛЕНИЯ ТОЛЬКО У КЛЮЧЕВЫХ СЛОВ, ВО ВСЕХ ЗАДАНИЯХ"},
+    {L"TOUCH LOOK", L"ОБЗОР КАСАНИЕМ"},
+    {L"YOUR NAME", L"ВАШЕ ИМЯ"},
+    {L"DRAG THE SCREEN TO LOOK AROUND, THE VIEW COMES BACK WHEN YOU LET GO", L"ТЯНИТЕ ЭКРАН, ЧТОБЫ ОСМОТРЕТЬСЯ, ОТПУСТИТЕ - КАМЕРА ВЕРНЕТСЯ"},
+    {L"THE TOUCH SCREEN IS NOT READ", L"СЕНСОРНЫЙ ЭКРАН НЕ ОПРАШИВАЕТСЯ"},
     {L"AS IN 1999: SOME BRIEFS HIGHLIGHTED WHOLE BUT THEIR KEY WORDS", L"КАК В 1999: ЧАСТЬ ЗАДАНИЙ ВЫДЕЛЕНА ЦЕЛИКОМ, КРОМЕ КЛЮЧЕВЫХ СЛОВ"},
     {L"LIVES", L"ЖИЗНИ"},
     {L"MULTIPLIER", L"МНОЖИТЕЛЬ"},
@@ -1410,6 +1425,8 @@ const char* ScreenName(Id id)
             return "port_subtitle_box";
         case kSubtitleKeyWords:
             return "port_subtitle_key_words";
+        case kTouchLook:
+            return "port_touch_look";
         default:
             return "car_headlights";
     }
@@ -2022,6 +2039,10 @@ bool AimCamera()
 {
     return TwinStick() && Screen(kAimCamera) != 0;
 }
+bool TouchLook()
+{
+    return Screen(kTouchLook) != 0;
+}
 bool StrafeAnimation()
 {
     return TwinStick() && Screen(kStrafeAnimation) != 0;
@@ -2376,6 +2397,8 @@ const wchar_t* Help(Id id)
         case kAimCamera:
             return Screen(id) ? L"THE VIEW LEADS TOWARD THE AIM. SHIFT, LT OR R3 LOOKS FURTHER"
                               : L"THE VIEW STAYS ON THE PLAYER";
+        case kTouchLook:
+            return Screen(id) ? L"DRAG THE SCREEN TO LOOK AROUND, THE VIEW COMES BACK WHEN YOU LET GO" : L"THE TOUCH SCREEN IS NOT READ";
         case kStrafeAnimation:
             return Screen(id) ? L"EXPERIMENTAL: THE LEGS FOLLOW YOUR MOVE, NOT YOUR AIM"
                               : L"THE ORIGINAL'S RUN, THE LEGS FACING THE AIM";
@@ -3113,6 +3136,7 @@ void Change(Id id, s32 delta)
         case kLightEffects:
         case kClock:
         case kAimCamera:
+        case kTouchLook:
         case kStrafeAnimation:
         case kCrosshair:
         case kVibration:

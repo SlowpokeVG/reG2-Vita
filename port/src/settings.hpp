@@ -106,6 +106,8 @@ enum Id
     // SUBTITLES' KEY WORDS ONLY: HIGHLIGHT COLOUR for a brief's key words only, also where the original highlights the
     // whole brief but them.
     kSubtitleKeyWords,
+    // CONTROLS' TOUCH LOOK on the Vita: a finger dragged on the screen moves the view, the player kept on it (touch_look.hpp).
+    kTouchLook,
     kCount,
     // Group titles in the pages' lists: the settings after one, up to the next, are under it.
     kSavesGroup,
@@ -204,6 +206,7 @@ s32 MinimapSkin();
 bool TwinStick();
 // AIM CAMERA: with TWIN STICK, the view leads along the aim.
 bool AimCamera();
+bool TouchLook();
 // STRAFE ANIMATION: with TWIN STICK, the legs follow the walk rather than the aim.
 bool StrafeAnimation();
 // DRIVING (the Vita, which has no triggers): a vehicle's accelerator and brake on 0 the left stick's up and down, 1 R and

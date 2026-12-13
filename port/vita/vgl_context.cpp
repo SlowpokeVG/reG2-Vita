@@ -4,7 +4,10 @@
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_messagebox.h>
 #include <psp2/common_dialog.h>
+#include <psp2/ctrl.h>
 #include <psp2/gxm.h>
+#include <psp2/ime_dialog.h>
+#include <psp2/libime.h>
 #include <psp2/kernel/sysmem.h>
 #include <psp2/message_dialog.h>
 #include <vitaGL.h>
@@ -19,6 +22,33 @@ const unsigned long long kRefreshNs = 16683350ull;
 
 bool sInit;
 bool sVsync = true;
+
+// A system dialog drawn by vitaGL's swaps over a black screen while running() holds; the renderer's framebuffer, viewport
+// and scissor as they were after.
+template <typename Running>
+void ShowDialog(Running running)
+{
+    GLint fbo = 0;
+    GLint viewport[4] = {0, 0, kScreenW, kScreenH};
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fbo);
+    glGetIntegerv(GL_VIEWPORT, viewport);
+    const GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, kScreenW, kScreenH);
+    glDisable(GL_SCISSOR_TEST);
+    while (running())
+    {
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        vglSwapBuffers(GL_TRUE);
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)fbo);
+    glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+    if (scissor)
+    {
+        glEnable(GL_SCISSOR_TEST);
+    }
+}
 
 class VGLContext : public IGLContext
 {
@@ -128,27 +158,73 @@ extern "C" bool __wrap_SDL_ShowSimpleMessageBox(SDL_MessageBoxFlags flags, const
     {
         return SDL_SetError("sceMsgDialogInit: 0x%08x", (unsigned)result);
     }
-    // Over a black screen; the renderer's framebuffer, viewport and scissor as they were after.
-    GLint fbo = 0;
-    GLint viewport[4] = {0, 0, kScreenW, kScreenH};
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fbo);
-    glGetIntegerv(GL_VIEWPORT, viewport);
-    const GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glViewport(0, 0, kScreenW, kScreenH);
-    glDisable(GL_SCISSOR_TEST);
-    while (sceMsgDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING)
-    {
-        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-        vglSwapBuffers(GL_TRUE);
-    }
+    ShowDialog([] { return sceMsgDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING; });
     sceMsgDialogTerm();
-    glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)fbo);
-    glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
-    if (scissor)
-    {
-        glEnable(GL_SCISSOR_TEST);
-    }
     return true;
+}
+
+// The system's keyboard (sceImeDialog), as the message box above: the player's name typed with the touch screen.
+int port_VitaEditText(const unsigned short* pTitle, unsigned short* pText, int maxLength, bool russian)
+{
+    if (!sInit || maxLength <= 0 || maxLength > SCE_IME_DIALOG_MAX_TEXT_LENGTH)
+    {
+        return -1;
+    }
+    static SceWChar16 sTitle[SCE_IME_DIALOG_MAX_TITLE_LENGTH + 1];
+    static SceWChar16 sInitial[SCE_IME_DIALOG_MAX_TEXT_LENGTH + 1];
+    static SceWChar16 sTyped[SCE_IME_DIALOG_MAX_TEXT_LENGTH + 1];
+    int n = 0;
+    for (; pTitle[n] && n < SCE_IME_DIALOG_MAX_TITLE_LENGTH; n++)
+    {
+        sTitle[n] = pTitle[n];
+    }
+    sTitle[n] = 0;
+    for (n = 0; pText[n] && n < maxLength; n++)
+    {
+        sInitial[n] = pText[n];
+    }
+    sInitial[n] = 0;
+    sTyped[0] = 0;
+    SceImeDialogParam param;
+    sceImeDialogParamInit(&param);
+    // The Russian game's letters, with the Latin ones; the system's languages otherwise.
+    param.supportedLanguages = russian ? (SCE_IME_LANGUAGE_RUSSIAN | SCE_IME_LANGUAGE_ENGLISH) : 0;
+    param.languagesForced = SCE_FALSE;
+    param.type = SCE_IME_TYPE_DEFAULT;
+    param.option = SCE_IME_OPTION_NO_ASSISTANCE;
+    param.textBoxMode = SCE_IME_DIALOG_TEXTBOX_MODE_WITH_CLEAR;
+    param.title = sTitle;
+    param.maxTextLength = static_cast<SceUInt32>(maxLength);
+    param.initialText = sInitial;
+    param.inputTextBuffer = sTyped;
+    const int result = sceImeDialogInit(&param);
+    if (result < 0)
+    {
+        SDL_Log("sceImeDialogInit: 0x%08x", (unsigned)result);
+        return -1;
+    }
+    ShowDialog([] { return sceImeDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING; });
+    SceImeDialogResult answer = {};
+    sceImeDialogGetResult(&answer);
+    sceImeDialogTerm();
+    // The buttons let go before the menus read them again: one that closed the keyboard would choose the name again.
+    // At most a second: the face, shoulder, START and SELECT buttons, not bits such as the headphones'.
+    const unsigned buttons = SCE_CTRL_CROSS | SCE_CTRL_CIRCLE | SCE_CTRL_SQUARE | SCE_CTRL_TRIANGLE | SCE_CTRL_LTRIGGER |
+                             SCE_CTRL_RTRIGGER | SCE_CTRL_L1 | SCE_CTRL_R1 | SCE_CTRL_START | SCE_CTRL_SELECT;
+    int frames = 0;
+    ShowDialog([&frames, buttons] {
+        SceCtrlData pad = {};
+        sceCtrlPeekBufferPositive(0, &pad, 1);
+        return (pad.buttons & buttons) != 0 && ++frames < 60;
+    });
+    if (answer.button != SCE_IME_DIALOG_BUTTON_ENTER)
+    {
+        return 0;
+    }
+    for (n = 0; sTyped[n] && n < maxLength; n++)
+    {
+        pText[n] = sTyped[n];
+    }
+    pText[n] = 0;
+    return 1;
 }

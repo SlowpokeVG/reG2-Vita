@@ -10,7 +10,9 @@
 //                                                   window position, "mouse.left" and "mouse.right"
 //                                                   click, "mouse.wheelup" and "mouse.wheeldown" turn
 //                                                   the wheel one notch; "focus.lost" and "focus.gained"
-//                                                   for the window's keyboard focus, as with Alt+Tab
+//                                                   for the window's keyboard focus, as with Alt+Tab;
+//                                                   "touch.<x>x<y>" puts a finger on the screen there (0 to 1
+//                                                   across and down) or moves it, "touch.up" lifts it (TOUCH LOOK)
 //   GTA2_EXIT_AT=<frame>                            quit at that frame
 //   GTA2_TEST_PAD=<vendor>:<product>                the virtual gamepads' USB ids in hex, for a make's
 //                                                   type and button labels ("54c:ce6" a DualSense)
@@ -42,6 +44,19 @@ struct KeyEvent
 };
 
 SDL_Joystick* sPads[2];
+
+// TOUCH LOOK's finger in a test (port_TouchFinger): its moves, and where it is at the frame.
+struct TouchEvent
+{
+    unsigned mFrame;
+    bool mDown;
+    float mX;
+    float mY;
+};
+std::vector<TouchEvent> sTouchEvents;
+bool sTouchDown;
+float sTouchX;
+float sTouchY;
 
 bool SDLCALL LogRumble(void*, Uint16 low, Uint16 high)
 {
@@ -132,6 +147,17 @@ void Load()
         {
             const Uint32 type = key == "focus.lost" ? SDL_EVENT_WINDOW_FOCUS_LOST : SDL_EVENT_WINDOW_FOCUS_GAINED;
             Events().push_back(KeyEvent{frame, SDL_SCANCODE_UNKNOWN, mod, true, -1, -1, 0, type, 0, 0});
+            continue;
+        }
+        if (key.compare(0, 6, "touch.") == 0)
+        {
+            TouchEvent t = {frame, key != "touch.up", 0.0f, 0.0f};
+            if (t.mDown && sscanf(key.c_str() + 6, "%fx%f", &t.mX, &t.mY) != 2)
+            {
+                SDL_Log("GTA2_INPUT: unknown touch input %s", key.c_str());
+                continue;
+            }
+            sTouchEvents.push_back(t);
             continue;
         }
         if (key.compare(0, 6, "mouse.") == 0)
@@ -267,8 +293,33 @@ void port_InitTestInput()
     Load();
 }
 
+bool port_TouchFinger(float* pX, float* pY, int* pId)
+{
+    if (!sTouchEvents.empty())
+    {
+        *pX = sTouchX;
+        *pY = sTouchY;
+        *pId = 0;
+        return sTouchDown;
+    }
+#if defined(__vita__)
+    return port_VitaFrontTouch(pX, pY, pId);
+#else
+    return false;
+#endif
+}
+
 void port_InjectTestInput(unsigned frame)
 {
+    for (const TouchEvent& t : sTouchEvents)
+    {
+        if (t.mFrame <= frame)
+        {
+            sTouchDown = t.mDown;
+            sTouchX = t.mDown ? t.mX : sTouchX;
+            sTouchY = t.mDown ? t.mY : sTouchY;
+        }
+    }
     for (auto it = Events().begin(); it != Events().end();)
     {
         if (it->mFrame > frame)
