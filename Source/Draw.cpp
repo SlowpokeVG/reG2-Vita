@@ -509,11 +509,9 @@ void __stdcall DrawString(const wchar_t* pText,
             sQuadVerts.mVerts[3].v = v.ToFloat();
 
 #if defined(GTA2_PORT)
-            // Port: black for a brief's shadow or outline; in its bright pass, only the letters of a bright colour.
-            if (PortSubtitles::Draws())
-            {
-                pgbh_DrawQuad(quad_flags, pTexture, &sQuadVerts.mVerts[0], PortSubtitles::Shade());
-            }
+            // Port: black for a brief's shadow or outline, at all of their places at once; in its bright pass, only the
+            // letters of a bright colour.
+            PortSubtitles::DrawLetter(quad_flags, pTexture, &sQuadVerts.mVerts[0]);
 #else
             pgbh_DrawQuad(quad_flags, pTexture, &sQuadVerts.mVerts[0], 255);
 #endif

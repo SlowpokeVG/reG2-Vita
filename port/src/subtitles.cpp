@@ -9,6 +9,7 @@
 
 #if defined(GTA2_PORT_SDL)
 void port_DrawPicture(s32 slot, s32 width, s32 height, const u32* pRgba, const f32* pXyuv, const u32* pColours, s32 count, bool nearest);
+void port_DrawQuadCopies(s32 flags, STexture* pTexture, Vert* pVerts, s32 baseColour, const f32* pOffsets, s32 count);
 #endif
 
 namespace PortSubtitles
@@ -23,6 +24,9 @@ s32 sInColour;
 bool sHighlighted;
 u8 sShade = 255;
 bool sBrightPass;
+// The shadow's or the outline's offsets in pixels (x, y pairs) while DrawString draws them, each letter at all of them
+f32 sCopies[8];
+s32 sNumCopies;
 
 // Whether most of a brief's letters are between '#'s: a brief can be one highlight with its key words out of it ("#Apart
 // from neutral areas like this one, ... the #Zaibatsu# in grey, ...#"), 204 of the 713 English ones with a '#' and 195 of
@@ -93,6 +97,22 @@ u8 Shade()
     return sShade;
 }
 
+void DrawLetter(s32 flags, STexture* pTexture, Vert* pVerts)
+{
+    if (!Draws())
+    {
+        return;
+    }
+#if defined(GTA2_PORT_SDL)
+    if (sNumCopies)
+    {
+        port_DrawQuadCopies(flags, pTexture, pVerts, sShade, sCopies, sNumCopies);
+        return;
+    }
+#endif
+    pgbh_DrawQuad(flags, pTexture, pVerts, sShade);
+}
+
 void DrawBox(const wchar_t* pStr, s32 y, u16 font)
 {
 #if defined(GTA2_PORT_SDL)
@@ -134,24 +154,33 @@ void DrawText(const wchar_t* pStr, s32 y, u16 font)
     const Fix16 top = UI_Y(Fix16(y));
     const Fix16 scale = gViewCamera->mUiScale;
     sDrawing = true;
-    // The shadow and the outline a layout pixel or more out, on whole pixels of the screen.
+    // The shadow and the outline a layout pixel or more out, on whole pixels of the screen. The outline: the letters moved
+    // to the four diagonals, which cover the eight neighbours of every pixel of strokes two pixels thick or more, as the
+    // font's are (the briefs at the Vita's HUD SCALE: the same pixels as eight). Each letter at all of them in one draw
+    // (port_DrawQuadCopies): black over black, in any order the same. A quad a letter and a pass through DrawString each,
+    // the eight made a long brief some 1400 quads a frame, 7 ms on the Vita.
     const s32 outline = PortSettings::SubtitleOutline();
     if (outline)
     {
-        const s32 px = scale.ToFloat() < 1.5f ? 1 : static_cast<s32>(scale.ToFloat() + 0.5f);
-        sShade = 0;
-        for (s32 dy = -1; dy <= 1; dy++)
+        const f32 px = scale.ToFloat() < 1.5f ? 1.0f : static_cast<f32>(static_cast<s32>(scale.ToFloat() + 0.5f));
+        sNumCopies = 0;
+        for (s32 dy = -1; dy <= 1; dy += 2)
         {
-            for (s32 dx = -1; dx <= 1; dx++)
+            for (s32 dx = -1; dx <= 1; dx += 2)
             {
-                if ((dx || dy) && (outline == 2 || (dx == 1 && dy == 1)))
+                if (outline == 2 || (dx == 1 && dy == 1))
                 {
-                    sHighlighted = false;
-                    DrawString(pStr, x + Fix16(dx * px), top + Fix16(dy * px), font, scale, paletteType, palette, 0, 0);
+                    sCopies[sNumCopies * 2] = dx * px;
+                    sCopies[sNumCopies * 2 + 1] = dy * px;
+                    sNumCopies++;
                 }
             }
         }
+        sShade = 0;
+        sHighlighted = false;
+        DrawString(pStr, x, top, font, scale, paletteType, palette, 0, 0);
         sShade = 255;
+        sNumCopies = 0;
     }
     sHighlighted = false;
     DrawString(pStr, x, top, font, scale, paletteType, palette, 0, 0);

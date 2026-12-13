@@ -1651,6 +1651,33 @@ bool WouldUpload(STexture* pTexture, s32 variant)
     return !pData->mTex[variant] || pData->mEpoch != gTextureEpoch || pData->mDirty[variant] || gRenderer->TextureLost(pData->mTex[variant]);
 }
 
+// port_DrawQuadCopies' offsets (x, y pairs in pixels of the frame) while it draws, NULL otherwise.
+const f32* gpCopies;
+s32 gNumCopies;
+const s32 kMaxCopies = 8;
+
+// A primitive drawn at each of gpCopies' offsets instead of where it is, as one draw (SubmitPrim's otherwise).
+void SubmitCopies(const Prim& p, const PrimOut& out)
+{
+    static const s32 kQuad[6] = {0, 1, 2, 0, 2, 3};
+    const s32 corners = p.mCount == 4 ? 6 : 3;
+    RVertex tris[kMaxCopies * 6] PORT_UNINITIALIZED;
+    for (s32 c = 0; c < gNumCopies; c++)
+    {
+        for (s32 i = 0; i < corners; i++)
+        {
+            RVertex& v = tris[c * corners + i];
+            v = out.mOut[kQuad[i]];
+            v.x += gpCopies[c * 2];
+            v.y += gpCopies[c * 2 + 1];
+        }
+    }
+    gRenderer->SetDrawKind(p.mKind);
+    gRenderer->DrawTriangles(tris, corners * gNumCopies, p.mpTex, p.mState);
+    gRenderer->SetDrawKind(PortProfile::kDrawOther);
+    gGlobals.mNumPolysDrawn += (p.mCount - 2) * gNumCopies;
+}
+
 // pOwn: a texture of the port's own instead of pTexture, its UVs normalised.
 void RenderVerts(u32 flags, STexture* pTexture, Vert* pVerts, s32 count, u32 baseColour, RTexture* pOwn = NULL)
 {
@@ -1668,7 +1695,7 @@ void RenderVerts(u32 flags, STexture* pTexture, Vert* pVerts, s32 count, u32 bas
     }
     const bool trace = gTraceScene && gSceneCount == gTraceScene;
     // DRAW QUEUE: the game's tiles, sprites and shadows; the port's own draws and the blits at once
-    bool queue = Deferring() && !pOwn && !(flags & FLAG_INTERNAL_BLIT) &&
+    bool queue = Deferring() && !pOwn && !gpCopies && !(flags & FLAG_INTERNAL_BLIT) &&
                  (gDrawKind == PortProfile::kDrawTile || gDrawKind == PortProfile::kDrawQuad) && !trace && !gCmd.Enabled();
     PortProfile::SampleSplit parts(gTileParts);
     parts.Next(queue ? PortProfile::kSampledQueueSetup : PortProfile::kSampledTileSetup);
@@ -1876,6 +1903,11 @@ void RenderVerts(u32 flags, STexture* pTexture, Vert* pVerts, s32 count, u32 bas
     {
         fprintf(stderr, "  -> amb=%.1f lights=%u state=%x diff=%08x %08x %08x %08x\n", gAmbient[0], gNumLights, state, pVerts[0].diff,
                 pVerts[1].diff, pVerts[2].diff, count > 3 ? pVerts[3].diff : 0);
+    }
+    if (gpCopies && p.mHeat <= 0.0f)
+    {
+        SubmitCopies(p, out);
+        return;
     }
     SubmitPrim(p, out);
 }
@@ -2570,6 +2602,28 @@ void port_FreePictures()
 void port_FreeMenuPictures()
 {
     FreePictures(kNumPictures, kFirstMinimapTexture);
+}
+
+// A game quad as gbh_DrawQuad draws it, at each of count offsets (x, y pairs in pixels of the frame, up to 8) and not
+// where it is: one set-up and one draw for all. SUBTITLES' outline, the same letter in black around it: drawn a quad at a
+// time, each through DrawString and RenderVerts, 4 or 8 of them a letter were most of a brief's cost.
+void port_DrawQuadCopies(s32 flags, STexture* pTexture, Vert* pVerts, s32 baseColour, const f32* pOffsets, s32 count)
+{
+    if (count <= 0)
+    {
+        return;
+    }
+    if (count > kMaxCopies)
+    {
+        count = kMaxCopies;
+    }
+    PORT_PROFILE_SAMPLED(kQuads);
+    DrawKindScope kind(gHudDrawing ? PortProfile::kDrawHud : PortProfile::kDrawQuad);
+    gpCopies = pOffsets;
+    gNumCopies = count;
+    RenderVerts((u32)flags, pTexture, pVerts, 4, (u32)baseColour & 0xFF);
+    gpCopies = NULL;
+    gNumCopies = 0;
 }
 
 // Whether port_DrawPicture has the slot's texture: false before its first upload, and after the renderer lost it.
