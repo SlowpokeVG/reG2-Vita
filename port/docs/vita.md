@@ -171,7 +171,13 @@ Status: builds to a VPK (`port/vita`) and plays on a Vita at 60 frames per secon
   its edges gets a texture of its own from its next upload. A soft shadow of a sprite in the atlas carries where its
   copy starts in its UVs' whole part (in steps of 4 texels), its own UVs in the rest (1.5 along) and its size in the
   vertex green: `kShadowFS` takes its taps inside the copy as inside a texture of its own (`uTexSize.z` 1 for the
-  atlas, 0 the same arithmetic as before). The renderer's host test read every copy under all four filters (0 texels
+  atlas, 0 the same arithmetic as before). Its vertex program (`kShadowVS`) parts the two: where the copy starts goes to the pixels as a
+  value of its own, the same at the four corners, and only the rest (under 4) is interpolated across the shadow. Whole,
+  the UVs are up to 2052 with the place in the sprite in their last bits, and on the Vita the shadow jumped a texel or
+  two each frame while the camera rose or fell (a direct capture: still to 0.1 pixel at a steady speed, then the strip
+  of shadow under a car 1.5 to 5.5 pixels high, where it is 3.5, as it braked), up and down as much as along the
+  car's way: not where it was drawn, which the CPU moved by 3.52 to 3.46 pixels, smoothly. The two decodings agree on
+  the host to 1e-7 for 400000 places and UVs. The renderer's host test read every copy under all four filters (0 texels
   differ), compared the shadows' taps with their own textures' (within 0.007 of the alpha) and drew 100 sprites with
   their shadows in one draw call. PROFILER's `the sprite atlas` line counts the sprites in it, the blocks by size,
   what a frame writes and evicts, and the sprites with a texture of their own for want of room or for UVs past

@@ -947,7 +947,8 @@ const Sprite* PlayerSprite()
 {
     const Player* pPlayer = gGame_0x40 ? gGame_0x40->mLocalPlayer : NULL;
     Ped* pPed = pPlayer ? pPlayer->mPlayerPed : NULL;
-    return pPed ? pPed->GetSprite() : NULL;
+    // A drowned player has neither a car nor a body until the restart
+    return pPed && (pPed->mCar || pPed->mGameObject) ? pPed->GetSprite() : NULL;
 }
 
 const Sprite* ReadySprite()

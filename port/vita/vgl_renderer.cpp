@@ -59,32 +59,57 @@ const char* kGlowFS =
     "    gl_FragColor = o;\n"
     "}\n";
 
-// A soft shadow (RS_SHADOW) with kSceneVS, and in the same batch the alpha blended sprites, the one it is the shadow of
+// A soft shadow (RS_SHADOW) with kShadowVS, and in the same batch the alpha blended sprites, the one it is the shadow of
 // among them, all with its texture: the shadow's UVs moved kShadowU along (KeyOf), its sprite's alpha averaged over 3 x 3
 // bilinear taps 3/4 of the blur radius apart, the radius the vertex red (texels * 32), times the vertex alpha; the taps
 // from level 0, as the PC's (gl_renderer.cpp SoftAlpha): from the mip level the shadow's size on the screen picks, the
 // shadow changed as the camera rose and fell with the car's speed (shadows.cpp widens the radius on a small one); the
 // sprites as kSceneFS. uTexSize: the texture's size in texels, z 1 for the SPRITE ATLAS. A shadow of a sprite's copy in
 // the atlas has where the copy starts in its UVs' whole part, in steps of 4 texels, its own UVs (from -1.5 to 2.5) in the
-// rest and its size in the vertex green (texels): its taps are taken and kept inside the copy as they are inside a
-// texture of its own (z 0: the start 0, the size the texture's).
+// rest and its size in the vertex green: its taps are taken and kept inside the copy as they are inside a texture of its
+// own (z 0: the start 0, the size the texture's).
+// The vertex program parts the UVs: where the copy starts (vOrg, the same at the four corners; -64 for a sprite) and the
+// rest (vUV, under 4), so what is interpolated across the shadow is small. Whole, they are up to 2052 with the sprite's
+// own UVs in their last bits, and the shadow moved a texel or two on the Vita as the camera's height changed (a car
+// braking or speeding up: still while the quad stayed where it was on the screen).
+const char* kShadowVS =
+    "attribute vec3 aPos;\n"
+    "attribute vec4 aCol;\n"
+    "attribute vec2 aUV;\n"
+    "uniform vec4 uXform;\n"
+    "varying vec4 vCol;\n"
+    "varying vec2 vUV;\n"
+    "varying vec2 vOrg;\n"
+    "void main()\n"
+    "{\n"
+    "    float w = 1.0 / max(aPos.z, 1e-7);\n"
+    "    vec2 p = (aPos.xy + uXform.zw) * uXform.xy;\n"
+    "    gl_Position = vec4((p.x - 1.0) * w, (p.y - 1.0) * w, 0.0, w);\n"
+    "    vCol = aCol;\n"
+    "    float shadow = step(2.0, aUV.x);\n"
+    "    vec2 uv = aUV - vec2(4.0, 0.0);\n"
+    "    vec2 org = floor(uv * 0.25) * 4.0;\n"
+    "    vUV = mix(aUV, uv - org, shadow);\n"
+    "    vOrg = mix(vec2(-64.0), org, shadow);\n"
+    "}\n";
+
 const char* kShadowFS =
     "precision highp float;\n"
     "uniform sampler2D uTex;\n"
     "uniform vec4 uTexSize;\n"
     "varying vec4 vCol;\n"
     "varying vec2 vUV;\n"
+    "varying vec2 vOrg;\n"
     "void main()\n"
     "{\n"
-    "    if (vUV.x < 2.0)\n"
+    "    if (vOrg.x < -32.0)\n"
     "    {\n"
     "        gl_FragColor = texture2D(uTex, vUV) * vCol;\n"
     "    }\n"
     "    else\n"
     "    {\n"
-    "        vec2 uv = vUV - vec2(4.0, 0.0);\n"
-    "        vec2 org = floor(uv * 0.25) * (4.0 * uTexSize.z);\n"
-    "        vec2 own = uv - org - vec2(1.5 * uTexSize.z);\n"
+    "        vec2 org = vOrg * uTexSize.z;\n"
+    "        vec2 own = vUV + vOrg * (1.0 - uTexSize.z) - vec2(1.5 * uTexSize.z);\n"
     "        vec2 size = mix(uTexSize.xy, vec2(floor(vCol.g * 255.0 + 0.5)), uTexSize.z);\n"
     "        vec2 stepUV = vec2(vCol.r * (255.0 * 0.75 / 32.0)) / size;\n"
     "        vec2 base = org / uTexSize.xy;\n"
@@ -748,7 +773,7 @@ bool VGLRenderer::Init(void* (*)(const char*), const char** ppError)
         SDL_Log("vitaGL renderer: no bloom, %s", pError);
     }
     pError = "";
-    mShadow.mId = Link(kSceneVS, kShadowFS, kSceneAttribs, 3, &pError);
+    mShadow.mId = Link(kShadowVS, kShadowFS, kSceneAttribs, 3, &pError);
     if (mShadow.mId)
     {
         Uniforms(&mShadow);

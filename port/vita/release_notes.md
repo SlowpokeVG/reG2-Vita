@@ -28,6 +28,8 @@ reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's ex
 - The intro movie is decoded ahead on a core of its own, where decoding, converting and showing each frame on the main core could take longer than the movie's 15th of a second, and the sound, queued as the pictures were shown, stuttered once they fell behind.
 - The 16:9 main menu's photos dissolve into each other over a 6th of a second as the chosen line changes, where the fade ended in a frame or two and the old photo flashed.
 - SOFT SHADOWS are blurred from the sprite itself, as on the PC, where the mip level their size on the screen picked was used.
+- SOFT SHADOWS: where the sprite's copy is in the sprite atlas reaches the shadow's pixels apart from the place in the sprite, where both were one number up to 2052 with the place in its last bits; for the shadow that jumped a pixel or two under a car braking or speeding up (as the camera rose or fell).
+- Drowning no longer crashes the game: the minimap looked for the drowned player's body, which is gone until the restart.
 - Downtown's tutorial phone stays dead in a save once the tutorial is done, where it rang again after a load and nothing came of answering it; RETRY JOBS takes no checkpoint before the tutorial, which could otherwise be had again (its car, gun and $20000).
 - The MAP shows the job phones and the gangs' information phones from the start, where they waited, as the shops and cranes do, for the player to have been there: the HUD's arrows led to them already.
 - CHEATS: WHOLE MAP, the MAP and the minimap as if you had been everywhere: nothing dark, every shop, garage, crane and station shown. Switched off, the places you found come back as they were; saves keep them.
