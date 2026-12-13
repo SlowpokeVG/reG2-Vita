@@ -3,7 +3,7 @@
 
 reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's extras.
 
-## Since 1.3
+## New in 1.4
 
 - Russian: the Buka release's text and styles, with the port's own menus translated.
 - The camera zooms out further (to -6); each car's headlights light the road as one pool; PEDESTRIANS and TRAFFIC scale with how much of the city the camera shows.
@@ -35,7 +35,9 @@ reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's ex
 - The MAP shows the job phones and the gangs' information phones from the start, where they waited, as the shops and cranes do, for the player to have been there: the HUD's arrows led to them already.
 - CHEATS: WHOLE MAP, the MAP and the minimap as if you had been everywhere: nothing dark, every shop, garage, crane and station shown. Switched off, the places you found come back as they were; saves keep them.
 - The pause menu opens without the wait for the MAP's gang territories: they are tinted once, as the level starts, where every pause tinted the whole map again and uploaded it.
-- DISPLAY, SUBTITLES: the job briefs' TEXT COLOUR and HIGHLIGHT COLOUR, each any of the font's 10 colours (GOLD and TEAL are the original's) or a BRIGHT one, twice as light (BRIGHT GREY is nearly white); OUTLINE: a black SHADOW or OUTLINE around the letters; BACKGROUND: a dark box behind the brief. The pause menu's MESSAGES take the colours and the outline too. KEY WORDS ONLY (off at first, as the original): HIGHLIGHT COLOUR for a brief's key words only, also in the briefs the original highlights whole but them (the tutorial's and the gangs' phones' among them), which then take TEXT COLOUR.
+- DISPLAY, SUBTITLES: the job briefs' TEXT COLOUR and HIGHLIGHT COLOUR, each any of the font's 10 colours (GOLD and TEAL are the original's) or a BRIGHT one, twice as light (BRIGHT GREY is nearly white); OUTLINE: a black SHADOW or OUTLINE around the letters; BACKGROUND: a dark box behind the brief. The pause menu's MESSAGES take the colours and the outline too. KEY WORDS ONLY (on at first; OFF is the original's): HIGHLIGHT COLOUR for a brief's key words only, also in the briefs the original highlights whole but them (the tutorial's and the gangs' phones' among them), which then take TEXT COLOUR.
+- A settings page longer than the screen scrolls, with an arrow by its first and last lines while there are more above or under: DISPLAY, with SUBTITLES, ran off the bottom in the CLASSIC pause menu, its hints out of sight, and the other pages crowd closer before they scroll.
+- FRAME LIMIT is 30 ORIGINAL or 60: the Vita's screen shows 60 frames a second, so 120, 144, 240 and UNLIMITED drew 60 too. A higher limit set before reads as 60.
 
 ## New in 1.3
 

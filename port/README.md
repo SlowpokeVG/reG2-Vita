@@ -327,7 +327,10 @@ against the city's target, the jobs, the kill frenzies and the GTA2 tokens with 
 and wanted level, each gang's icon and name with its jobs done and the respect for the player on a bar from its
 middle, and the crimes as the city's end lists them, in the game's words (`carjack`, `car_cst`, `run_ovr`,
 `murder`, `cop_kl` but in French, `gng_kl`). The pages' settings take effect at once: CAMERA ZOOM shows behind
-the shade. CLASSIC keeps the list of before.
+the shade. CLASSIC keeps the list of before. A page longer than its room has its lines closer, down to 12 of the
+640x480 layout's pixels from 16; still too long (DISPLAY with SUBTITLES, the CHEATS), it scrolls: the lines that fit,
+the chosen one among them, with a red arrow by the first and the last while there are more above or under, which the
+mouse scrolls by pointing at.
 
 DISPLAY's SUBTITLES (`subtitles.cpp`) are for the job briefs at the bottom of the screen and the pause menu's MESSAGES.
 TEXT COLOUR (`port_subtitle_colour`) and HIGHLIGHT COLOUR (`port_highlight_colour`, the words between `#`s) each take
@@ -340,7 +343,8 @@ behind the face and the text, not on MESSAGES' page. 204 of the 713 English brie
 highlight with their key words out of it ("#Apart from neutral areas like this one, ... the #Zaibatsu# in grey, ...#"):
 the original draws them in the highlight's colour with the key words in the text's. KEY WORDS ONLY
 (`port_subtitle_key_words`) gives TEXT COLOUR to most of a brief's letters and HIGHLIGHT COLOUR to the rest, on whichever
-side of the `#`s they are. At first GOLD, TEAL, OFF, OFF and OFF: the original's look.
+side of the `#`s they are, and is on at first; with GOLD, TEAL, OFF and OFF the original's colours, OFF the original's
+look.
 
 Saves are kept per city, in `player/`:
 
@@ -386,7 +390,9 @@ machine) is not read. The DISPLAY settings page chooses how often frames are dra
 
 - FRAME LIMIT (`port_max_fps`): 30 ORIGINAL draws once after each step, as the original; 60, 120,
   144, 240 or UNLIMITED draw in between, with every sprite and the camera interpolated between the
-  last two steps (`src/interpolation.cpp`). That shows the game one step (33 ms) late.
+  last two steps (`src/interpolation.cpp`). That shows the game one step (33 ms) late. The Vita has
+  30 and 60 only: its screen's 60 refreshes a second pace the frames, and a higher limit kept from
+  before reads as 60.
 - VSYNC (`port_vsync`): adaptive where the driver has it. With it, above 30 ORIGINAL, the screen's
   refresh paces the frames: the port presents on every refresh, a new frame every whole number of
   refreshes nearest the frame limit (60 on a 144 Hz screen: every 2, 72 per second) and the last one

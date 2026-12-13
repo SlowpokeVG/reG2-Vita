@@ -183,6 +183,8 @@ const s16 kArrowSprite = 38;
 
 Page sPage;
 s32 sSelected[kNumPages];
+// A page too long for the screen: its first line in sight (GetLayout).
+s32 sFirstLine[kNumPages];
 PortSaves::Entry sSaves[PortSaves::kMaxSaves];
 s32 sNumSaves;
 // The saves page's city tab, the one under the mouse, and the cities that can be chosen.
@@ -848,15 +850,24 @@ void Text(const wchar_t* pText, f32 x, f32 y, s16 font, bool selected = false, b
     TextAt(pText, x, y, font, selected, dim, true);
 }
 
-void Sprite(s16 sprite, f32 x, f32 y)
+// The right arrow turned to point up or down (a quarter turn each way, Ang16's 1440 a whole one).
+const s16 kArrowUp = 360;
+const s16 kArrowDown = 1080;
+
+void Sprite(s16 sprite, f32 x, f32 y, s16 angle = 0)
 {
-    DrawFigure(sprite_types_enum::user_6, sprite, Fx(sLeft + x * sScale), Fx(sTop + y * sScale), Ang16(0), Fx(sScale),
+    DrawFigure(sprite_types_enum::user_6, sprite, Fx(sLeft + x * sScale), Fx(sTop + y * sScale), Ang16(static_cast<s32>(angle)), Fx(sScale),
                palette_types_enum::sprites_2, 0, 0, 0, false);
 }
 
 f32 Max(f32 a, f32 b)
 {
     return a > b ? a : b;
+}
+
+s32 Clamp(s32 v, s32 lo, s32 hi)
+{
+    return v < lo ? lo : (v > hi ? hi : v);
 }
 
 // The numeric settings' sliders: a track, then the value's text.
@@ -1182,6 +1193,8 @@ struct Layout
     f32 mPanelRight;
     f32 mUnderPage; // the help's or requirement's first line
     f32 mBottom; // the page's, with the two lines of help it has room for
+    s32 mFirst; // the lines in sight, from mFirst to before mEnd: all but on a page that scrolls
+    s32 mEnd;
 };
 
 // The first line's top: under the frontend's logo, under its title bar on the pages that hide the logo, or near the
@@ -1401,6 +1414,79 @@ void GetLayout(Layout* pLayout)
             break;
         }
     }
+    pLayout->mFirst = 0;
+    pLayout->mEnd = count;
+    // Still too long with its lines closest (DISPLAY in the classic pause menu): the page scrolls. The lines that fit
+    // from sFirstLine, which follows the selected line, the first of them where the page's first is, with arrows by
+    // the first and the last while there are more above or under. The pages whose lines start further down do not.
+    const bool scrolls = !saves && sPage != kStatsPage && sPage != kTranscriptPage && sPage != kLoadPage;
+    if (pLayout->mBottom <= lowest || !scrolls || count < 2)
+    {
+        return;
+    }
+    const f32 step = pLayout->mLineStep;
+    const f32 helpRoom = help ? kGapStep + 4 + kLineStep * 2 : 0;
+    // A line's top with its group's title, and whether the lines from first to last fit.
+    auto top = [&](s32 i) { return pLayout->mY[i] - (pItems[i].mTitle ? kTitleStep : 0); };
+    auto fits = [&](s32 first, s32 last)
+    { return pLayout->mY[last] - top(first) + ListTop() + Max(Height(pItems[last], step), helpRoom) <= lowest; };
+    const s32 selected = Clamp(sSelected[sPage], 0, count - 1);
+    s32 first = Clamp(sFirstLine[sPage], 0, selected);
+    while (first < selected && !fits(first, selected))
+    {
+        first++;
+    }
+    while (first > 0 && fits(first - 1, count - 1))
+    {
+        first--;
+    }
+    s32 last = first;
+    while (last + 1 < count && fits(first, last + 1))
+    {
+        last++;
+    }
+    sFirstLine[sPage] = first;
+    const f32 up = top(first) - ListTop();
+    for (s32 i = 0; i < count; i++)
+    {
+        pLayout->mY[i] -= up;
+    }
+    pLayout->mFirst = first;
+    pLayout->mEnd = last + 1;
+    pLayout->mUnderPage = pLayout->mY[last] + kGapStep + 4;
+    pLayout->mBottom = pLayout->mY[last] + Max(Height(pItems[last], step), helpRoom);
+}
+
+// A scrolling page's arrows: left of its first and last lines in sight, while there are more above or under.
+const f32 kScrollArrowGap = 14;
+
+bool MoreAbove(const Layout& layout)
+{
+    return layout.mFirst > 0;
+}
+
+bool MoreUnder(const Layout& layout)
+{
+    return layout.mEnd < layout.mCount;
+}
+
+// The line an arrow scrolls to, pointed at: the one out of sight next to it; -1 if none.
+s32 ArrowAt(const Layout& layout, f32 x, f32 y)
+{
+    if (x < layout.mX - kScrollArrowGap * 2 || x >= layout.mX - 2)
+    {
+        return -1;
+    }
+    const s32 last = layout.mEnd - 1;
+    if (MoreAbove(layout) && y >= layout.mY[layout.mFirst] - 3 && y < layout.mY[layout.mFirst] + layout.mLineStep - 3)
+    {
+        return layout.mFirst - 1;
+    }
+    if (MoreUnder(layout) && y >= layout.mY[last] - 3 && y < layout.mY[last] + layout.mLineStep - 3)
+    {
+        return layout.mEnd;
+    }
+    return -1;
 }
 
 // The line under that layout position, -1 if none.
@@ -1410,7 +1496,7 @@ s32 LineAt(const Layout& layout, f32 x, f32 y)
     {
         return -1;
     }
-    for (s32 i = 0; i < layout.mCount; i++)
+    for (s32 i = layout.mFirst; i < layout.mEnd; i++)
     {
         if (y >= layout.mY[i] - 3 && y < layout.mY[i] + Height(layout.mItems[i], layout.mLineStep) - 3)
         {
@@ -2109,6 +2195,13 @@ Result PointAt(f32 frameX, f32 frameY, bool moved, s32 leftClicks, s32 rightClic
     {
         return SetSliderAt(layout.mItems[selected], x, layout.mColumnX[0]);
     }
+    // A scrolling page's arrow selects the line out of sight next to it, which scrolls to it.
+    const s32 hidden = ArrowAt(layout, x, y);
+    if (hidden >= 0)
+    {
+        selected = moved || leftClicks ? hidden : selected;
+        return kNothing;
+    }
     const s32 line = LineAt(layout, x, y);
     if (line < 0)
     {
@@ -2233,8 +2326,16 @@ void Draw(f32 scale, f32 left, f32 top, bool panel)
         const wchar_t* pQuestion = Translate(L"PROGRESS SINCE YOUR LAST SAVE WILL BE LOST");
         DrawHelp(pQuestion, layout.mX, ListTop(), layout.mX, layout.mPanelRight - 10, false);
     }
+    if (MoreAbove(layout))
+    {
+        Sprite(kArrowSprite, layout.mX - kScrollArrowGap, layout.mY[layout.mFirst] + 6, kArrowUp);
+    }
+    if (MoreUnder(layout))
+    {
+        Sprite(kArrowSprite, layout.mX - kScrollArrowGap, layout.mY[layout.mEnd - 1] + 6, kArrowDown);
+    }
     wchar_t texts[kMaxTexts][kTextLength];
-    for (s32 i = 0; i < layout.mCount; i++)
+    for (s32 i = layout.mFirst; i < layout.mEnd; i++)
     {
         const Item& item = layout.mItems[i];
         const f32 y = layout.mY[i];

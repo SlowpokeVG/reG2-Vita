@@ -153,7 +153,12 @@ const Language kLanguages[] = {{'e', L"ENGLISH"}, {'f', L"FRANCAIS"}, {'g', L"DE
 const s32 kNumLanguages = sizeof(kLanguages) / sizeof(kLanguages[0]);
 
 const wchar_t* const kTextSpeeds[] = {L"VERY FAST", L"FAST", L"NORMAL", L"SLOW", L"VERY SLOW"};
+#if defined(__vita__)
+// The Vita's screen refreshes 60 times a second and its swap always waits for it: any higher limit draws 60 frames.
+const s32 kMaxFpsValues[] = {30, 60};
+#else
 const s32 kMaxFpsValues[] = {30, 60, 120, 144, 240, 0};
+#endif
 const s32 kNumMaxFpsValues = sizeof(kMaxFpsValues) / sizeof(kMaxFpsValues[0]);
 #if defined(__vita__)
 // The Vita's GPU has no anisotropic filtering: its 2 is trilinear. No sharp bilinear there.
@@ -1463,6 +1468,11 @@ s32 ScreenDefault(Id id)
     {
         return 2;
     }
+    // The briefs wrapped whole in '#' with their key words in the text colour read better turned round.
+    if (id == kSubtitleKeyWords)
+    {
+        return 1;
+    }
     if (id == kPedDensity || id == kTrafficDensity)
     {
         return kMinDensity;
@@ -2586,7 +2596,12 @@ s32 MaxFps()
             return fps;
         }
     }
+#if defined(__vita__)
+    // A higher limit or none from before: what they drew there.
+    return fps == 0 || fps > 60 ? 60 : 30;
+#else
     return 30;
+#endif
 }
 
 bool Range(Id id, s32* pMin, s32* pMax, s32* pValue)
