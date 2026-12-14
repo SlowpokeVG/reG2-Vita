@@ -56,9 +56,8 @@ struct Car
 
 // Reads the cars as the pause menu opens; false in a network game or with no level.
 bool Refresh();
-// The cars by name: first those of the district played, then those of the others, then those of none.
+// The cars, by name.
 s32 Count();
-s32 HereCount();
 const Car& Get(s32 car);
 // Its name in the game's language, upper case.
 bool Name(s32 car, wchar_t* pOut, s32 size);

@@ -78,9 +78,9 @@ What this fork adds to reG2:
   Pick one and the minimap's arrow points at its phone. MINIMAP ONLY: TARGET ONLY drops the arrows to every gang's
   phones and keeps those to the job's targets and to the job picked in JOBS.
 - **CARS.** Every car of the game with its sprite in its traffic colours (a gang's car in the gang's, with its logo),
-  read from the game's own data: in this district's traffic (one
-  in how many cars at most), parked by the script, a gang's car, the police's; or only in other districts. A car's
-  page shows where on the map it comes up in the traffic around you, brighter where more often, the places it is
+  read from the game's own data, one list by name: in this district's
+  traffic (one in how many cars at most), parked by the script, a gang's car, the police's; else the districts it is
+  found in. A car's page lists the districts it is found in and shows where on the map it comes up in the traffic around you, brighter where more often, the places it is
   parked, and the jobs that ask for it (their cars in yellow in the list); Enter puts the waypoint at the nearest
   place to find it.
 - **CHEATS page.** Every cheat code of the original as a switch, named by what it does: GOD MODE, ALL WEAPONS, KEEP

@@ -44,7 +44,7 @@ s32 sDistrict = -1;
 
 Car sCars[kModels];
 wchar_t sNames[kModels][kNameSize];
-s32 sNumCars, sNumHere;
+s32 sNumCars;
 
 // The district played: per block its zone's information (an index of the map's, -1 none) and the gang whose territory it
 // is (-1 none), the gangs' cars, the parked cars.
@@ -411,19 +411,13 @@ int CompareCars(const void* pA, const void* pB)
 {
     const Car& a = *static_cast<const Car*>(pA);
     const Car& b = *static_cast<const Car*>(pB);
-    // Those here, then those of other districts, then the rest.
-    const s32 rankA = a.mHere ? 0 : (a.mDistricts ? 1 : 2), rankB = b.mHere ? 0 : (b.mDistricts ? 1 : 2);
-    if (rankA != rankB)
-    {
-        return rankA - rankB;
-    }
     return CompareNames(sNames[a.mModel], sNames[b.mModel]);
 }
 } // namespace
 
 bool Refresh()
 {
-    sNumCars = sNumHere = 0;
+    sNumCars = 0;
     if (!gGtx_0x106C || !gMap_0x370 || !gScriptManager || !gCarManager_6C || IsNetworkGame())
     {
         return false;
@@ -580,21 +574,12 @@ bool Refresh()
     }
     ReadAlphabet();
     qsort(sCars, static_cast<size_t>(sNumCars), sizeof(Car), CompareCars);
-    while (sNumHere < sNumCars && sCars[sNumHere].mHere)
-    {
-        sNumHere++;
-    }
     return sNumCars > 0;
 }
 
 s32 Count()
 {
     return sNumCars;
-}
-
-s32 HereCount()
-{
-    return sNumHere;
 }
 
 const Car& Get(s32 car)

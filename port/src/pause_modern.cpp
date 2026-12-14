@@ -838,10 +838,9 @@ s32 JobAt(f32 x, f32 y)
     return PortJobs::kNoJob;
 }
 
-// CARS: the list, a car a row (its sprite, name, and where it is found), under three headings: in this district, in others,
-// in none; scrolled to keep the chosen car in view. Drawn twice as PROGRESS: the sprites, then the texts.
+// CARS: the list, a car a row (its sprite, name, and where it is found), by name; scrolled to keep the chosen car in view.
+// Drawn twice as PROGRESS: the sprites, then the texts.
 const f32 kCarRowStep = 20;
-const f32 kCarSectionStep = 17;
 const f32 kCarsBottom = kPanelBottom - 6;
 f32 sCarsScroll;
 
@@ -849,46 +848,22 @@ struct CarRows
 {
     s32 mCount;
     f32 mTop[256]; // without the scroll
-    s32 mSections;
-    s32 mSection[3];
-    f32 mSectionTop[3];
 };
-
-s32 CarGroup(const PortCars::Car& car)
-{
-    return car.mHere ? 0 : (car.mDistricts ? 1 : 2);
-}
 
 void LayCars(CarRows* pRows)
 {
     pRows->mCount = 0;
-    pRows->mSections = 0;
     f32 y = kContentTop;
-    s32 group = -1;
     for (s32 i = 0; i < PortCars::Count() && i < 256; i++)
     {
-        const s32 g = CarGroup(PortCars::Get(i));
-        if (g != group)
-        {
-            group = g;
-            y += pRows->mSections ? 6 : 0;
-            pRows->mSection[pRows->mSections] = g;
-            pRows->mSectionTop[pRows->mSections++] = y;
-            y += kCarSectionStep;
-        }
         pRows->mTop[pRows->mCount++] = y;
         y += kCarRowStep;
     }
-    // The chosen car in view, its heading too if it is its section's first.
+    // The chosen car in view.
     const s32 chosen = PortMenu::CarsChosen();
     if (chosen >= 0 && chosen < pRows->mCount)
     {
-        f32 top = pRows->mTop[chosen];
-        for (s32 i = 0; i < pRows->mSections; i++)
-        {
-            top = pRows->mSectionTop[i] + kCarSectionStep == top ? pRows->mSectionTop[i] : top;
-        }
-        const f32 bottom = pRows->mTop[chosen] + kCarRowStep;
+        const f32 top = pRows->mTop[chosen], bottom = top + kCarRowStep;
         sCarsScroll = top - sCarsScroll < kContentTop ? top - kContentTop : sCarsScroll;
         sCarsScroll = bottom - sCarsScroll > kCarsBottom ? bottom - kCarsBottom : sCarsScroll;
         sCarsScroll = sCarsScroll > 0 ? sCarsScroll : 0;
@@ -964,6 +939,10 @@ void CarWhere(const PortCars::Car& car, wchar_t* pOut, s32 size)
             add(Tr(PortCars::DistrictName(d)));
         }
     }
+    if (!n)
+    {
+        add(Tr(L"NOT IN TRAFFIC"));
+    }
 }
 
 void DrawCarList(bool texts)
@@ -975,17 +954,6 @@ void DrawCarList(bool texts)
     const bool focused = PanelFocused();
     const s32 chosen = PortMenu::CarsChosen();
     wchar_t text[160];
-    if (texts)
-    {
-        const wchar_t* const kSections[3] = {L"IN THIS DISTRICT", L"IN OTHER DISTRICTS", L"NOT IN TRAFFIC"};
-        for (s32 i = 0; i < rows.mSections; i++)
-        {
-            if (CarRowShown(rows.mSectionTop[i], kCarSectionStep))
-            {
-                Text(Tr(kSections[rows.mSection[i]]), left, rows.mSectionTop[i] - sCarsScroll, kDetailSize, small, 0, true);
-            }
-        }
-    }
     for (s32 r = 0; r < rows.mCount; r++)
     {
         if (!CarRowShown(rows.mTop[r], kCarRowStep))
@@ -1016,7 +984,7 @@ void DrawCarList(bool texts)
         if (PortCars::Name(r, text, GTA2_COUNTOF(text)))
         {
             const u16 remap = r == chosen && focused ? PortMenu::kRedRemap : (CarWanted(r) ? kZoneRemap : 0);
-            Text(text, nameLeft, y, Fit(text, 1.0f, nameRight - nameLeft), 0, remap, !car.mHere);
+            Text(text, nameLeft, y, Fit(text, 1.0f, nameRight - nameLeft), 0, remap);
         }
     }
 }
@@ -1104,7 +1072,7 @@ void DrawCarPage(bool texts)
 
     // The facts, a heading and its value a line each.
     f32 y = kColoursTop + (shown ? 18 : 2);
-    const auto line = [&](const wchar_t* pHeading, const wchar_t* pValue, bool dim = false) {
+    const auto line = [&](const wchar_t* pHeading, const wchar_t* pValue, bool dim = false, u16 remap = 0) {
         if (y > kPanelBottom - 24)
         {
             return;
@@ -1116,11 +1084,31 @@ void DrawCarPage(bool texts)
         }
         if (pValue)
         {
-            Text(pValue, left, y, Fit(pValue, 0.95f, width), 0, 0, dim);
+            Text(pValue, left, y, Fit(pValue, 0.95f, width), 0, remap, dim);
             y += 17;
         }
     };
     wchar_t value[160];
+    // Where it is found: this district (in the district's yellow), then the others, a line each.
+    const wchar_t* pFound = L"FOUND IN";
+    if (car.mHere)
+    {
+        line(pFound, Tr(L"IN THIS DISTRICT"), false, kZoneRemap);
+        pFound = NULL;
+    }
+    for (s32 d = 0; d < PortCars::NumDistricts(); d++)
+    {
+        if (d != PortCars::District() && (car.mDistricts & (1u << d)))
+        {
+            line(pFound, Tr(PortCars::DistrictName(d)));
+            pFound = NULL;
+        }
+    }
+    if (pFound)
+    {
+        line(pFound, Tr(L"NOT IN TRAFFIC"), true);
+    }
+    y += 4;
     if (car.mHere & PortCars::kTraffic)
     {
         const wchar_t* const kClasses[3] = {L"BAD CARS", L"AVERAGE CARS", L"GOOD CARS"};
@@ -1151,24 +1139,6 @@ void DrawCarPage(bool texts)
     {
         swprintf(value, L"%d", car.mParked);
         line(L"PARKED", value);
-    }
-    if (!car.mHere)
-    {
-        line(NULL, Tr(car.mDistricts ? L"NOT IN THIS DISTRICT" : L"NOT IN TRAFFIC"), true);
-    }
-    // The other districts it is found in.
-    value[0] = 0;
-    s32 n = 0;
-    for (s32 d = 0; d < PortCars::NumDistricts(); d++)
-    {
-        if (d != PortCars::District() && (car.mDistricts & (1u << d)))
-        {
-            n += swprintf(value + n, n ? L", %ls" : L"%ls", Tr(PortCars::DistrictName(d)));
-        }
-    }
-    if (value[0])
-    {
-        line(car.mHere ? L"ALSO IN" : L"FOUND IN", value);
     }
     for (s32 i = 0; i < car.mNumJobs; i++)
     {

@@ -1756,7 +1756,11 @@ void DrawHints(f32 y)
     }
     else
     {
-        hints[count++] = kNavigate[0];
+        // Enter's, unless it does nothing here (a car's page with nowhere to send the waypoint).
+        if (kNavigate[0].mLabel[0])
+        {
+            hints[count++] = kNavigate[0];
+        }
         hints[count++] = kNavigate[1];
         if (clears)
         {
