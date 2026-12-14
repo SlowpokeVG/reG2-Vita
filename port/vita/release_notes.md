@@ -1,5 +1,13 @@
 reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's extras.
 
+## New in 1.0.4
+
+The pause menu tidied up:
+
+- The top right corner names the car you are in: IN A CAR - and its name.
+- PROGRESS: the money bar shows only the sums, no longer under the MONEY name; LIVES, MULTIPLIER and WANTED no longer touch their dividers.
+- CARS: the SPECIAL CARS heading is drawn like the other headings, easy to read.
+
 ## New in 1.0.3
 
 - CARS in the pause menu: every car of the game with its sprite, in the colours it has in the traffic (a gang's car in the gang's colour with its logo on the roof; on a car's page every colour the traffic paints it). The district's cars by name, each with how you find it there: in the traffic (at most one in how many cars), parked, a gang's car, the police's. Under SPECIAL CARS the cars its jobs ask for that are not in its traffic or parked, with how they come: the ambulance to the dead, the fire engine to fires, the SWAT van, the FBI and the army at wanted levels 4, 5 and 6, or the job itself. The cars a job asks for are in yellow. Cross opens a car's page: the districts it is found in, a line each (this one in yellow), what kind of car it is in the traffic, the jobs that want it, and the city map with the areas where it comes up in the traffic around you (brighter where more often) and the places it is parked. Cross again puts the waypoint at the nearest of them. Read from the game's own files and the district's script, as the game picks its traffic.

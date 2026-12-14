@@ -65,6 +65,8 @@ s32 Count();
 const Car& Get(s32 car);
 // Its name in the game's language, upper case.
 bool Name(s32 car, wchar_t* pOut, s32 size);
+// A model's name as Refresh read it, upper case; NULL for none (a model CARS does not list).
+const wchar_t* ModelName(s32 model);
 // The main districts (the .seq file's MAIN blocks), the one played (-1 on a bonus stage), their names in English.
 s32 NumDistricts();
 s32 District();

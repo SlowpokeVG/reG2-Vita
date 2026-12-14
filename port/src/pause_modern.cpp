@@ -344,8 +344,17 @@ void DrawHeader()
     swprintf(place, L"X %.1f  Y %.1f  Z %.1f", pPed->get_cam_x().ToFloat(), pPed->get_cam_y().ToFloat(),
              pPed->get_cam_z().ToFloat());
     TextRight(place, sWidth - kMargin, kHeaderTop + 4, 1.0f);
-    TextRight(Tr(pPed->mCar ? L"IN A CAR" : L"ON FOOT"), sWidth - kMargin, kHeaderTop + 21, kDetailSize, PortSettings::TitleFont(),
-              0, true);
+    // In a car, its name after it.
+    wchar_t how[80];
+    wcsncpy(how, Tr(pPed->mCar ? L"IN A CAR" : L"ON FOOT"), GTA2_COUNTOF(how) - 1);
+    how[GTA2_COUNTOF(how) - 1] = 0;
+    const wchar_t* pCarName = pPed->mCar ? PortCars::ModelName(pPed->mCar->mCarInfoIdx) : NULL;
+    if (pCarName && wcslen(how) + 3 + wcslen(pCarName) < GTA2_COUNTOF(how))
+    {
+        wcscat(how, L" - ");
+        wcscat(how, pCarName);
+    }
+    TextRight(how, sWidth - kMargin, kHeaderTop + 21, kDetailSize, PortSettings::TitleFont(), 0, true);
 }
 
 // THE MAP: the city above its key, the zoom buttons in its corner.

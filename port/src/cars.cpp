@@ -616,6 +616,11 @@ bool Name(s32 car, wchar_t* pOut, s32 size)
     return pOut[0] != 0;
 }
 
+const wchar_t* ModelName(s32 model)
+{
+    return model >= 0 && model < kModels && sNames[model][0] ? sNames[model] : NULL;
+}
+
 s32 NumDistricts()
 {
     return sNumDistricts > 0 ? sNumDistricts : 0;
