@@ -41,6 +41,14 @@ struct Car
     f32 mBest;
     // The districts it is found in, a bit each.
     u32 mDistricts;
+    // Its colours as most often met here (a remap of the car_remaps palette, -1 its own): a gang's car in the gang's,
+    // with its icon (the gang's arrow colour, else -1); a car only parked in the script's most used for it; else the
+    // first of those the traffic picks from at random.
+    s32 mRemap;
+    s32 mGangIcon;
+    // The colours the traffic gives it, each as likely (Car::AssignRandomRemap): its remaps, then its own (-1).
+    s32 mNumColours;
+    s32 mColours[16];
     // The district's jobs (PortJobs, refreshed first) that ask for it.
     s32 mNumJobs;
     s32 mJobs[6];

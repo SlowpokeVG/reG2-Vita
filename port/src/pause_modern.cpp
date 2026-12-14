@@ -1001,7 +1001,7 @@ void DrawCarList(bool texts)
                 Box(left - 6, y - 2, right + 6, y + kCarRowStep - 3, Rgba(1, 1, 1, focused ? 0.10f : 0.05f));
                 Box(left - 6, y - 2, left - 4, y + kCarRowStep - 3, Red(focused ? 1.0f : 0.5f));
             }
-            PortMinimap::DrawCarSprite(car.mModel, X(left + 15), Y(y + 7.5f), 30 * sScale, true);
+            PortMinimap::DrawCarSprite(car.mModel, X(left + 15), Y(y + 7.5f), 30 * sScale, true, car.mRemap, car.mGangIcon);
             continue;
         }
         CarWhere(car, text, GTA2_COUNTOF(text));
@@ -1063,9 +1063,21 @@ void DrawCarPage(bool texts)
     const f32 width = infoRight - left;
     const s16 small = PortSettings::TitleFont();
     const f32 spriteTop = kContentTop + 26, spriteHeight = 76;
+    const f32 kColoursTop = spriteTop + spriteHeight + 8;
+    // Every colour the traffic gives it, small, in a row under it (read with the list: the texts are drawn in the
+    // frontend's style, which has no cars).
+    const s32 numColours = car.mHere & PortCars::kTraffic ? car.mNumColours : 0;
+    const f32 step = 26;
+    const s32 shown = numColours > 1 ? (numColours * step > width ? static_cast<s32>(width / step) : numColours) : 0;
     if (!texts)
     {
-        PortMinimap::DrawCarSprite(car.mModel, X(left + width / 2), Y(spriteTop + spriteHeight / 2), spriteHeight * sScale, false);
+        PortMinimap::DrawCarSprite(car.mModel, X(left + width / 2), Y(spriteTop + spriteHeight / 2), spriteHeight * sScale, false,
+                                   car.mRemap, car.mGangIcon);
+        for (s32 i = 0; i < shown; i++)
+        {
+            PortMinimap::DrawCarSprite(car.mModel, X(left + width / 2 + (i - (shown - 1) / 2.0f) * step), Y(kColoursTop + 6), 22 * sScale,
+                                       true, car.mColours[i]);
+        }
         if (!PortMinimap::DrawCarMap(X(mapLeft), Y(mapTop), X(mapRight), Y(mapBottom), sScale, sAreas, sNumAreas, sPlaces,
                                      sNumPlaces))
         {
@@ -1091,7 +1103,7 @@ void DrawCarPage(bool texts)
     Text(Tr(L"PARKED"), (mapLeft + mapRight) / 2 + 16, keyY, 0.8f, small, 0, true);
 
     // The facts, a heading and its value a line each.
-    f32 y = spriteTop + spriteHeight + 10;
+    f32 y = kColoursTop + (shown ? 18 : 2);
     const auto line = [&](const wchar_t* pHeading, const wchar_t* pValue, bool dim = false) {
         if (y > kPanelBottom - 24)
         {

@@ -54,6 +54,7 @@ std::vector<Gang*> sGangs;
 struct Parked
 {
     s32 mModel;
+    s32 mRemap; // -1: as made
     f32 mX, mY;
 };
 std::vector<Parked> sParked;
@@ -309,7 +310,7 @@ void ReadScript()
             const SCR_CAR_DATA_DEC* pCar = static_cast<const SCR_CAR_DATA_DEC*>(pCmd);
             if (pCar->mCarId >= 0 && pCar->mCarId < kModels)
             {
-                sParked.push_back(Parked{pCar->mCarId, pCar->mPos.x.ToFloat(), pCar->mPos.y.ToFloat()});
+                sParked.push_back(Parked{pCar->mCarId, pCar->mRemap, pCar->mPos.x.ToFloat(), pCar->mPos.y.ToFloat()});
             }
         }
     }
@@ -503,6 +504,37 @@ bool Refresh()
             car.mParked += parked.mModel == m;
         }
         car.mHere |= car.mParked ? kParked : 0;
+        // Its colours: the gang's, the script's most used for it parked, else the traffic's first.
+        for (s32 r = 0; r < pInfo->num_remaps && car.mNumColours < 15; r++)
+        {
+            car.mColours[car.mNumColours++] = pInfo->remap[r];
+        }
+        car.mColours[car.mNumColours++] = -1;
+        car.mRemap = pInfo->num_remaps ? pInfo->remap[0] : -1;
+        car.mGangIcon = -1;
+        if (car.mpGang)
+        {
+            const u8 remap = static_cast<u8>(car.mpGang->mGangCarRemap);
+            car.mRemap = remap == 0xFF ? -1 : remap;
+            car.mGangIcon = car.mpGang->mArrowColour;
+        }
+        else if (car.mParked && !(car.mHere & kTraffic))
+        {
+            s32 most = 0;
+            for (const Parked& a : sParked)
+            {
+                s32 n = 0;
+                for (const Parked& b : sParked)
+                {
+                    n += a.mModel == m && b.mModel == m && b.mRemap == a.mRemap;
+                }
+                if (n > most)
+                {
+                    most = n;
+                    car.mRemap = a.mRemap;
+                }
+            }
+        }
         sNumCars++;
     }
     // Where each is most of the traffic; the districts.

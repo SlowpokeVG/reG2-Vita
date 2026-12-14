@@ -8,6 +8,7 @@
 #include "Hud.hpp"
 #include "Draw.hpp"
 #include "Frontend.hpp"
+#include "ObjectDefinitions.hpp"
 #include "Player.hpp"
 #include "ScriptManager.hpp"
 #include "TextTable.hpp"
@@ -772,7 +773,7 @@ bool DrawCarMap(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32 (*pA
 #endif
 }
 
-void DrawCarSprite(s32 model, f32 x, f32 y, f32 length, bool across)
+void DrawCarSprite(s32 model, f32 x, f32 y, f32 length, bool across, s32 remap, s32 gangIcon)
 {
 #if defined(GTA2_PORT_SDL)
     if (!gGtx_0x106C || model < 0 || model > 255 || !gGtx_0x106C->does_car_exist(static_cast<u8>(model)))
@@ -780,11 +781,29 @@ void DrawCarSprite(s32 model, f32 x, f32 y, f32 length, bool across)
         return;
     }
     const car_info* pInfo = gGtx_0x106C->get_car_info_5AA3B0(static_cast<u8>(model));
-    if (pInfo)
+    const sprite_index* pIndex =
+        pInfo ? gGtx_0x106C->get_sprite_index(gGtx_0x106C->GetSpriteTrueIndex(sprite_types_enum::car_2, pInfo->sprite)) : NULL;
+    if (!pIndex || !pIndex->mWidth || !pIndex->mHeight)
     {
-        // Its own colours, as a car with no remap (Sprite::SetPaletteSprites).
-        DrawSprite(sprite_types_enum::car_2, pInfo->sprite, palette_types_enum::sprites_2, 0, x, y, length, 1.0f,
-                   across ? 360 : 0);
+        return;
+    }
+    const s32 angle = across ? 360 : 0;
+    // A remap as Sprite::SetRemap gives a car (the car_remaps palette), else its own colours (SetPaletteSprites).
+    DrawSprite(sprite_types_enum::car_2, pInfo->sprite, remap >= 0 ? palette_types_enum::car_remaps_3 : palette_types_enum::sprites_2,
+               static_cast<s16>(remap >= 0 ? remap : 0), x, y, length, 1.0f, angle);
+    // A gang's car has the gang's icon on its roof, an object at its middle (Car::AttachGangIcon), as many screen pixels
+    // a texel as the car.
+    const ObjectDefinition* pIcon = gangIcon >= 0 && gObjectDefinitions ? gObjectDefinitions->GetObjectDefinition(286 + gangIcon) : NULL;
+    if (pIcon)
+    {
+        const sprite_index* pIconIndex =
+            gGtx_0x106C->get_sprite_index(gGtx_0x106C->GetSpriteTrueIndex(pIcon->mSpriteType, pIcon->mBaseSpriteIdx));
+        const f32 k = length / (pIndex->mWidth > pIndex->mHeight ? pIndex->mWidth : pIndex->mHeight);
+        if (pIconIndex)
+        {
+            const s32 texels = pIconIndex->mWidth > pIconIndex->mHeight ? pIconIndex->mWidth : pIconIndex->mHeight;
+            DrawSprite(pIcon->mSpriteType, pIcon->mBaseSpriteIdx, pIcon->mPaletteType, 0, x, y, texels * k, 1.0f, angle);
+        }
     }
 #else
     (void)model;
@@ -792,6 +811,8 @@ void DrawCarSprite(s32 model, f32 x, f32 y, f32 length, bool across)
     (void)y;
     (void)length;
     (void)across;
+    (void)remap;
+    (void)gangIcon;
 #endif
 }
 
