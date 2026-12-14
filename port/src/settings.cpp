@@ -532,6 +532,12 @@ const Translation kTranslations[] = {
     {L"STATISTICS", NULL, {L"STATISTIQUES", L"STATISTIKEN", L"STATISTICHE", L"ESTADÍSTICAS"}},
     {L"MISSION TRANSCRIPT", NULL, {L"MESSAGES DE MISSION", L"AUFTRAGSNACHRICHTEN", L"MESSAGGI DI MISSIONE", L"MENSAJES DE MISIÓN"}},
     {L"NO MESSAGES YET", NULL, {L"AUCUN MESSAGE", L"NOCH KEINE NACHRICHTEN", L"NESSUN MESSAGGIO", L"AÚN NO HAY MENSAJES"}},
+    {L"AFTER", NULL, {L"APRÈS", L"NACH", L"DOPO", L"DESPUÉS DE"}},
+    {L"OR", NULL, {L"OU", L"ODER", L"O", L"O"}},
+    {L"AVAILABLE", NULL, {L"DISPONIBLES", L"VERFÜGBAR", L"DISPONIBILI", L"DISPONIBLES"}},
+    {L"NOT YET", NULL, {L"PAS ENCORE", L"NOCH NICHT", L"NON ANCORA", L"AÚN NO"}},
+    {L"COMPLETE", NULL, {L"TERMINÉES", L"ERLEDIGT", L"COMPLETATE", L"COMPLETADAS"}},
+    {L"NO JOBS", NULL, {L"AUCUNE MISSION", L"KEINE AUFTRÄGE", L"NESSUNA MISSIONE", L"NO HAY MISIONES"}},
     {L"NEEDS", NULL, {L"NECESSITE", L"BENÖTIGT", L"RICHIEDE", L"REQUIERE"}},
     {L"PLAYERS", NULL, {L"JOUEURS", L"SPIELER", L"GIOCATORI", L"JUGADORES"}},
     {L"PLAYER", NULL, {L"JOUEUR", L"SPIELER", L"GIOCATORE", L"JUGADOR"}},
@@ -601,6 +607,12 @@ const Translation kTranslations[] = {
       L"PFEILE DES SPIELS AUS: TELEFONE UND ZIELE NUR AUF DER MINIKARTE",
       L"FRECCE DEL GIOCO NASCOSTE: TELEFONI E BERSAGLI SOLO SULLA MINIMAPPA",
       L"FLECHAS DEL JUEGO OCULTAS: TELÉFONOS Y OBJETIVOS SOLO EN EL MINIMAPA"}},
+    {L"TARGET ONLY", NULL, {L"CIBLES SEULES", L"NUR ZIELE", L"SOLO BERSAGLI", L"SOLO OBJETIVOS"}},
+    {L"NO ARROWS TO THE GANGS' PHONES: ONLY TO THE JOB'S TARGETS AND THE JOB CHOSEN IN JOBS", NULL,
+     {L"PAS DE FLECHES VERS LES TELEPHONES DES GANGS : SEULEMENT VERS LES CIBLES ET LA MISSION CHOISIE DANS MISSIONS",
+      L"KEINE PFEILE ZU DEN TELEFONEN DER GANGS: NUR ZU DEN ZIELEN UND DEM IN AUFTRÄGE GEWÄHLTEN AUFTRAG",
+      L"NESSUNA FRECCIA AI TELEFONI DELLE GANG: SOLO AI BERSAGLI E ALLA MISSIONE SCELTA IN MISSIONI",
+      L"SIN FLECHAS A LOS TELÉFONOS DE LAS BANDAS: SOLO A LOS OBJETIVOS Y A LA MISIÓN ELEGIDA EN MISIONES"}},
     {L"THE GAME'S ARROWS AS ALWAYS, WITH THE MINIMAP", NULL,
      {L"LES FLECHES DU JEU COMME TOUJOURS, AVEC LA MINI-CARTE", L"DIE PFEILE DES SPIELS WIE IMMER, MIT DER MINIKARTE",
       L"LE FRECCE DEL GIOCO COME SEMPRE, CON LA MINIMAPPA", L"LAS FLECHAS DEL JUEGO COMO SIEMPRE, CON EL MINIMAPA"}},
@@ -991,6 +1003,12 @@ const RussianText kRussian[] = {
     {L"STATISTICS", L"СТАТИСТИКА"},
     {L"MISSION TRANSCRIPT", L"ЖУРНАЛ СООБЩЕНИЙ"},
     {L"NO MESSAGES YET", L"СООБЩЕНИЙ ПОКА НЕТ"},
+    {L"AFTER", L"ПОСЛЕ"},
+    {L"OR", L"ИЛИ"},
+    {L"AVAILABLE", L"ДОСТУПНЫ"},
+    {L"NOT YET", L"ПОКА НЕДОСТУПНЫ"},
+    {L"COMPLETE", L"ВЫПОЛНЕНЫ"},
+    {L"NO JOBS", L"НЕТ ЗАДАНИЙ"},
     {L"NEEDS", L"ТРЕБУЕТСЯ:"},
     {L"PLAYERS", L"ИГРОКИ"},
     {L"PLAYER", L"ИГРОК"},
@@ -1046,6 +1064,9 @@ const RussianText kRussian[] = {
     {L"THE GAME'S ARROWS HIDDEN: PHONES AND TARGETS ON THE MINIMAP ONLY",
      L"УКАЗАТЕЛИ ИГРЫ СКРЫТЫ: ТЕЛЕФОНЫ И ЦЕЛИ ТОЛЬКО НА МИНИКАРТЕ"},
     {L"THE GAME'S ARROWS AS ALWAYS, WITH THE MINIMAP", L"УКАЗАТЕЛИ ИГРЫ КАК ОБЫЧНО, ВМЕСТЕ С МИНИКАРТОЙ"},
+    {L"TARGET ONLY", L"ТОЛЬКО ЦЕЛИ"},
+    {L"NO ARROWS TO THE GANGS' PHONES: ONLY TO THE JOB'S TARGETS AND THE JOB CHOSEN IN JOBS",
+     L"НЕТ УКАЗАТЕЛЕЙ К ТЕЛЕФОНАМ БАНД: ТОЛЬКО К ЦЕЛЯМ ЗАДАНИЯ И К ЗАДАНИЮ, ВЫБРАННОМУ В ЗАДАНИЯХ"},
     {L"MINIMAP STYLE", L"ВИД МИНИКАРТЫ"},
     {L"SCANNER", L"СКАНЕР"},
     {L"RADAR", L"РАДАР"},
@@ -1645,6 +1666,7 @@ const s32 kMinTouchOpacity = 10;
 const s32 kMaxTouchOpacity = 100;
 const wchar_t* const kTouchModes[] = {L"AUTO", L"ON", L"OFF"};
 const wchar_t* const kDrivingModes[] = {L"CLASSIC", L"PEDALS"};
+const wchar_t* const kMinimapArrowModes[] = {L"OFF", L"ON", L"TARGET ONLY"};
 s32 sHudScale = -1;
 s32 sSafeArea = -1;
 s32 sTwinStick = -1;
@@ -2106,9 +2128,14 @@ bool Minimap()
     return Screen(kMinimap) != 0;
 }
 
+s32 MinimapArrows()
+{
+    return Clamp(Screen(kMinimapOnly), 0, 2);
+}
+
 bool MinimapOnly()
 {
-    return Screen(kMinimapOnly) != 0;
+    return MinimapArrows() == 1;
 }
 
 s32 MinimapSkin()
@@ -2445,8 +2472,9 @@ const wchar_t* Help(Id id)
         case kMinimap:
             return L"A MAP OF THE STREETS AROUND YOU, WITH JOBS AND TARGETS";
         case kMinimapOnly:
-            return Screen(id) ? L"THE GAME'S ARROWS HIDDEN: PHONES AND TARGETS ON THE MINIMAP ONLY"
-                              : L"THE GAME'S ARROWS AS ALWAYS, WITH THE MINIMAP";
+            return MinimapArrows() == 1   ? L"THE GAME'S ARROWS HIDDEN: PHONES AND TARGETS ON THE MINIMAP ONLY"
+                : MinimapArrows() == 2 ? L"NO ARROWS TO THE GANGS' PHONES: ONLY TO THE JOB'S TARGETS AND THE JOB CHOSEN IN JOBS"
+                                       : L"THE GAME'S ARROWS AS ALWAYS, WITH THE MINIMAP";
         case kMainMenu:
             return Screen(id) ? L"THE MAIN MENU ACROSS THE WHOLE SCREEN, WITH NEW PICTURES" : L"THE MAIN MENU OF 1999, IN 4:3";
         case kPauseMenu:
@@ -2970,6 +2998,9 @@ void Value(Id id, wchar_t* pOut)
         case kDriving:
             wcscpy(pOut, Translate(kDrivingModes[Driving()]));
             break;
+        case kMinimapOnly:
+            wcscpy(pOut, Translate(kMinimapArrowModes[MinimapArrows()]));
+            break;
         case kTouchSize:
         case kTouchOpacity:
             swprintf(pOut, L"%d", Clamp(Screen(id), id == kTouchSize ? kMinTouchSize : kMinTouchOpacity,
@@ -3168,7 +3199,6 @@ void Change(Id id, s32 delta)
         case kBloodEffects:
         case kGunEffects:
         case kMinimap:
-        case kMinimapOnly:
         case kMainMenu:
         case kPauseMenu:
         case kGodMode:
@@ -3371,6 +3401,9 @@ void Change(Id id, s32 delta)
             break;
         case kDriving:
             gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(Driving() + delta, 2));
+            break;
+        case kMinimapOnly:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(MinimapArrows() + delta, 3));
             break;
         case kTouchSize:
             gRegistry.Set_Screen_Setting(ScreenName(id), Clamp(Clamp(Screen(id), kMinTouchSize, kMaxTouchSize) / 10 * 10 + delta * 10,

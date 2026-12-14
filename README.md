@@ -71,8 +71,12 @@ What this fork adds to reG2:
   the bars out to the edge. DISPLAY, MAIN MENU: ORIGINAL brings back the 1999 one.
 - **A new pause menu.** The game behind a shade, the menu in a column, and beside it the city map at once (garages
   marked by what they sell), PROGRESS (the money against the city's target, jobs, frenzies, tokens, each gang's
-  respect, the crimes so far), the mission messages, and SETTINGS and CHEATS under tabs. DISPLAY, PAUSE MENU:
+  respect, the crimes so far), JOBS, the mission messages, and SETTINGS and CHEATS under tabs. DISPLAY, PAUSE MENU:
   CLASSIC keeps the old list.
+- **JOBS.** Every gang job of the district, a tab per gang with its logo, read from the district's script: the jobs
+  you can take, those not yet open (with what opens them: the job before, or the respect missing) and those done.
+  Pick one and the minimap's arrow points at its phone. MINIMAP ONLY: TARGET ONLY drops the arrows to every gang's
+  phones and keeps those to the job's targets and to the job picked in JOBS.
 - **CHEATS page.** Every cheat code of the original as a switch, named by what it does: GOD MODE, ALL WEAPONS, KEEP
   WEAPONS, ENDLESS AMMO, DOUBLE DAMAGE, INVISIBILITY, NO LOSS IF BUSTED, FREE CAR SHOPS, OPEN ALL CITIES, ONLY
   ELVISES, MUGGERS EVERYWHERE, NAKED PEDS, MINI CARS, and WHOLE MAP. FRENZY TIME and FRENZY TARGETS make kill

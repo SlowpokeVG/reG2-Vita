@@ -70,6 +70,14 @@ f32 ScreenText(const wchar_t* pEnglish, f32 x, f32 y, f32 scale, bool small, boo
 // red remap), in a remap of the font_remaps palette (0 none), dim half transparent; its width there. Drawn if asked.
 const u16 kRedRemap = 4;
 f32 PlainText(const wchar_t* pText, f32 x, f32 y, f32 scale, s16 font, u16 remap, bool dim, bool draw = true);
+// After Open in game, MODERN: JOBS under PROGRESS if the district has jobs (jobs.hpp, read again here), a tab a gang.
+void OfferJobs();
+// JOBS' gang tab open, and its job chosen (PortJobs' index; PortJobs::kNoJob if it has none to take).
+s32 JobsTab();
+s32 JobsChosen();
+// The pointer over a job's row on JOBS' page: chosen; a click takes it, as Enter does: the waypoint at its phone, the
+// game resumed; or the waypoint cleared if it is there.
+Result PointJob(s32 job, bool click);
 // After Open in game: MISSION TRANSCRIPT under STATISTICS, a page with briefs of that height (0: NO MESSAGES YET).
 void OfferTranscript(f32 height);
 // On that page: true; either way the layout's top of the briefs and the height they may take.
@@ -127,6 +135,7 @@ enum Panel
     kProgressPanel, // STATISTICS' page, PROGRESS in the column
     kMessagesPanel, // MISSION TRANSCRIPT's, MESSAGES in the column
     kListPanel,     // a page of lines: the settings, the cheats, the saves, QUIT GAME's choices
+    kJobsPanel,     // JOBS' page
 };
 Panel ShownPanel();
 // The column: the main page's lines; the one chosen, or that opened the page open; whether the keys move in it (on the

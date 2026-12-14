@@ -1,5 +1,10 @@
 reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's extras.
 
+## New in 1.0.2
+
+- JOBS in the pause menu: every gang job of the district, a tab per gang with its logo. On top the jobs you can take now, then those not open yet, grey, with what opens them (the job to do before, or the respect it wants against yours), then those done. Pick one with Cross and the arrow points at its phone (Cross again takes the arrow away). The list is read from the district's own script, so it is right in every district and with the 10.3 scripts.
+- DISPLAY, MINIMAP ONLY has a third choice, TARGET ONLY: no arrows to the gangs' phones, only to the job's targets and to the job picked in JOBS.
+
 ## New in 1.0.1
 
 Fixes and speed from reG2's latest work:
@@ -23,7 +28,7 @@ The first start compiles the shaders for a few seconds; they are kept after that
 
 - CLASSIC or ENHANCED graphics (soft shadows, bloom, fire and smoke effects, true colour, headlights that light the road, new lighting, day and night).
 - A 16:9 main menu in new pictures (DISPLAY, MAIN MENU: ORIGINAL for the 1999 one).
-- A new pause menu with the city map open at once, PROGRESS, and SETTINGS and CHEATS under tabs (DISPLAY, PAUSE MENU: CLASSIC for the old one).
+- A new pause menu with the city map open at once, PROGRESS, JOBS, and SETTINGS and CHEATS under tabs (DISPLAY, PAUSE MENU: CLASSIC for the old one).
 - Job briefs in the colours you pick, bright, outlined or on a dark box (DISPLAY, SUBTITLES).
 - Twin stick on foot with attack on R, driving on GAS and BRAKE (R and L, or any button), every control on any button, d-pad or stick direction, two per control.
 - Autosave, job retry, frenzy respawn, infinite lives.

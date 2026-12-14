@@ -1144,6 +1144,13 @@ void Hud_Arrow_7C_Array::DrawArrows()
     {
         for (s32 i = 0; i < 17; i++)
         {
+#if defined(GTA2_PORT)
+            // Port: MINIMAP ONLY on TARGET ONLY, the gangs' phones on the minimap alone; the job's targets keep theirs.
+            if (PortMinimap::HidesGangArrows() && mArray[i].mTargets.mGangInfo.mGang)
+            {
+                continue;
+            }
+#endif
             mArray[i].DrawArrow();
         }
     }

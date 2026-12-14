@@ -199,6 +199,8 @@ f32 HudScale();
 bool Minimap();
 // MINIMAP ONLY: with MINIMAP, the game's arrows round the player hidden, phones and targets on the minimap alone.
 bool MinimapOnly();
+// MINIMAP ONLY: 0 OFF, 1 ON (MinimapOnly), 2 TARGET ONLY (the gangs' phones' arrows hidden, the job's and JOBS' shown).
+s32 MinimapArrows();
 // MINIMAP STYLE: the minimap's skin, an index of PortMinimap's kSkins (0 the police scanner, 1 the round radar).
 s32 MinimapSkin();
 

@@ -7,6 +7,9 @@
 #include "InputRecorder_67F8B0.hpp"
 #include "KeyboardLayout.hpp"
 #include "input.hpp"
+#include "Gang.hpp"
+#include "jobs.hpp"
+#include "minimap.hpp"
 #include "prompts.hpp"
 #include "registry.hpp"
 #include "settings.hpp"
@@ -67,6 +70,7 @@ enum Page
     kQuitPage,
     kPlayersPage,
     kMoneyPage, // MONEY AND RESPECT, under CHEATS in a game
+    kJobsPage,  // JOBS, MODERN's
     kNumPages,
 };
 
@@ -104,7 +108,7 @@ struct Item
 const s32 kMaxItems = 32;
 const wchar_t* const kTitles[kNumPages] = {L"OPTIONS", L"GAME", L"GRAPHICS", L"DISPLAY", L"SOUND", L"CHEATS", L"CONTROLS", L"STATISTICS",
                                            L"MISSION TRANSCRIPT", L"MAP", L"LOAD GAME", L"LOAD GAME", L"QUIT GAME", L"PLAYERS",
-                                           L"MONEY AND RESPECT"};
+                                           L"MONEY AND RESPECT", L"JOBS"};
 
 // The game's 12 controls; SCORES: held, a network game's scoreboard (compat/src/pad.cpp), its pad input Back; then the
 // radio's, which the pause menu takes (StationKey). The Vita's GAS and BRAKE, a vehicle's pedals, are pad inputs alone.
@@ -233,6 +237,9 @@ PortSaves::JobName sRetryJob;
 s32 sStatRows;
 f32 sTranscript = -1; // MISSION TRANSCRIPT's height, -1 if not offered
 bool sMap;             // MAP offered
+bool sJobs;            // JOBS offered
+s32 sJobsTab;          // its gang tab
+s32 sJobsChosen = -1;  // its job chosen
 // The station RADIO shows, NULL without the line.
 const wchar_t* sRadio;
 // QUIT GAME's choices offered, and why SAVE AND QUIT is greyed, NULL if it is not.
@@ -371,6 +378,10 @@ s32 Items(Page page, Item* pItems)
             {
                 pItems[n++] = Item{kGoTo, kStatsPage, false};
             }
+            if (inGame && sJobs)
+            {
+                pItems[n++] = Item{kGoTo, kJobsPage, false};
+            }
             if (inGame && sTranscript >= 0)
             {
                 pItems[n++] = Item{kGoTo, kTranscriptPage, false};
@@ -427,6 +438,7 @@ s32 Items(Page page, Item* pItems)
         case kTranscriptPage:
         case kPlayersPage:
         case kMapPage:
+        case kJobsPage:
             pItems[n++] = Item{kBack, 0, false};
             break;
         case kSavesPage:
@@ -1694,11 +1706,12 @@ void DrawHints(f32 y)
     }
 #endif
     const Hint kNavigate[] = {
-        {{touch ? kNoGlyph : (pad ? PortPrompts::kPadSouth : PortPrompts::kKeyEnter), kNoGlyph}, touch ? L"OK" : L"ENTER", L"SELECT"},
+        {{touch ? kNoGlyph : (pad ? PortPrompts::kPadSouth : PortPrompts::kKeyEnter), kNoGlyph}, touch ? L"OK" : L"ENTER",
+         sPage == kJobsPage ? L"WAYPOINT" : L"SELECT"},
         {{touch ? kNoGlyph : (pad ? PortPrompts::kPadEast : PortPrompts::kKeyEscape), kNoGlyph}, touch ? L"BACK" : L"ESC",
          resume ? L"RESUME" : (touch ? L"" : L"BACK")},
         {{pad ? PortPrompts::kPadLeftShoulder : cityGlyphs[0], pad ? PortPrompts::kPadRightShoulder : cityGlyphs[1]}, cityKeys,
-         sPage == kSavesPage ? L"CITY" : L"TAB"}};
+         sPage == kSavesPage ? L"CITY" : (sPage == kJobsPage ? L"GANGS" : L"TAB")}};
     // Capture: Escape or Start cancels (B on the keyboard columns too, Back on the pad column but on the Vita); Delete
     // clears a second key or a pad input. A binding's line: Delete, the pad's X or Square, clears it.
     const bool padColumn = IsPad(sColumn);
@@ -1886,6 +1899,7 @@ void Open()
     sStatRows = 0;
     sTranscript = -1;
     sMap = false;
+    sJobs = false;
     sNumSaves = 0;
     sQuitChoices = false;
     sQuitBlocked = NULL;
@@ -1919,6 +1933,130 @@ void OfferStatistics(s32 rows)
 void OfferMap()
 {
     sMap = true;
+}
+
+namespace
+{
+// JOBS' gang tab within the gangs; its job chosen, kept if still one to take, else its first to take.
+void FixJobsChoice()
+{
+    const s32 gangs = PortJobs::GangCount();
+    sJobsTab = gangs ? Clamp(sJobsTab, 0, gangs - 1) : 0;
+    Gang* pGang = PortJobs::GangAt(sJobsTab);
+    s32 first = PortJobs::kNoJob;
+    for (s32 j = 0; j < PortJobs::Count(); j++)
+    {
+        const PortJobs::Job& job = PortJobs::Get(j);
+        if (job.mpGang == pGang && job.mState == PortJobs::kAvailable)
+        {
+            if (j == sJobsChosen)
+            {
+                return;
+            }
+            first = first == PortJobs::kNoJob ? j : first;
+        }
+    }
+    sJobsChosen = first;
+}
+
+// Up or down JOBS' jobs to take, round.
+Result StepJob(s32 step)
+{
+    Gang* pGang = PortJobs::GangAt(sJobsTab);
+    s32 jobs[64];
+    s32 n = 0, at = -1;
+    for (s32 j = 0; j < PortJobs::Count() && n < 64; j++)
+    {
+        const PortJobs::Job& job = PortJobs::Get(j);
+        if (job.mpGang == pGang && job.mState == PortJobs::kAvailable)
+        {
+            at = j == sJobsChosen ? n : at;
+            jobs[n++] = j;
+        }
+    }
+    if (n < 2)
+    {
+        return kNothing;
+    }
+    sJobsChosen = jobs[((at < 0 ? 0 : at) + step + n) % n];
+    return step < 0 ? kMovedUp : kMovedDown;
+}
+
+// The job chosen taken: the waypoint at its phone and the game on, or the waypoint taken off.
+Result TakeJob()
+{
+    f32 x, y;
+    if (sJobsChosen == PortJobs::kNoJob || !PortJobs::PhonePos(sJobsChosen, &x, &y))
+    {
+        return kNothing;
+    }
+#if defined(GTA2_PORT_SDL)
+    return PortMinimap::ToggleJobWaypoint(x, y) ? kClosed : kWentBack;
+#else
+    return kNothing;
+#endif
+}
+
+Result JobsInput(Input input)
+{
+    switch (input)
+    {
+        case kUp:
+        case kDown:
+            return StepJob(input == kUp ? -1 : 1);
+        case kLeft:
+        case kRight:
+            return ChangePanelTab(0, input == kLeft ? -1 : 1);
+        case kSelect:
+            return TakeJob();
+        default:
+            return kNothing;
+    }
+}
+
+// JOBS shows in the panel: its page open, or the main page's line chosen.
+bool JobsShown()
+{
+    if (sPage == kJobsPage)
+    {
+        return true;
+    }
+    if (sPage != kMainPage || !sJobs)
+    {
+        return false;
+    }
+    Item items[kMaxItems];
+    const s32 count = Items(kMainPage, items);
+    const s32 chosen = sSelected[kMainPage];
+    return chosen >= 0 && chosen < count && items[chosen].mKind == kGoTo && items[chosen].mArg == kJobsPage;
+}
+} // namespace
+
+void OfferJobs()
+{
+    sJobs = IsModern() && PortJobs::Refresh();
+    FixJobsChoice();
+}
+
+s32 JobsTab()
+{
+    return sJobsTab;
+}
+
+s32 JobsChosen()
+{
+    return sJobsChosen;
+}
+
+Result PointJob(s32 job, bool click)
+{
+    if (sPage != kJobsPage || job < 0 || job >= PortJobs::Count() || PortJobs::Get(job).mState != PortJobs::kAvailable)
+    {
+        return kNothing;
+    }
+    const bool moved = job != sJobsChosen;
+    sJobsChosen = job;
+    return click ? TakeJob() : (moved ? kMovedDown : kNothing);
 }
 
 bool OnMap()
@@ -2095,6 +2233,10 @@ Result ClearBinding(const Item& item)
 
 Result HandleInput(Input input)
 {
+    if (sPage == kJobsPage && input != kCancel && sCapturing < 0)
+    {
+        return JobsInput(input);
+    }
     Item items[kMaxItems];
     const s32 count = Items(sPage, items);
     s32& selected = sSelected[sPage];
@@ -2640,7 +2782,7 @@ Panel ShownPanel()
         {
             return kListPanel;
         }
-        const bool own = item.mKind == kGoTo && (item.mArg == kStatsPage || item.mArg == kTranscriptPage);
+        const bool own = item.mKind == kGoTo && (item.mArg == kStatsPage || item.mArg == kTranscriptPage || item.mArg == kJobsPage);
         page = own ? static_cast<Page>(item.mArg) : kMapPage;
     }
     switch (page)
@@ -2651,6 +2793,8 @@ Panel ShownPanel()
             return kProgressPanel;
         case kTranscriptPage:
             return kMessagesPanel;
+        case kJobsPage:
+            return kJobsPanel;
         default:
             return kListPanel;
     }
@@ -2768,6 +2912,24 @@ s32 PanelTabs(const wchar_t** pNames, s32* pOpen)
     const Page page = ListPage();
     s32 n = 0;
     *pOpen = 0;
+    if (JobsShown())
+    {
+        // The gangs' names, as the game's text has them.
+        static wchar_t sNames[kMaxTabs][32];
+        for (; n < PortJobs::GangCount() && n < kMaxTabs; n++)
+        {
+            const wchar_t* pName = PortJobs::GangAt(n)->GetArrowColourText();
+            wcsncpy(sNames[n], pName ? pName : L"?", 31);
+            sNames[n][31] = 0;
+            if (gText_0x14)
+            {
+                gText_0x14->StrToUpper(sNames[n]);
+            }
+            pNames[n] = sNames[n];
+        }
+        *pOpen = sJobsTab;
+        return n;
+    }
     if (IsSettingsPage(page))
     {
         for (Page settings : kSettingsPages)
@@ -2809,7 +2971,12 @@ Result ChangePanelTab(s32 tab, s32 step)
     }
     // On the main page, the tab the line shows; on the page, the page.
     const bool onPage = IsListPage(sPage);
-    if (IsSettingsPage(ListPage()))
+    if (JobsShown())
+    {
+        sJobsTab = tab;
+        FixJobsChoice();
+    }
+    else if (IsSettingsPage(ListPage()))
     {
         sSettingsPage = kSettingsPages[tab];
         if (onPage)
