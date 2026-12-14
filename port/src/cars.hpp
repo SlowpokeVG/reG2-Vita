@@ -52,11 +52,15 @@ struct Car
     // The district's jobs (PortJobs, refreshed first) that ask for it.
     s32 mNumJobs;
     s32 mJobs[6];
+    // Not found here (no traffic, parking, gang or police), but this district's jobs ask for it: CARS' SPECIAL CARS.
+    bool mSpecial;
+    // A job that asks for it makes one in its script.
+    bool mMadeByJob;
 };
 
 // Reads the cars as the pause menu opens; false in a network game or with no level.
 bool Refresh();
-// The cars, by name.
+// The district's cars: those found here by name, then the special ones by name; the others left out.
 s32 Count();
 const Car& Get(s32 car);
 // Its name in the game's language, upper case.
@@ -75,4 +79,9 @@ s32 Areas(s32 car, f32 (*pRects)[5], s32 max);
 bool Target(s32 car, f32* pX, f32* pY);
 // Taken out of the traffic by the district's script now (SUPPRESS_MODEL).
 bool Suppressed(s32 car);
+// An emergency service's car, sent by the game: 1 the ambulance, to the dead (AmbulanceService::TryAddPatient), 2 the fire
+// engine, to a burning car (Car::SpawnFire), 3 the SWAT van, a crew of it at wanted level 4 (Police: cop_level swat_4),
+// 4 the FBI's car at wanted level 5, 5 the army's (its jeep with a gun, APC, tank, jeep) at 6 (Car: crew_type fbi_4,
+// army_6; Police_38's roadblocks); else 0.
+s32 Called(s32 car);
 } // namespace PortCars

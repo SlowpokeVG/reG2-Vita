@@ -15,6 +15,5 @@ To find out first:
 ## CARPEDIA: done in 1.0.3
 
 CARS in the pause menu (port/src/cars.cpp, pause_modern.cpp). Left for later:
-- The maps show the district played only; the other districts' cars are listed with their names.
-- Not shown: the police, army and services the game sends (wanted level, fires, ambulances), trains and buses.
-- Cars a job's script makes for itself are not listed as found anywhere.
+- The list and the maps are of the district played only; other districts' cars are left out but for SPECIAL CARS.
+- Where the services (ambulance, fire engine, SWAT, FBI, army) come is not on the map; trains and buses are not shown.

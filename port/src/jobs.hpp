@@ -45,6 +45,8 @@ s32 Respect(const Gang* pGang);
 bool Title(s32 job, wchar_t* pOut, s32 size);
 // The car models its script asks for (IS_CHAR_IN_MODEL, CHECK_CAR_MODEL, SET_MODEL_WANTED): pModels, 256 of them, true.
 void WantedModels(s32 job, bool* pModels);
+// The car models a job's script makes (CAR_DECSET, CREATE_CAR), the same way.
+void MadeModels(s32 job, bool* pModels);
 // The phone that gives it nearest the player, alive; false if none.
 bool PhonePos(s32 job, f32* pX, f32* pY);
 } // namespace PortJobs

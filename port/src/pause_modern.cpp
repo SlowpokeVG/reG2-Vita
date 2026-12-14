@@ -847,15 +847,23 @@ f32 sCarsScroll;
 struct CarRows
 {
     s32 mCount;
-    f32 mTop[256]; // without the scroll
+    f32 mTop[256];   // without the scroll
+    f32 mSpecialTop; // SPECIAL CARS' heading, -1 without one
 };
+const f32 kCarHeadingStep = 22;
 
 void LayCars(CarRows* pRows)
 {
     pRows->mCount = 0;
+    pRows->mSpecialTop = -1;
     f32 y = kContentTop;
     for (s32 i = 0; i < PortCars::Count() && i < 256; i++)
     {
+        if (PortCars::Get(i).mSpecial && pRows->mSpecialTop < 0)
+        {
+            pRows->mSpecialTop = y + (i ? 6 : 0);
+            y = pRows->mSpecialTop + kCarHeadingStep;
+        }
         pRows->mTop[pRows->mCount++] = y;
         y += kCarRowStep;
     }
@@ -896,8 +904,14 @@ s32 OneIn(f32 share)
 }
 
 // Where it is found, short, for the list: here, in traffic one in so many cars at most, parked, a gang's, the police's;
-// else the other districts.
-void CarWhere(const PortCars::Car& car, wchar_t* pOut, s32 size)
+// a special car: the service that brings it, else the other districts.
+const wchar_t* const kCalled[6] = {L"",
+                                   L"COMES TO THE DEAD",
+                                   L"COMES TO FIRES",
+                                   L"COMES AT WANTED LEVEL 4",
+                                   L"COMES AT WANTED LEVEL 5",
+                                   L"COMES AT WANTED LEVEL 6"};
+void CarWhere(const PortCars::Car& car, s32 called, wchar_t* pOut, s32 size)
 {
     pOut[0] = 0;
     s32 n = 0;
@@ -932,6 +946,16 @@ void CarWhere(const PortCars::Car& car, wchar_t* pOut, s32 size)
         }
         return;
     }
+    if (called)
+    {
+        add(Tr(kCalled[called]));
+        return;
+    }
+    if (car.mMadeByJob)
+    {
+        add(Tr(L"THE JOB BRINGS IT"));
+        return;
+    }
     for (s32 d = 0; d < PortCars::NumDistricts(); d++)
     {
         if (car.mDistricts & (1u << d))
@@ -954,6 +978,10 @@ void DrawCarList(bool texts)
     const bool focused = PanelFocused();
     const s32 chosen = PortMenu::CarsChosen();
     wchar_t text[160];
+    if (texts && rows.mSpecialTop >= 0 && CarRowShown(rows.mSpecialTop, kCarHeadingStep))
+    {
+        Text(Tr(L"SPECIAL CARS"), left, rows.mSpecialTop - sCarsScroll + 4, 0.9f, small, kZoneRemap);
+    }
     for (s32 r = 0; r < rows.mCount; r++)
     {
         if (!CarRowShown(rows.mTop[r], kCarRowStep))
@@ -972,7 +1000,7 @@ void DrawCarList(bool texts)
             PortMinimap::DrawCarSprite(car.mModel, X(left + 15), Y(y + 7.5f), 30 * sScale, true, car.mRemap, car.mGangIcon);
             continue;
         }
-        CarWhere(car, text, GTA2_COUNTOF(text));
+        CarWhere(car, PortCars::Called(r), text, GTA2_COUNTOF(text));
         f32 nameRight = right;
         if (text[0])
         {
@@ -1127,6 +1155,14 @@ void DrawCarPage(bool texts)
     if (car.mHere & PortCars::kPolice)
     {
         line(NULL, Tr(L"POLICE CAR"));
+    }
+    if (PortCars::Called(c))
+    {
+        line(NULL, Tr(kCalled[PortCars::Called(c)]));
+    }
+    if (car.mMadeByJob)
+    {
+        line(NULL, Tr(L"THE JOB BRINGS IT"));
     }
     if ((car.mHere & PortCars::kGangCar) && car.mpGang && car.mpGang->GetArrowColourText())
     {

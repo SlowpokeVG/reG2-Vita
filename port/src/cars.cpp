@@ -411,6 +411,10 @@ int CompareCars(const void* pA, const void* pB)
 {
     const Car& a = *static_cast<const Car*>(pA);
     const Car& b = *static_cast<const Car*>(pB);
+    if (a.mSpecial != b.mSpecial)
+    {
+        return a.mSpecial ? 1 : -1;
+    }
     return CompareNames(sNames[a.mModel], sNames[b.mModel]);
 }
 } // namespace
@@ -563,15 +567,29 @@ bool Refresh()
     {
         bool wanted[kModels];
         PortJobs::WantedModels(j, wanted);
+        bool made[kModels];
+        PortJobs::MadeModels(j, made);
         for (s32 m = 0; m < kModels; m++)
         {
             Car* pCar = wanted[m] && sCarOf[m] >= 0 ? &sCars[sCarOf[m]] : NULL;
             if (pCar && pCar->mNumJobs < static_cast<s32>(GTA2_COUNTOF(pCar->mJobs)))
             {
                 pCar->mJobs[pCar->mNumJobs++] = j;
+                pCar->mMadeByJob |= made[m];
             }
         }
     }
+    // This district's: those found here, and those its jobs ask for that are not.
+    s32 kept = 0;
+    for (s32 i = 0; i < sNumCars; i++)
+    {
+        sCars[i].mSpecial = !sCars[i].mHere;
+        if (sCars[i].mHere || sCars[i].mNumJobs)
+        {
+            sCars[kept++] = sCars[i];
+        }
+    }
+    sNumCars = kept;
     ReadAlphabet();
     qsort(sCars, static_cast<size_t>(sNumCars), sizeof(Car), CompareCars);
     return sNumCars > 0;
@@ -743,5 +761,32 @@ bool Target(s32 car, f32* pX, f32* pY)
 bool Suppressed(s32 car)
 {
     return car >= 0 && car < sNumCars && gCarManager_6C && gCarManager_6C->mSuppressedModel == sCars[car].mModel;
+}
+
+s32 Called(s32 car)
+{
+    if (car < 0 || car >= sNumCars)
+    {
+        return 0;
+    }
+    using namespace car_model_enum;
+    switch (sCars[car].mModel)
+    {
+        case MEDICAR:
+            return 1;
+        case FIRETRUK:
+            return 2;
+        case SWATVAN:
+            return 3;
+        case EDSELFBI:
+            return 4;
+        case GUNJEEP:
+        case apc:
+        case TANK:
+        case JEEP:
+            return 5;
+        default:
+            return 0;
+    }
 }
 } // namespace PortCars

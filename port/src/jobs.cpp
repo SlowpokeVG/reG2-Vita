@@ -79,10 +79,10 @@ s32 MinRespect(const Phone& phone)
     return wanted > 0 ? wanted * 20 : (wanted == 0 ? -19 : wanted * 20 - 19);
 }
 
-// The commands of a job's preloaded script (ScriptManager::LoadSubScripts) in the order of its pointers, each copied as
-// two parameters (enough for its type and first two); stops when f returns true. False if the script is not loaded.
+// The commands of a job's preloaded script (ScriptManager::LoadSubScripts) in the order of its pointers: f gets each
+// command's bytes and how many the script has from there; stops when f returns true. False if the script is not loaded.
 template <typename F>
-bool ForMissionCommands(u16 mission, F f)
+bool ForMissionBytes(u16 mission, F f)
 {
     str_table_entry* pName = gScriptManager->FindStringById(mission);
     if (!pName || !gScriptManager->mbPreloadMissionScripts)
@@ -97,22 +97,32 @@ bool ForMissionCommands(u16 mission, F f)
     const u16* pPointers = reinterpret_cast<const u16*>(&gScriptManager->mMissionBasePointers[3072 * idx]);
     const u8* pData = &gScriptManager->mMissionScriptData[20000 * idx];
     const u32 length = static_cast<u32>(gScriptManager->mMissionScriptDataLen[idx]);
+    const u32 end = length < 20000 ? length : 20000;
     const u32 first = pPointers[0];
     for (s32 i = 0; i < 1536 && first; i++)
     {
         const u32 at = pPointers[i];
-        if (at < first || at - first + sizeof(SCR_TWO_PARAMS) > length || at - first + sizeof(SCR_TWO_PARAMS) > 20000)
+        if (at < first || at - first + sizeof(SCR_TWO_PARAMS) > end)
         {
             continue;
         }
-        SCR_TWO_PARAMS cmd;
-        memcpy(&cmd, pData + (at - first), sizeof(cmd));
-        if (f(cmd))
+        if (f(pData + (at - first), end - (at - first)))
         {
             break;
         }
     }
     return true;
+}
+
+// Each command copied as two parameters (enough for its type and first two).
+template <typename F>
+bool ForMissionCommands(u16 mission, F f)
+{
+    return ForMissionBytes(mission, [&](const u8* pCmd, u32) {
+        SCR_TWO_PARAMS cmd;
+        memcpy(&cmd, pCmd, sizeof(cmd));
+        return f(cmd);
+    });
 }
 
 // The job's title: the first DISPLAY_MESSAGE of type 0 in its script, as RETRY takes it from the script loaded
@@ -378,6 +388,32 @@ void WantedModels(s32 job, bool* pModels)
             cmd.mSigned2 >= 0 && cmd.mSigned2 < 256)
         {
             pModels[cmd.mSigned2] = true;
+        }
+        return false;
+    });
+}
+
+void MadeModels(s32 job, bool* pModels)
+{
+    memset(pModels, 0, 256 * sizeof(bool));
+    if (job < 0 || job >= sNumJobs || !gScriptManager)
+    {
+        return;
+    }
+    // SCR_CAR_DATA_DEC: the model at 0x1C.
+    ForMissionBytes(sJobs[job].mMission, [&](const u8* pCmd, u32 size) {
+        u16 type;
+        s16 model;
+        memcpy(&type, pCmd + 2, sizeof(type));
+        const bool made = (type >= SCRCMD_CAR_DECSET_2D && type <= SCRCMD_CAR_DECSET_3D_STR) ||
+            (type >= SCRCMD_CREATE_CAR_2D && type <= SCRCMD_CREATE_CAR_3D_STR);
+        if (made && size >= 0x1E)
+        {
+            memcpy(&model, pCmd + 0x1C, sizeof(model));
+            if (model >= 0 && model < 256)
+            {
+                pModels[model] = true;
+            }
         }
         return false;
     });
