@@ -79,19 +79,20 @@ s32 MinRespect(const Phone& phone)
     return wanted > 0 ? wanted * 20 : (wanted == 0 ? -19 : wanted * 20 - 19);
 }
 
-// The job's title: in its preloaded script (ScriptManager::LoadSubScripts), the first DISPLAY_MESSAGE of type 0 in the
-// order of its pointers, as RETRY takes it from the script loaded (PortRetry::JobLoaded).
-u16 FindTitle(u16 mission)
+// The commands of a job's preloaded script (ScriptManager::LoadSubScripts) in the order of its pointers, each copied as
+// two parameters (enough for its type and first two); stops when f returns true. False if the script is not loaded.
+template <typename F>
+bool ForMissionCommands(u16 mission, F f)
 {
     str_table_entry* pName = gScriptManager->FindStringById(mission);
     if (!pName || !gScriptManager->mbPreloadMissionScripts)
     {
-        return 0;
+        return false;
     }
     const s32 idx = pName->mZoneIdx;
     if (idx < 0 || idx >= static_cast<s32>(GTA2_COUNTOF(gScriptManager->mMissionStartCmd)))
     {
-        return 0;
+        return false;
     }
     const u16* pPointers = reinterpret_cast<const u16*>(&gScriptManager->mMissionBasePointers[3072 * idx]);
     const u8* pData = &gScriptManager->mMissionScriptData[20000 * idx];
@@ -104,14 +105,30 @@ u16 FindTitle(u16 mission)
         {
             continue;
         }
-        SCR_TWO_PARAMS message;
-        memcpy(&message, pData + (at - first), sizeof(message));
-        if (message.mType == SCRCMD_DISPLAY_MESSAGE && message.mUnsigned2 == 0)
+        SCR_TWO_PARAMS cmd;
+        memcpy(&cmd, pData + (at - first), sizeof(cmd));
+        if (f(cmd))
         {
-            return message.mUnsigned1;
+            break;
         }
     }
-    return 0;
+    return true;
+}
+
+// The job's title: the first DISPLAY_MESSAGE of type 0 in its script, as RETRY takes it from the script loaded
+// (PortRetry::JobLoaded).
+u16 FindTitle(u16 mission)
+{
+    u16 title = 0;
+    ForMissionCommands(mission, [&](const SCR_TWO_PARAMS& cmd) {
+        if (cmd.mType == SCRCMD_DISPLAY_MESSAGE && cmd.mUnsigned2 == 0)
+        {
+            title = cmd.mUnsigned1;
+            return true;
+        }
+        return false;
+    });
+    return title;
 }
 
 s32 AddJob(u16 mission, s32 phone)
@@ -347,6 +364,23 @@ bool Title(s32 job, wchar_t* pOut, s32 size)
     }
     pOut[n] = 0;
     return n > 0;
+}
+
+void WantedModels(s32 job, bool* pModels)
+{
+    memset(pModels, 0, 256 * sizeof(bool));
+    if (job < 0 || job >= sNumJobs || !gScriptManager)
+    {
+        return;
+    }
+    ForMissionCommands(sJobs[job].mMission, [&](const SCR_TWO_PARAMS& cmd) {
+        if ((cmd.mType == SCRCMD_IS_CHAR_IN_MODEL || cmd.mType == SCRCMD_CHECK_CAR_MODEL || cmd.mType == SCRCMD_SET_MODEL_WANTED) &&
+            cmd.mSigned2 >= 0 && cmd.mSigned2 < 256)
+        {
+            pModels[cmd.mSigned2] = true;
+        }
+        return false;
+    });
 }
 
 bool PhonePos(s32 job, f32* pX, f32* pY)

@@ -1,5 +1,9 @@
 reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's extras.
 
+## New in 1.0.3
+
+- CARS in the pause menu: every car of the game with its sprite. On top the cars of the district you are in, with how you find them: in the traffic (at most one in how many cars), parked, a gang's car, the police's; then the cars only found in other districts. The cars a job asks for are in yellow. Cross opens a car's page: what kind of car it is in the traffic, the jobs that want it, and the city map with the areas where it comes up in the traffic around you (brighter where more often) and the places it is parked. Cross again puts the waypoint at the nearest of them. Read from the game's own files and the district's script, as the game picks its traffic.
+
 ## New in 1.0.2
 
 - JOBS in the pause menu: every gang job of the district, a tab per gang with its logo. On top the jobs you can take now, then those not open yet, grey, with what opens them (the job to do before, or the respect it wants against yours), then those done. Pick one with Cross and the arrow points at its phone (Cross again takes the arrow away). The list is read from the district's own script, so it is right in every district and with the 10.3 scripts.

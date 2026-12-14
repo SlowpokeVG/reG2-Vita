@@ -57,6 +57,14 @@ void DrawCityMarkers();
 // and its icon centred at (x, y). Built as the MAP opens.
 const wchar_t* LegendName(s32 i);
 void DrawLegendIcon(s32 i, f32 x, f32 y, f32 ui);
+// CARS' car page: the whole city fitted in that screen rectangle, darker, the areas (left, top, right, bottom in blocks
+// and a share above 0) tinted green, from faint at the least share to bright at the most, the places (x, y in blocks)
+// as yellow lamps, the districts' names and the player, at the HUD scale ui. False if the map is not ready.
+bool DrawCarMap(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32 (*pAreas)[5], s32 areas, const f32 (*pPlaces)[2],
+                s32 places);
+// A car model's sprite in its own colours, centred at (x, y), its length that many screen pixels; across: lying
+// left to right, else nose up as in the style.
+void DrawCarSprite(s32 model, f32 x, f32 y, f32 length, bool across);
 // A black panel beside the map, for the page's texts.
 void DrawShade(f32 left, f32 top, f32 right, f32 bottom);
 } // namespace PortMinimap

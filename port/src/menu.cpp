@@ -8,6 +8,7 @@
 #include "KeyboardLayout.hpp"
 #include "input.hpp"
 #include "Gang.hpp"
+#include "cars.hpp"
 #include "jobs.hpp"
 #include "minimap.hpp"
 #include "prompts.hpp"
@@ -71,6 +72,7 @@ enum Page
     kPlayersPage,
     kMoneyPage, // MONEY AND RESPECT, under CHEATS in a game
     kJobsPage,  // JOBS, MODERN's
+    kCarsPage,  // CARS, MODERN's
     kNumPages,
 };
 
@@ -108,7 +110,7 @@ struct Item
 const s32 kMaxItems = 32;
 const wchar_t* const kTitles[kNumPages] = {L"OPTIONS", L"GAME", L"GRAPHICS", L"DISPLAY", L"SOUND", L"CHEATS", L"CONTROLS", L"STATISTICS",
                                            L"MISSION TRANSCRIPT", L"MAP", L"LOAD GAME", L"LOAD GAME", L"QUIT GAME", L"PLAYERS",
-                                           L"MONEY AND RESPECT", L"JOBS"};
+                                           L"MONEY AND RESPECT", L"JOBS", L"CARS"};
 
 // The game's 12 controls; SCORES: held, a network game's scoreboard (compat/src/pad.cpp), its pad input Back; then the
 // radio's, which the pause menu takes (StationKey). The Vita's GAS and BRAKE, a vehicle's pedals, are pad inputs alone.
@@ -240,6 +242,9 @@ bool sMap;             // MAP offered
 bool sJobs;            // JOBS offered
 s32 sJobsTab;          // its gang tab
 s32 sJobsChosen = -1;  // its job chosen
+bool sCars;            // CARS offered
+s32 sCarsChosen;       // its car chosen
+bool sCarOpen;         // the chosen car's page open
 // The station RADIO shows, NULL without the line.
 const wchar_t* sRadio;
 // QUIT GAME's choices offered, and why SAVE AND QUIT is greyed, NULL if it is not.
@@ -382,6 +387,10 @@ s32 Items(Page page, Item* pItems)
             {
                 pItems[n++] = Item{kGoTo, kJobsPage, false};
             }
+            if (inGame && sCars)
+            {
+                pItems[n++] = Item{kGoTo, kCarsPage, false};
+            }
             if (inGame && sTranscript >= 0)
             {
                 pItems[n++] = Item{kGoTo, kTranscriptPage, false};
@@ -439,6 +448,7 @@ s32 Items(Page page, Item* pItems)
         case kPlayersPage:
         case kMapPage:
         case kJobsPage:
+        case kCarsPage:
             pItems[n++] = Item{kBack, 0, false};
             break;
         case kSavesPage:
@@ -1685,6 +1695,17 @@ void DrawHintRow(const Hint* pHints, s32 count, f32 y)
     }
 }
 
+// CARS' car page: there is a place to send the waypoint (PortCars::Target), parked or in the traffic here.
+bool CarHasTarget()
+{
+    if (sCarsChosen < 0 || sCarsChosen >= PortCars::Count())
+    {
+        return false;
+    }
+    const PortCars::Car& car = PortCars::Get(sCarsChosen);
+    return car.mParked > 0 || car.mBest > 0;
+}
+
 // The keys, or the pad's buttons once the pad was used last. Back on the pause menu's main page resumes the game.
 void DrawHints(f32 y)
 {
@@ -1707,11 +1728,11 @@ void DrawHints(f32 y)
 #endif
     const Hint kNavigate[] = {
         {{touch ? kNoGlyph : (pad ? PortPrompts::kPadSouth : PortPrompts::kKeyEnter), kNoGlyph}, touch ? L"OK" : L"ENTER",
-         sPage == kJobsPage ? L"WAYPOINT" : L"SELECT"},
+         sPage == kJobsPage ? L"WAYPOINT" : (sPage == kCarsPage ? (!sCarOpen ? L"OPEN" : (CarHasTarget() ? L"WAYPOINT" : L"")) : L"SELECT")},
         {{touch ? kNoGlyph : (pad ? PortPrompts::kPadEast : PortPrompts::kKeyEscape), kNoGlyph}, touch ? L"BACK" : L"ESC",
          resume ? L"RESUME" : (touch ? L"" : L"BACK")},
         {{pad ? PortPrompts::kPadLeftShoulder : cityGlyphs[0], pad ? PortPrompts::kPadRightShoulder : cityGlyphs[1]}, cityKeys,
-         sPage == kSavesPage ? L"CITY" : (sPage == kJobsPage ? L"GANGS" : L"TAB")}};
+         sPage == kSavesPage ? L"CITY" : (sPage == kJobsPage ? L"GANGS" : (sPage == kCarsPage ? (sCarOpen ? L"CARS" : L"PAGE") : L"TAB"))}};
     // Capture: Escape or Start cancels (B on the keyboard columns too, Back on the pad column but on the Vita); Delete
     // clears a second key or a pad input. A binding's line: Delete, the pad's X or Square, clears it.
     const bool padColumn = IsPad(sColumn);
@@ -1741,7 +1762,7 @@ void DrawHints(f32 y)
         {
             hints[count++] = clear;
         }
-        if ((sPage == kSavesPage || sModernTabs) && !touch)
+        if ((sPage == kSavesPage || sPage == kCarsPage || sModernTabs) && !touch)
         {
             hints[count++] = kNavigate[2];
         }
@@ -1900,6 +1921,8 @@ void Open()
     sTranscript = -1;
     sMap = false;
     sJobs = false;
+    sCars = false;
+    sCarOpen = false;
     sNumSaves = 0;
     sQuitChoices = false;
     sQuitBlocked = NULL;
@@ -2057,6 +2080,107 @@ Result PointJob(s32 job, bool click)
     const bool moved = job != sJobsChosen;
     sJobsChosen = job;
     return click ? TakeJob() : (moved ? kMovedDown : kNothing);
+}
+
+namespace
+{
+// CARS' lines a page (left and right on its list).
+const s32 kCarsPageStep = 10;
+
+// CARS: up or down the list, round; left and right a page of it, or on a car's page the car before or after.
+Result StepCar(s32 step, bool wrap)
+{
+    const s32 n = PortCars::Count();
+    if (n < 2)
+    {
+        return kNothing;
+    }
+    s32 to = sCarsChosen + step;
+    to = wrap ? (to % n + n) % n : Clamp(to, 0, n - 1);
+    if (to == sCarsChosen)
+    {
+        return kNothing;
+    }
+    sCarsChosen = to;
+    return step < 0 ? kMovedUp : kMovedDown;
+}
+
+Result CarsInput(Input input)
+{
+    switch (input)
+    {
+        case kUp:
+        case kDown:
+            return StepCar(input == kUp ? -1 : 1, true);
+        case kLeft:
+        case kRight:
+            return StepCar((input == kLeft ? -1 : 1) * (sCarOpen ? 1 : kCarsPageStep), sCarOpen);
+        case kSelect:
+            if (sCarOpen)
+            {
+                // The waypoint where to look for it, and the game on; or the waypoint taken off.
+                f32 x, y;
+                if (!PortCars::Target(sCarsChosen, &x, &y))
+                {
+                    return kNothing;
+                }
+#if defined(GTA2_PORT_SDL)
+                return PortMinimap::ToggleJobWaypoint(x, y) ? kClosed : kWentBack;
+#else
+                return kNothing;
+#endif
+            }
+            sCarOpen = true;
+            return kEntered;
+        case kCancel:
+            if (sCarOpen)
+            {
+                sCarOpen = false;
+                return kWentBack;
+            }
+            return Back();
+        default:
+            return kNothing;
+    }
+}
+} // namespace
+
+void OfferCars()
+{
+    sCars = IsModern() && PortCars::Refresh();
+    sCarsChosen = Clamp(sCarsChosen, 0, PortCars::Count() > 0 ? PortCars::Count() - 1 : 0);
+    sCarOpen = false;
+}
+
+s32 CarsChosen()
+{
+    return sCarsChosen;
+}
+
+bool CarOpen()
+{
+    return sPage == kCarsPage && sCarOpen;
+}
+
+bool OnCars()
+{
+    return sPage == kCarsPage;
+}
+
+Result PointCar(s32 car, bool click)
+{
+    if (sPage != kCarsPage || sCarOpen || car < 0 || car >= PortCars::Count())
+    {
+        return kNothing;
+    }
+    const bool moved = car != sCarsChosen;
+    sCarsChosen = car;
+    if (click)
+    {
+        sCarOpen = true;
+        return kEntered;
+    }
+    return moved ? kMovedDown : kNothing;
 }
 
 bool OnMap()
@@ -2236,6 +2360,10 @@ Result HandleInput(Input input)
     if (sPage == kJobsPage && input != kCancel && sCapturing < 0)
     {
         return JobsInput(input);
+    }
+    if (sPage == kCarsPage && sCapturing < 0)
+    {
+        return CarsInput(input);
     }
     Item items[kMaxItems];
     const s32 count = Items(sPage, items);
@@ -2782,7 +2910,8 @@ Panel ShownPanel()
         {
             return kListPanel;
         }
-        const bool own = item.mKind == kGoTo && (item.mArg == kStatsPage || item.mArg == kTranscriptPage || item.mArg == kJobsPage);
+        const bool own = item.mKind == kGoTo && (item.mArg == kStatsPage || item.mArg == kTranscriptPage || item.mArg == kJobsPage ||
+                                                   item.mArg == kCarsPage);
         page = own ? static_cast<Page>(item.mArg) : kMapPage;
     }
     switch (page)
@@ -2795,6 +2924,8 @@ Panel ShownPanel()
             return kMessagesPanel;
         case kJobsPage:
             return kJobsPanel;
+        case kCarsPage:
+            return kCarsPanel;
         default:
             return kListPanel;
     }

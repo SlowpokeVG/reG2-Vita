@@ -475,6 +475,7 @@ bool HandleKey(s32 action, Player* pPlayer)
         u8 sections[7];
         PortMenu::OfferStatistics(StatSections(sections));
         PortMenu::OfferJobs();
+        PortMenu::OfferCars();
         f32 top;
         f32 room;
         PortMenu::OnTranscript(&top, &room);
@@ -605,7 +606,7 @@ static bool Navigate(s32 action)
         Apply(PortMenu::ChangePanelTab(0, previousCity ? -1 : 1));
         return true;
     }
-    if (PortMenu::OnSaves() && (previousCity || action == DIK_NEXT || action == DIK_E))
+    if ((PortMenu::OnSaves() || PortMenu::OnCars()) && (previousCity || action == DIK_NEXT || action == DIK_E))
     {
         Apply(PortMenu::HandleInput(previousCity ? PortMenu::kLeft : PortMenu::kRight));
         return true;
