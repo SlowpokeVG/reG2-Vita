@@ -505,12 +505,16 @@ void DrawProgress(bool texts)
     const s16 small = PortSettings::TitleFont();
     wchar_t text[96];
 
-    // The city's goals, a bar each: the money to finish it, the jobs, the kill frenzies and the tokens.
+    // The city's goals, a bar each: the money to finish it (no name, its sums say what it is), the jobs, the kill
+    // frenzies and the tokens.
     f32 y = top;
     const auto row = [&](const wchar_t* pName, const wchar_t* pValue, f32 fraction, bool bar) {
         if (texts)
         {
-            Text(Tr(pName), left, y, 1.0f);
+            if (pName)
+            {
+                Text(Tr(pName), left, y, 1.0f);
+            }
             TextRight(pValue, aRight, y, 1.0f);
         }
         else if (bar)
@@ -527,11 +531,11 @@ void DrawProgress(bool texts)
     {
         Money(s.mFinishScore, commas, need, GTA2_COUNTOF(need));
         swprintf(text, L"%ls / %ls", have, need);
-        row(L"MONEY", text, static_cast<f32>(money) / s.mFinishScore, true);
+        row(nullptr, text, static_cast<f32>(money) / s.mFinishScore, true);
     }
     else
     {
-        row(L"MONEY", have, 0, false);
+        row(nullptr, have, 0, false);
     }
     if (s.mTotalMissions > 0)
     {
@@ -558,9 +562,9 @@ void DrawProgress(bool texts)
         const f32 x = left + i * tile;
         if (texts)
         {
-            Text(Tr(kNames[i]), x, y, kDetailSize, small, 0, true);
+            Text(Tr(kNames[i]), x + 8, y, Fit(Tr(kNames[i]), kDetailSize, tile - 16, small), small, 0, true);
             swprintf(text, i == 1 ? L"X%d" : L"%d", values[i]);
-            Text(text, x, y + 12, 1.5f);
+            Text(text, x + 8, y + 12, 1.5f);
         }
         else
         {
@@ -980,7 +984,7 @@ void DrawCarList(bool texts)
     wchar_t text[160];
     if (texts && rows.mSpecialTop >= 0 && CarRowShown(rows.mSpecialTop, kCarHeadingStep))
     {
-        Text(Tr(L"SPECIAL CARS"), left, rows.mSpecialTop - sCarsScroll + 4, 0.9f, small, kZoneRemap);
+        Text(Tr(L"SPECIAL CARS"), left, rows.mSpecialTop - sCarsScroll + 6, kDetailSize, small, 0, true);
     }
     for (s32 r = 0; r < rows.mCount; r++)
     {
