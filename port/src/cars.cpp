@@ -520,6 +520,9 @@ bool Refresh()
         }
         else if (car.mParked && !(car.mHere & kTraffic))
         {
+            // The script's remap only takes on a car with remaps (Car::SetCarRemap, car_info::has_remaps); else it keeps
+            // its own colours.
+            car.mRemap = -1;
             s32 most = 0;
             for (const Parked& a : sParked)
             {
@@ -528,7 +531,7 @@ bool Refresh()
                 {
                     n += a.mModel == m && b.mModel == m && b.mRemap == a.mRemap;
                 }
-                if (n > most)
+                if (n > most && pInfo->num_remaps > 1 && a.mRemap >= 0)
                 {
                     most = n;
                     car.mRemap = a.mRemap;
