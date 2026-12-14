@@ -14,6 +14,8 @@ port's Vita build, controls, menus and fixes.
 
 You need your own copy of GTA2 for PC (the free 2004 release works) and a Vita that runs homebrew.
 
+<p align="center"><img src="docs/images/vita/night.jpg" alt="GTA2 on the Vita at night, ENHANCED graphics"></p>
+
 ## Download
 
 Get `reg2.vpk` from [Releases](../../releases), then see [Install](#install).
@@ -27,6 +29,8 @@ Get `reg2.vpk` from [Releases](../../releases), then see [Install](#install).
 - Autosave, job retry, frenzy respawn.
 - Menus in your copy's language: English, French, German, Italian, Spanish, or Russian with the Buka release's files.
 - Crashes and bugs of the original fixed, reG2's and this port's.
+
+<p align="center"><img src="docs/images/vita/day.jpg" alt="GTA2 on the Vita by day"></p>
 
 ## From reG2
 
@@ -85,6 +89,12 @@ What this fork adds to reG2:
   is found in and shows where on the map it comes up in the traffic around you, brighter where more often, the places
   it is parked, and the jobs that ask for it (their cars in yellow in the list); Enter puts the waypoint at the
   nearest place to find it.
+
+<p align="center">
+  <img src="docs/images/vita/pause_progress.png" width="49%" alt="The pause menu: PROGRESS">
+  <img src="docs/images/vita/pause_cars.png" width="49%" alt="The pause menu: CARS">
+</p>
+
 - **CHEATS page.** Every cheat code of the original as a switch, named by what it does: GOD MODE, ALL WEAPONS, KEEP
   WEAPONS, ENDLESS AMMO, DOUBLE DAMAGE, INVISIBILITY, NO LOSS IF BUSTED, FREE CAR SHOPS, OPEN ALL CITIES, ONLY
   ELVISES, MUGGERS EVERYWHERE, NAKED PEDS, MINI CARS, and WHOLE MAP. FRENZY TIME and FRENZY TARGETS make kill
