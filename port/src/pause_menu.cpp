@@ -606,6 +606,11 @@ static bool Navigate(s32 action)
         Apply(PortMenu::ChangePanelTab(0, previousCity ? -1 : 1));
         return true;
     }
+    if (PortMenu::CarOpen() && (previousCity || action == DIK_NEXT || action == DIK_E))
+    {
+        Apply(PortMenu::StepCarDistrict(previousCity ? -1 : 1));
+        return true;
+    }
     if ((PortMenu::OnSaves() || PortMenu::OnCars()) && (previousCity || action == DIK_NEXT || action == DIK_E))
     {
         Apply(PortMenu::HandleInput(previousCity ? PortMenu::kLeft : PortMenu::kRight));

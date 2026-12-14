@@ -245,6 +245,7 @@ s32 sJobsChosen = -1;  // its job chosen
 bool sCars;            // CARS offered
 s32 sCarsChosen;       // its car chosen
 bool sCarOpen;         // the chosen car's page open
+s32 sCarDistrict = -1; // the district its page's map shows
 // The station RADIO shows, NULL without the line.
 const wchar_t* sRadio;
 // QUIT GAME's choices offered, and why SAVE AND QUIT is greyed, NULL if it is not.
@@ -1703,7 +1704,41 @@ bool CarHasTarget()
         return false;
     }
     const PortCars::Car& car = PortCars::Get(sCarsChosen);
-    return car.mParked > 0 || car.mBest > 0;
+    return sCarDistrict == PortCars::District() && (car.mParked > 0 || car.mBest > 0);
+}
+
+// The districts the chosen car is found in, more than one: its page's map can show each (the shoulders).
+bool CarInDistricts()
+{
+    if (sCarsChosen < 0 || sCarsChosen >= PortCars::Count())
+    {
+        return false;
+    }
+    const u32 found = PortCars::Get(sCarsChosen).mDistricts;
+    return (found & (found - 1)) != 0;
+}
+
+// A car's page's map: the district played if the car is found there, else the first it is found in.
+void ChooseCarDistrict()
+{
+    sCarDistrict = PortCars::District();
+    if (sCarsChosen < 0 || sCarsChosen >= PortCars::Count())
+    {
+        return;
+    }
+    const u32 found = PortCars::Get(sCarsChosen).mDistricts;
+    if (sCarDistrict >= 0 && (found & (1u << sCarDistrict)))
+    {
+        return;
+    }
+    for (s32 d = 0; d < PortCars::NumDistricts(); d++)
+    {
+        if (found & (1u << d))
+        {
+            sCarDistrict = d;
+            return;
+        }
+    }
 }
 
 // The keys, or the pad's buttons once the pad was used last. Back on the pause menu's main page resumes the game.
@@ -1732,7 +1767,7 @@ void DrawHints(f32 y)
         {{touch ? kNoGlyph : (pad ? PortPrompts::kPadEast : PortPrompts::kKeyEscape), kNoGlyph}, touch ? L"BACK" : L"ESC",
          resume ? L"RESUME" : (touch ? L"" : L"BACK")},
         {{pad ? PortPrompts::kPadLeftShoulder : cityGlyphs[0], pad ? PortPrompts::kPadRightShoulder : cityGlyphs[1]}, cityKeys,
-         sPage == kSavesPage ? L"CITY" : (sPage == kJobsPage ? L"GANGS" : (sPage == kCarsPage ? (sCarOpen ? L"CARS" : L"PAGE") : L"TAB"))}};
+         sPage == kSavesPage ? L"CITY" : (sPage == kJobsPage ? L"GANGS" : (sPage == kCarsPage ? (sCarOpen ? (CarInDistricts() ? L"DISTRICT" : L"") : L"PAGE") : L"TAB"))}};
     // Capture: Escape or Start cancels (B on the keyboard columns too, Back on the pad column but on the Vita); Delete
     // clears a second key or a pad input. A binding's line: Delete, the pad's X or Square, clears it.
     const bool padColumn = IsPad(sColumn);
@@ -1766,7 +1801,7 @@ void DrawHints(f32 y)
         {
             hints[count++] = clear;
         }
-        if ((sPage == kSavesPage || sPage == kCarsPage || sModernTabs) && !touch)
+        if ((sPage == kSavesPage || sPage == kCarsPage || sModernTabs) && !touch && kNavigate[2].mLabel[0])
         {
             hints[count++] = kNavigate[2];
         }
@@ -2106,6 +2141,10 @@ Result StepCar(s32 step, bool wrap)
         return kNothing;
     }
     sCarsChosen = to;
+    if (sCarOpen)
+    {
+        ChooseCarDistrict();
+    }
     return step < 0 ? kMovedUp : kMovedDown;
 }
 
@@ -2124,7 +2163,7 @@ Result CarsInput(Input input)
             {
                 // The waypoint where to look for it, and the game on; or the waypoint taken off.
                 f32 x, y;
-                if (!PortCars::Target(sCarsChosen, &x, &y))
+                if (!CarHasTarget() || !PortCars::Target(sCarsChosen, &x, &y))
                 {
                     return kNothing;
                 }
@@ -2135,6 +2174,7 @@ Result CarsInput(Input input)
 #endif
             }
             sCarOpen = true;
+            ChooseCarDistrict();
             return kEntered;
         case kCancel:
             if (sCarOpen)
@@ -2182,9 +2222,40 @@ Result PointCar(s32 car, bool click)
     if (click)
     {
         sCarOpen = true;
+        ChooseCarDistrict();
         return kEntered;
     }
     return moved ? kMovedDown : kNothing;
+}
+
+s32 CarDistrict()
+{
+    return sCarDistrict;
+}
+
+Result StepCarDistrict(s32 step)
+{
+    if (sPage != kCarsPage || !sCarOpen || !CarInDistricts())
+    {
+        return kNothing;
+    }
+    const u32 found = PortCars::Get(sCarsChosen).mDistricts;
+    const s32 n = PortCars::NumDistricts();
+    s32 d = sCarDistrict < 0 ? 0 : sCarDistrict;
+    for (s32 i = 0; i < n; i++)
+    {
+        d = ((d + step) % n + n) % n;
+        if (found & (1u << d))
+        {
+            break;
+        }
+    }
+    if (d == sCarDistrict)
+    {
+        return kNothing;
+    }
+    sCarDistrict = d;
+    return step < 0 ? kMovedUp : kMovedDown;
 }
 
 bool OnMap()

@@ -60,8 +60,19 @@ void DrawLegendIcon(s32 i, f32 x, f32 y, f32 ui);
 // CARS' car page: the whole city fitted in that screen rectangle, darker, the areas (left, top, right, bottom in blocks
 // and a share above 0) tinted green, from faint at the least share to bright at the most, the places (x, y in blocks)
 // as yellow lamps, the districts' names and the player, at the HUD scale ui. False if the map is not ready.
+// other: the map LoadOtherMap read last, without the player.
 bool DrawCarMap(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32 (*pAreas)[5], s32 areas, const f32 (*pPlaces)[2],
-                s32 places);
+                s32 places, bool other = false);
+// A zone of a map's file (its ZONE chunk): its type (gmp_zone_type), its rectangle in blocks and its name.
+struct MapZone
+{
+    u8 mType, mX, mY, mW, mH;
+    char mName[32];
+};
+// Another main district than the one played, for CARS' car page, from its files (the .gmp's blocks and zones, the .sty's
+// lid tiles): up to max of its zones, their number; -1 if its files do not read. Its picture, land and districts' names
+// stay for DrawCarMap's other until another district's are read.
+s32 LoadOtherMap(const char* pGmp, const char* pSty, MapZone* pZones, s32 max);
 // A car model's sprite centred at (x, y), its length that many screen pixels; across: lying left to right, else nose
 // up as in the style. In a remap of the car_remaps palette, or its own colours if below 0; with the icon of the gang of
 // that arrow colour on its roof if not below 0.

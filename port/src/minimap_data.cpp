@@ -314,17 +314,17 @@ bool TopLid(s32 x, s32 y, s32* pHeight, u16* pLid)
 // Where the level is played: the bounds of its largest stretch of land, without the bits of land out at sea.
 f32 sLand[4];
 
-void FindLand()
+void FindLand(const bool (*pWater)[kMapBlocks], f32* pLand)
 {
     static s32 sRegion[kMapBlocks][kMapBlocks]; // 0 water or not yet reached, else the region's number
     memset(sRegion, 0, sizeof(sRegion));
     std::vector<s32> stack;
     s32 regions = 0, best = 0;
-    sLand[0] = sLand[1] = 0;
-    sLand[2] = sLand[3] = static_cast<f32>(kMapBlocks);
+    pLand[0] = pLand[1] = 0;
+    pLand[2] = pLand[3] = static_cast<f32>(kMapBlocks);
     for (s32 start = 0; start < kMapBlocks * kMapBlocks; start++)
     {
-        if (sWater[start / kMapBlocks][start % kMapBlocks] || sRegion[start / kMapBlocks][start % kMapBlocks])
+        if (pWater[start / kMapBlocks][start % kMapBlocks] || sRegion[start / kMapBlocks][start % kMapBlocks])
         {
             continue;
         }
@@ -343,7 +343,7 @@ void FindLand()
             const s32 next[4][2] = {{x - 1, y}, {x + 1, y}, {x, y - 1}, {x, y + 1}};
             for (const auto& n : next)
             {
-                if (n[0] >= 0 && n[1] >= 0 && n[0] < kMapBlocks && n[1] < kMapBlocks && !sWater[n[1]][n[0]] && !sRegion[n[1]][n[0]])
+                if (n[0] >= 0 && n[1] >= 0 && n[0] < kMapBlocks && n[1] < kMapBlocks && !pWater[n[1]][n[0]] && !sRegion[n[1]][n[0]])
                 {
                     sRegion[n[1]][n[0]] = regions;
                     stack.push_back(n[1] * kMapBlocks + n[0]);
@@ -353,12 +353,49 @@ void FindLand()
         if (size > best)
         {
             best = size;
-            sLand[0] = static_cast<f32>(l);
-            sLand[1] = static_cast<f32>(t);
-            sLand[2] = static_cast<f32>(r);
-            sLand[3] = static_cast<f32>(b);
+            pLand[0] = static_cast<f32>(l);
+            pLand[1] = static_cast<f32>(t);
+            pLand[2] = static_cast<f32>(r);
+            pLand[3] = static_cast<f32>(b);
         }
     }
+}
+
+// A lid's shade on the map: roofs lighter as they rise, a shadow to the bottom right of what stands higher
+// (render_map.py's shading), brighter than the lids' own colours, which are dark at this size.
+f32 LidShade(const s8 (*pHeight)[kMapBlocks], s32 x, s32 y)
+{
+    const auto heightAt = [&](s32 hx, s32 hy) {
+        hx = hx < 0 ? 0 : (hx >= kMapBlocks ? kMapBlocks - 1 : hx);
+        hy = hy < 0 ? 0 : (hy >= kMapBlocks ? kMapBlocks - 1 : hy);
+        return static_cast<f32>(pHeight[hy][hx] < 0 ? 0 : pHeight[hy][hx]);
+    };
+    const f32 h = heightAt(x, y);
+    f32 cast = 0.0f;
+    for (s32 k = 1; k <= 2; k++)
+    {
+        cast = MaxF(cast, MinF(MaxF(heightAt(x - k, y - k) - h, 0.0f), 3.0f) / (3.0f * k));
+    }
+    return 1.25f * (0.85f + 0.045f * MinF(MaxF(h - 2.0f, 0.0f), 6.0f)) * (1.0f - 0.35f * MinF(cast, 1.0f));
+}
+
+// The cell of a lid's tile (n by n cells) shown at a block's cell (tx, ty): the face word's quarter turns clockwise
+// undone, then its flip.
+void LidCell(u16 lid, s32 tx, s32 ty, s32 n, s32* pX, s32* pY)
+{
+    s32 cx = tx, cy = ty;
+    for (s32 t = 0; t < ((lid >> 14) & 3); t++)
+    {
+        const s32 ox = cx;
+        cx = cy;
+        cy = n - 1 - ox;
+    }
+    if (lid & block_face::flip)
+    {
+        cx = n - 1 - cx;
+    }
+    *pX = cx;
+    *pY = cy;
 }
 
 // The map from the lids as seen from above (turned and flipped as the face word says), roofs lighter as they rise and
@@ -407,12 +444,7 @@ void BuildMap()
             }
         }
     }
-    FindLand();
-    const auto heightAt = [](s32 x, s32 y) {
-        x = x < 0 ? 0 : (x >= kMapBlocks ? kMapBlocks - 1 : x);
-        y = y < 0 ? 0 : (y >= kMapBlocks ? kMapBlocks - 1 : y);
-        return static_cast<f32>(sHeight[y][x] < 0 ? 0 : sHeight[y][x]);
-    };
+    FindLand(sWater, sLand);
     Picture& map = sPictures[kMapSlot][0];
     map.mWidth = map.mHeight = kMapTexels;
     map.mPixels.assign(static_cast<size_t>(kMapTexels) * kMapTexels, Rgba(0.04f, 0.06f, 0.08f, 1.0f));
@@ -424,34 +456,15 @@ void BuildMap()
             {
                 continue;
             }
-            const f32 h = heightAt(x, y);
-            f32 cast = 0.0f;
-            for (s32 k = 1; k <= 2; k++)
-            {
-                cast = MaxF(cast, MinF(MaxF(heightAt(x - k, y - k) - h, 0.0f), 3.0f) / (3.0f * k));
-            }
-            // Brighter than the lids' own colours, which are dark at this size.
-            const f32 shade = 1.25f * (0.85f + 0.045f * MinF(MaxF(h - 2.0f, 0.0f), 6.0f)) * (1.0f - 0.35f * MinF(cast, 1.0f));
+            const f32 shade = LidShade(sHeight, x, y);
             const u16 lid = sLid[y][x];
             const s32 tile = lid & block_face::tile_idx_mask;
-            const bool flip = (lid & block_face::flip) != 0;
-            const s32 turns = (lid >> 14) & 3; // quarter turns clockwise
             for (s32 ty = 0; ty < kTexelsPerBlock; ty++)
             {
                 for (s32 tx = 0; tx < kTexelsPerBlock; tx++)
                 {
-                    // The tile's cell shown here: undo the turns, then the flip.
-                    s32 cx = tx, cy = ty;
-                    for (s32 t = 0; t < turns; t++)
-                    {
-                        const s32 ox = cx;
-                        cx = cy;
-                        cy = kTexelsPerBlock - 1 - ox;
-                    }
-                    if (flip)
-                    {
-                        cx = kTexelsPerBlock - 1 - cx;
-                    }
+                    s32 cx, cy;
+                    LidCell(lid, tx, ty, kTexelsPerBlock, &cx, &cy);
                     const f32* c = sTileCells[tile][cy][cx];
                     map.mPixels[static_cast<size_t>(y * kTexelsPerBlock + ty) * kMapTexels + x * kTexelsPerBlock + tx] =
                         Rgba(c[0] * shade, c[1] * shade, c[2] * shade, 1.0f);
@@ -489,6 +502,35 @@ void FindTurfs()
 }
 
 // The districts: the navigation zones by name, each name once at the area-weighted middle of its zones.
+// A navigation zone into its district's label, by its name.
+void AddDistrict(std::vector<District>* pList, const wchar_t* pName, s32 zx, s32 zy, s32 zw, s32 zh)
+{
+    const f32 area = static_cast<f32>(zw) * zh;
+    const f32 x = zx + zw / 2.0f, y = zy + zh / 2.0f;
+    size_t d = 0;
+    while (d < pList->size() && wcscmp((*pList)[d].mName, pName))
+    {
+        d++;
+    }
+    if (d == pList->size())
+    {
+        District district = {};
+        wcscpy(district.mName, pName);
+        pList->push_back(district);
+    }
+    District& district = (*pList)[d];
+    // A running weighted mean: the middle so far, moved toward this zone by its share of the area.
+    district.mArea += area;
+    district.mX += (x - district.mX) * area / district.mArea;
+    district.mY += (y - district.mY) * area / district.mArea;
+}
+
+// The largest first: they keep their labels where names crowd.
+void SortDistricts(std::vector<District>* pList)
+{
+    std::sort(pList->begin(), pList->end(), [](const District& a, const District& b) { return a.mArea > b.mArea; });
+}
+
 void FindDistricts()
 {
     sDistricts.clear();
@@ -507,27 +549,9 @@ void FindDistricts()
         wchar_t name[48];
         wcsncpy(name, gText_0x14->StrToUpper(pName), 47);
         name[47] = 0;
-        const f32 area = static_cast<f32>(pZone->mW) * pZone->mH;
-        const f32 x = pZone->mX + pZone->mW / 2.0f, y = pZone->mY + pZone->mH / 2.0f;
-        size_t d = 0;
-        while (d < sDistricts.size() && wcscmp(sDistricts[d].mName, name))
-        {
-            d++;
-        }
-        if (d == sDistricts.size())
-        {
-            District district = {};
-            wcscpy(district.mName, name);
-            sDistricts.push_back(district);
-        }
-        District& district = sDistricts[d];
-        // A running weighted mean: the middle so far, moved toward this zone by its share of the area.
-        district.mArea += area;
-        district.mX += (x - district.mX) * area / district.mArea;
-        district.mY += (y - district.mY) * area / district.mArea;
+        AddDistrict(&sDistricts, name, pZone->mX, pZone->mY, pZone->mW, pZone->mH);
     }
-    // The largest first: they keep their labels where names crowd.
-    std::sort(sDistricts.begin(), sDistricts.end(), [](const District& a, const District& b) { return a.mArea > b.mArea; });
+    SortDistricts(&sDistricts);
 }
 
 // A pin, unless one of its kind is already within this many blocks: one for a garage's bays, a station's platforms.
@@ -949,6 +973,367 @@ bool PrepareStyled()
 void LandBounds(f32* pRect)
 {
     memcpy(pRect, sLand, sizeof(sLand));
+}
+
+// Another main district's map for CARS' car page, read from its files as the game reads them (Map_0x370::load_dmap,
+// load_zone; gtx_0x106C::LoadChunk), at kOtherTexels a block: kept until another's.
+std::vector<District> sOtherDistricts;
+f32 sOtherLand[4];
+static char sOtherGmp[64];
+
+namespace
+{
+const s32 kOtherTexels = 2;
+
+bool ReadWhole(const char* pPath, std::vector<u8>* pOut)
+{
+    FILE* pFile = fopen(pPath, "rb");
+    if (!pFile)
+    {
+        return false;
+    }
+    bool ok = !fseek(pFile, 0, SEEK_END);
+    const long size = ok ? ftell(pFile) : -1;
+    ok = size > 0 && !fseek(pFile, 0, SEEK_SET);
+    if (ok)
+    {
+        pOut->resize(static_cast<size_t>(size));
+        ok = fread(&(*pOut)[0], 1, pOut->size(), pFile) == pOut->size();
+    }
+    fclose(pFile);
+    return ok;
+}
+
+// A style's chunks a map's picture needs: the tiles' palette base (PALB's first word), the virtual palettes (PALX), the
+// physical ones (PPAL), the tiles (TILE) and the water tiles (SPEC's third list).
+struct StyleTiles
+{
+    u16 mBase;
+    std::vector<u16> mPalx;
+    std::vector<u8> mPpal, mTiles;
+    std::vector<bool> mWater;
+};
+
+bool ReadStyleTiles(const char* pPath, StyleTiles* pOut)
+{
+    FILE* pFile = fopen(pPath, "rb");
+    if (!pFile)
+    {
+        return false;
+    }
+    pOut->mBase = 0;
+    pOut->mWater.assign(1024, false);
+    u8 header[6];
+    bool ok = fread(header, 1, sizeof(header), pFile) == sizeof(header) && !memcmp(header, "GBST", 4);
+    u8 chunk[8];
+    while (ok && fread(chunk, 1, sizeof(chunk), pFile) == sizeof(chunk))
+    {
+        u32 size;
+        memcpy(&size, chunk + 4, sizeof(size));
+        std::vector<u8> data;
+        const bool wanted = !memcmp(chunk, "PALB", 4) || !memcmp(chunk, "PALX", 4) || !memcmp(chunk, "PPAL", 4) ||
+            !memcmp(chunk, "TILE", 4) || !memcmp(chunk, "SPEC", 4);
+        if (!wanted)
+        {
+            ok = !fseek(pFile, static_cast<long>(size), SEEK_CUR);
+            continue;
+        }
+        data.resize(size);
+        ok = size < (16u << 20) && (!size || fread(&data[0], 1, size, pFile) == size);
+        if (!ok)
+        {
+            break;
+        }
+        if (!memcmp(chunk, "PALB", 4) && size >= 2)
+        {
+            memcpy(&pOut->mBase, &data[0], 2);
+        }
+        else if (!memcmp(chunk, "PALX", 4))
+        {
+            pOut->mPalx.resize(size / 2);
+            memcpy(pOut->mPalx.data(), data.data(), pOut->mPalx.size() * 2);
+        }
+        else if (!memcmp(chunk, "PPAL", 4))
+        {
+            pOut->mPpal.swap(data);
+        }
+        else if (!memcmp(chunk, "TILE", 4))
+        {
+            pOut->mTiles.swap(data);
+        }
+        else
+        {
+            // Lists of tiles, each ended by 0 (gtx_0x106C::load_spec): the third is water.
+            s32 list = 0;
+            for (size_t p = 0; p + 2 <= data.size() && list < 3; p += 2)
+            {
+                u16 tile;
+                memcpy(&tile, &data[p], 2);
+                if (!tile)
+                {
+                    list++;
+                }
+                else if (list == 2 && tile < 1024)
+                {
+                    pOut->mWater[tile] = true;
+                }
+            }
+        }
+    }
+    fclose(pFile);
+    return !pOut->mPalx.empty() && !pOut->mPpal.empty() && !pOut->mTiles.empty();
+}
+} // namespace
+
+s32 LoadOtherMap(const char* pGmp, const char* pSty, MapZone* pZones, s32 max)
+{
+    std::vector<u8> gmp;
+    if (!ReadWhole(pGmp, &gmp) || gmp.size() < 6 || memcmp(&gmp[0], "GBMP", 4))
+    {
+        return -1;
+    }
+    // The blocks: per column (256x256) its column word's index; a column: its height, its first level, then a block per
+    // level from there; a block: its faces, the lid the fifth word.
+    const u8* pBase = NULL;
+    const u8* pColumns = NULL;
+    const u8* pBlocks = NULL;
+    u32 columnWords = 0, numBlocks = 0;
+    s32 zones = 0;
+    for (size_t p = 6; p + 8 <= gmp.size();)
+    {
+        u32 size;
+        memcpy(&size, &gmp[p + 4], 4);
+        const size_t at = p + 8;
+        if (size > gmp.size() - at)
+        {
+            break;
+        }
+        if (!memcmp(&gmp[p], "DMAP", 4) && size >= 0x40008)
+        {
+            memcpy(&columnWords, &gmp[at + 0x40000], 4);
+            if (columnWords <= (size - 0x40008) / 4)
+            {
+                memcpy(&numBlocks, &gmp[at + 0x40004 + columnWords * 4], 4);
+                if (numBlocks <= (size - 0x40008 - columnWords * 4) / 12)
+                {
+                    pBase = &gmp[at];
+                    pColumns = &gmp[at + 0x40004];
+                    pBlocks = &gmp[at + 0x40008 + columnWords * 4];
+                }
+            }
+        }
+        else if (!memcmp(&gmp[p], "ZONE", 4))
+        {
+            for (size_t z = at; z + 6 <= at + size && zones < max;)
+            {
+                MapZone& zone = pZones[zones++];
+                const u8* q = &gmp[z];
+                zone.mType = q[0];
+                zone.mX = q[1];
+                zone.mY = q[2];
+                zone.mW = q[3];
+                zone.mH = q[4];
+                const size_t length = q[5] < sizeof(zone.mName) - 1 ? q[5] : sizeof(zone.mName) - 1;
+                memset(zone.mName, 0, sizeof(zone.mName));
+                memcpy(zone.mName, q + 6, z + 6 + length <= at + size ? length : 0);
+                z += 6 + q[5];
+            }
+        }
+        p = at + size;
+    }
+    if (!pBase)
+    {
+        return -1;
+    }
+    if (!strcmp(sOtherGmp, pGmp))
+    {
+        return zones;
+    }
+    StyleTiles style;
+    if (!ReadStyleTiles(pSty, &style))
+    {
+        return -1;
+    }
+    const Uint64 start = SDL_GetTicksNS();
+    // Per tile, worked out once it is a top lid: its see-through share and its colour in kOtherTexels cells.
+    std::vector<f32> clear(kStyleTiles, -1.0f);
+    std::vector<f32> cells(static_cast<size_t>(kStyleTiles) * kOtherTexels * kOtherTexels * 3, 0.0f);
+    const auto readTile = [&](s32 tile) {
+        if (clear[tile] >= 0.0f)
+        {
+            return;
+        }
+        clear[tile] = 1.0f;
+        const size_t texelsAt = static_cast<size_t>(((tile & ~3) * 64 + (tile & 3)) * 64);
+        const size_t virtualPalette = static_cast<size_t>(style.mBase) + tile;
+        if (texelsAt + 63 * 256 + 64 > style.mTiles.size() || virtualPalette >= style.mPalx.size())
+        {
+            return;
+        }
+        const u32 phys = style.mPalx[virtualPalette];
+        const size_t paletteAt = 4 * ((phys & 63) + ((phys & 0xFFFFC0u) << 8));
+        if (paletteAt + 255 * 256 + 4 > style.mPpal.size())
+        {
+            return;
+        }
+        const u8* pTexels = &style.mTiles[texelsAt];
+        const u8* pPalette = &style.mPpal[paletteAt];
+        const s32 cell = 64 / kOtherTexels;
+        s32 see = 0;
+        for (s32 cy = 0; cy < kOtherTexels; cy++)
+        {
+            for (s32 cx = 0; cx < kOtherTexels; cx++)
+            {
+                u32 sum[3] = {0, 0, 0};
+                s32 n = 0;
+                for (s32 y = cy * cell; y < (cy + 1) * cell; y++)
+                {
+                    for (s32 x = cx * cell; x < (cx + 1) * cell; x++)
+                    {
+                        const u8 index = pTexels[y * 256 + x];
+                        if (!index)
+                        {
+                            see++;
+                            continue;
+                        }
+                        const u8* pColour = pPalette + index * 256;
+                        sum[0] += pColour[2];
+                        sum[1] += pColour[1];
+                        sum[2] += pColour[0];
+                        n++;
+                    }
+                }
+                f32* c = &cells[((static_cast<size_t>(tile) * kOtherTexels + cy) * kOtherTexels + cx) * 3];
+                for (s32 k = 0; k < 3; k++)
+                {
+                    c[k] = n ? sum[k] / (n * 255.0f) : 0.0f;
+                }
+            }
+        }
+        clear[tile] = see / 4096.0f;
+    };
+    // Each column's top lid, as TopLid finds it.
+    static s8 sHeight[kMapBlocks][kMapBlocks];
+    static u16 sLid[kMapBlocks][kMapBlocks];
+    static bool sOtherWater[kMapBlocks][kMapBlocks];
+    for (s32 y = 0; y < kMapBlocks; y++)
+    {
+        for (s32 x = 0; x < kMapBlocks; x++)
+        {
+            sHeight[y][x] = -1;
+            sLid[y][x] = 0;
+            u32 column;
+            memcpy(&column, pBase + (static_cast<size_t>(y) * kMapBlocks + x) * 4, 4);
+            if (column + 1 > columnWords)
+            {
+                sOtherWater[y][x] = true;
+                continue;
+            }
+            const u8* pColumn = pColumns + static_cast<size_t>(column) * 4;
+            const s32 height = pColumn[0] < kLevels ? pColumn[0] : kLevels, offset = pColumn[1];
+            for (s32 z = height - 1; z >= offset; z--)
+            {
+                u32 block;
+                if (column + 1 + (z - offset) >= columnWords)
+                {
+                    continue;
+                }
+                memcpy(&block, pColumn + 4 + (z - offset) * 4, 4);
+                if (block >= numBlocks)
+                {
+                    continue;
+                }
+                u16 lid;
+                memcpy(&lid, pBlocks + static_cast<size_t>(block) * 12 + 8, 2);
+                const s32 tile = lid & block_face::tile_idx_mask;
+                if (!tile || tile >= kStyleTiles)
+                {
+                    continue;
+                }
+                readTile(tile);
+                if (z > 0 && clear[tile] > 0.6f)
+                {
+                    continue;
+                }
+                sHeight[y][x] = static_cast<s8>(z);
+                sLid[y][x] = lid;
+                break;
+            }
+            sOtherWater[y][x] = sHeight[y][x] < 0 || style.mWater[sLid[y][x] & block_face::tile_idx_mask];
+        }
+    }
+    // No lid: the most common water lid, as BuildMap.
+    std::vector<s32> waterLids(kStyleTiles, 0);
+    u16 sea = 0;
+    for (s32 y = 0; y < kMapBlocks; y++)
+    {
+        for (s32 x = 0; x < kMapBlocks; x++)
+        {
+            const s32 tile = sLid[y][x] & block_face::tile_idx_mask;
+            if (sHeight[y][x] >= 0 && sOtherWater[y][x] && ++waterLids[tile] > waterLids[sea & block_face::tile_idx_mask])
+            {
+                sea = sLid[y][x];
+            }
+        }
+    }
+    for (s32 y = 0; y < kMapBlocks && sea; y++)
+    {
+        for (s32 x = 0; x < kMapBlocks; x++)
+        {
+            if (sHeight[y][x] < 0)
+            {
+                sHeight[y][x] = 0;
+                sLid[y][x] = sea;
+            }
+        }
+    }
+    FindLand(sOtherWater, sOtherLand);
+    Picture& map = sPictures[kMapSlot][1];
+    map.mWidth = map.mHeight = kMapBlocks * kOtherTexels;
+    map.mPixels.assign(static_cast<size_t>(map.mWidth) * map.mHeight, Rgba(0.04f, 0.06f, 0.08f, 1.0f));
+    for (s32 y = 0; y < kMapBlocks; y++)
+    {
+        for (s32 x = 0; x < kMapBlocks; x++)
+        {
+            if (sHeight[y][x] < 0)
+            {
+                continue;
+            }
+            const f32 shade = LidShade(sHeight, x, y);
+            const u16 lid = sLid[y][x];
+            const s32 tile = lid & block_face::tile_idx_mask;
+            for (s32 ty = 0; ty < kOtherTexels; ty++)
+            {
+                for (s32 tx = 0; tx < kOtherTexels; tx++)
+                {
+                    s32 cx, cy;
+                    LidCell(lid, tx, ty, kOtherTexels, &cx, &cy);
+                    const f32* c = &cells[((static_cast<size_t>(tile) * kOtherTexels + cy) * kOtherTexels + cx) * 3];
+                    map.mPixels[static_cast<size_t>(y * kOtherTexels + ty) * map.mWidth + x * kOtherTexels + tx] =
+                        Rgba(c[0] * shade, c[1] * shade, c[2] * shade, 1.0f);
+                }
+            }
+        }
+    }
+    map.mVersion++;
+    // Its districts' names, from its navigation zones of three letters as gmp_map_zone::get_zone_str finds them.
+    sOtherDistricts.clear();
+    for (s32 i = 0; i < zones && gText_0x14; i++)
+    {
+        const MapZone& zone = pZones[i];
+        if (zone.mType != Navigation_1 || !zone.mW || !zone.mH || strlen(zone.mName) != 3 || !gText_0x14->KeyExists(zone.mName))
+        {
+            continue;
+        }
+        wchar_t name[48];
+        wcsncpy(name, gText_0x14->StrToUpper(gText_0x14->Find(zone.mName)), 47);
+        name[47] = 0;
+        AddDistrict(&sOtherDistricts, name, zone.mX, zone.mY, zone.mW, zone.mH);
+    }
+    SortDistricts(&sOtherDistricts);
+    snprintf(sOtherGmp, sizeof(sOtherGmp), "%s", pGmp);
+    SDL_Log("Minimap: %s's map for CARS in %.1f ms", pGmp, (SDL_GetTicksNS() - start) / 1e6);
+    return zones;
 }
 
 bool Found(const Pin& pin)

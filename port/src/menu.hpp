@@ -86,6 +86,9 @@ bool CarOpen();
 bool OnCars();
 // The pointer over a car's row on CARS' list: chosen; a click opens its page.
 Result PointCar(s32 car, bool click);
+// A car's page: the district its map shows (PortCars' number); the shoulders step it through those the car is found in.
+s32 CarDistrict();
+Result StepCarDistrict(s32 step);
 // After Open in game: MISSION TRANSCRIPT under STATISTICS, a page with briefs of that height (0: NO MESSAGES YET).
 void OfferTranscript(f32 height);
 // On that page: true; either way the layout's top of the briefs and the height they may take.

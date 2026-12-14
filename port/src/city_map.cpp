@@ -233,7 +233,7 @@ bool HandleInput(f32 left, f32 top, f32 right, f32 bottom, f32 ui)
 
 // The districts' names in the HUD's text font (the zone name font is hollow, made for a banner), largest first,
 // each at its area's middle clear of other names and the markers, else just above or below; smaller zoomed out.
-void DrawLabels(const View& v, const std::vector<Spot>& spots)
+void DrawLabels(const View& v, const std::vector<Spot>& spots, const std::vector<District>& districts = sDistricts)
 {
     const u16 font = static_cast<u16>(gStyleTextFont);
     const f32 scale = v.mUi / 1.5f * MinF(MaxF(v.mPixelsPerBlock / 8.0f, 0.6f), 1.0f);
@@ -264,7 +264,7 @@ void DrawLabels(const View& v, const std::vector<Spot>& spots)
         }
         return true;
     };
-    for (const District& d : sDistricts)
+    for (const District& d : districts)
     {
         f32 x, y, out;
         if (sqrtf(d.mArea) * v.mPixelsPerBlock < 30.0f * v.mUi / 1.5f || !ToScreen(v, d.mX, d.mY, 0.0f, 1.0f, &x, &y, &out))
@@ -680,17 +680,24 @@ void DrawLegendIcon(s32 i, f32 x, f32 y, f32 ui)
 }
 
 bool DrawCarMap(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32 (*pAreas)[5], s32 areas, const f32 (*pPlaces)[2],
-                s32 places)
+                s32 places, bool other)
 {
 #if defined(GTA2_PORT_SDL)
     const Sprite* pSprite = ReadySprite();
-    if (!pSprite || right <= left || bottom <= top)
+    if (!pSprite || right <= left || bottom <= top || (other && sPictures[kMapSlot][1].mPixels.empty()))
     {
         return false;
     }
     // The land fitted whole, as the MAP opens.
     f32 land[4];
-    LandBounds(land);
+    if (other)
+    {
+        memcpy(land, sOtherLand, sizeof(land));
+    }
+    else
+    {
+        LandBounds(land);
+    }
     const f32 width = right - left, height = bottom - top;
     const f32 across = MaxF(MaxF(land[3] - land[1], (land[2] - land[0]) * height / width) * 1.04f, kCityMinAcross);
     View v = IconView(ui);
@@ -708,7 +715,20 @@ bool DrawCarMap(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32 (*pA
     const auto sy = [&](f32 wy) { return v.mCentreY + (wy - v.mPlayerY) * ppb; };
 
     port_ClipMinimap(v.mHole);
-    DrawMap(v, false);
+    if (other)
+    {
+        // The other district's picture (its 2x texture of the map's slot), the empty map's colour off its edge.
+        DrawRect(left, top, right, bottom, Rgba(0.04f, 0.06f, 0.08f, 1.0f));
+        const f32 l = sx(0), t = sy(0), r = sx(static_cast<f32>(kMapBlocks)), b = sy(static_cast<f32>(kMapBlocks));
+        const f32 xyuv[24] = {l, t, 0, 0, r, t, 1, 0, r, b, 1, 1, l, t, 0, 0, r, b, 1, 1, l, b, 0, 1};
+        const u32 white = Rgba(1, 1, 1, 1);
+        const u32 colours[6] = {white, white, white, white, white, white};
+        DrawPicture(kMapSlot, 1, xyuv, colours, 6);
+    }
+    else
+    {
+        DrawMap(v, false);
+    }
     DrawRect(left, top, right, bottom, Rgba(0, 0, 0, 0.5f));
     // The areas in one draw, brighter where the share is higher.
     f32 most = 0, least = 1;
@@ -736,14 +756,17 @@ bool DrawCarMap(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32 (*pA
         port_DrawMinimap(-1, 0, 0, NULL, 0, xyuv.data(), colours.data(), static_cast<s32>(colours.size()));
     }
     std::vector<Spot> spots;
-    f32 px, py, out;
-    const bool player = ToScreen(v, ToF(pSprite->mXy.x), ToF(pSprite->mXy.y), 6.0f * ui, 1e9f, &px, &py, &out);
-    spots.push_back(Spot{px, py, 12.0f * ui});
+    f32 px = 0, py = 0, out;
+    const bool player = !other && ToScreen(v, ToF(pSprite->mXy.x), ToF(pSprite->mXy.y), 6.0f * ui, 1e9f, &px, &py, &out);
+    if (player)
+    {
+        spots.push_back(Spot{px, py, 12.0f * ui});
+    }
     for (s32 i = 0; i < places; i++)
     {
         spots.push_back(Spot{sx(pPlaces[i][0]), sy(pPlaces[i][1]), 5.0f * ui});
     }
-    DrawLabels(v, spots);
+    DrawLabels(v, spots, other ? sOtherDistricts : sDistricts);
     // The places parked, yellow lamps.
     const f32 yellow[3] = {1.0f, 0.85f, 0.1f};
     for (s32 i = 0; i < places; i++)
@@ -769,6 +792,7 @@ bool DrawCarMap(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32 (*pA
     (void)areas;
     (void)pPlaces;
     (void)places;
+    (void)other;
     return false;
 #endif
 }

@@ -107,6 +107,9 @@ struct District
     f32 mArea; // blocks
 };
 extern std::vector<District> sDistricts;
+// Another district's, for CARS (LoadOtherMap): its districts' names and its land.
+extern std::vector<District> sOtherDistricts;
+extern f32 sOtherLand[4];
 
 // The waypoint set on the MAP, cleared as the player reaches it and with the level.
 extern bool sWaypoint;

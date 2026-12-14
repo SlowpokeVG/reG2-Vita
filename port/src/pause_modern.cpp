@@ -1007,6 +1007,7 @@ s32 CarAt(f32 x, f32 y)
 // A car's page: its name and sprite, where it is found, the jobs that ask for it; the city on the right, the areas where
 // it is in the traffic around the player tinted, the places it is parked marked.
 s32 sAreasCar = -1;
+s32 sAreasDistrict = -1;
 s32 sNumAreas, sNumPlaces;
 f32 sAreas[1024][5];
 f32 sPlaces[64][2];
@@ -1019,11 +1020,15 @@ void DrawCarPage(bool texts)
         return;
     }
     const PortCars::Car& car = PortCars::Get(c);
-    if (sAreasCar != c)
+    // The district its map and facts are of (the shoulders step it): the one played, or another read from its files.
+    const s32 shownDistrict = PortMenu::CarDistrict();
+    const bool here = shownDistrict < 0 || shownDistrict == PortCars::District();
+    if (sAreasCar != c || sAreasDistrict != shownDistrict)
     {
         sAreasCar = c;
-        sNumAreas = PortCars::Areas(c, sAreas, 1024);
-        sNumPlaces = PortCars::ParkedAt(c, sPlaces, 64);
+        sAreasDistrict = shownDistrict;
+        sNumAreas = PortCars::Areas(c, shownDistrict, sAreas, 1024);
+        sNumPlaces = PortCars::ParkedAt(c, shownDistrict, sPlaces, 64);
     }
     const f32 left = kPanelLeft + 16;
     const f32 infoRight = left + (PanelRight() - kPanelLeft) * 0.4f;
@@ -1047,7 +1052,7 @@ void DrawCarPage(bool texts)
                                        true, car.mColours[i]);
         }
         if (!PortMinimap::DrawCarMap(X(mapLeft), Y(mapTop), X(mapRight), Y(mapBottom), sScale, sAreas, sNumAreas, sPlaces,
-                                     sNumPlaces))
+                                     sNumPlaces, !here))
         {
             return;
         }
@@ -1066,8 +1071,8 @@ void DrawCarPage(bool texts)
     }
     // The key's texts.
     const f32 keyY = mapBottom + 4;
-    Text(Tr(L"IN TRAFFIC NEAR YOU"), mapLeft + 18, keyY, Fit(Tr(L"IN TRAFFIC NEAR YOU"), 0.8f, (mapRight - mapLeft) / 2 - 24, small), small,
-         0, true);
+    const wchar_t* pGreen = Tr(here ? L"IN TRAFFIC NEAR YOU" : L"IN TRAFFIC");
+    Text(pGreen, mapLeft + 18, keyY, Fit(pGreen, 0.8f, (mapRight - mapLeft) / 2 - 24, small), small, 0, true);
     Text(Tr(L"PARKED"), (mapLeft + mapRight) / 2 + 16, keyY, 0.8f, small, 0, true);
 
     // The facts, a heading and its value a line each.
@@ -1089,18 +1094,20 @@ void DrawCarPage(bool texts)
         }
     };
     wchar_t value[160];
-    // Where it is found: this district (in the district's yellow), then the others, a line each.
+    // Where it is found: this district (in the district's yellow), then the others, a line each; with more than one, those
+    // the map does not show dim.
     const wchar_t* pFound = L"FOUND IN";
+    const bool several = (car.mDistricts & (car.mDistricts - 1)) != 0;
     if (car.mHere)
     {
-        line(pFound, Tr(L"IN THIS DISTRICT"), false, kZoneRemap);
+        line(pFound, Tr(L"IN THIS DISTRICT"), several && !here, kZoneRemap);
         pFound = NULL;
     }
     for (s32 d = 0; d < PortCars::NumDistricts(); d++)
     {
         if (d != PortCars::District() && (car.mDistricts & (1u << d)))
         {
-            line(pFound, Tr(PortCars::DistrictName(d)));
+            line(pFound, Tr(PortCars::DistrictName(d)), several && d != shownDistrict);
             pFound = NULL;
         }
     }
@@ -1109,38 +1116,50 @@ void DrawCarPage(bool texts)
         line(pFound, Tr(L"NOT IN TRAFFIC"), true);
     }
     y += 4;
-    if (car.mHere & PortCars::kTraffic)
+    // The facts of the district shown.
+    s32 cls, weight, classSize;
+    const u32 ways = PortCars::WaysIn(c, shownDistrict, &cls, &weight, &classSize);
+    if ((ways & PortCars::kTraffic) && cls >= 0)
     {
         const wchar_t* const kClasses[3] = {L"BAD CARS", L"AVERAGE CARS", L"GOOD CARS"};
-        swprintf(value, L"%ls, %d / %d", Tr(kClasses[car.mClass]), car.mWeight, car.mClassSize);
+        swprintf(value, L"%ls, %d / %d", Tr(kClasses[cls]), weight, classSize);
         line(L"IN TRAFFIC", value);
     }
-    if (car.mBest > 0)
+    f32 best = 0;
+    for (s32 i = 0; i < sNumAreas; i++)
     {
-        swprintf(value, L"1 / %d", OneIn(car.mBest));
+        best = sAreas[i][4] > best ? sAreas[i][4] : best;
+    }
+    if (best > 0)
+    {
+        swprintf(value, L"1 / %d", OneIn(best));
         line(L"MOST OFTEN", value);
     }
-    if (PortCars::Suppressed(c))
+    if (here && PortCars::Suppressed(c))
     {
         line(NULL, Tr(L"OFF THE STREETS FOR NOW"), true);
     }
-    if (car.mHere & PortCars::kPolice)
+    if (ways & PortCars::kPolice)
     {
         line(NULL, Tr(L"POLICE CAR"));
     }
-    if ((car.mHere & PortCars::kGangCar) && car.mpGang && car.mpGang->GetArrowColourText())
+    if (here && (car.mHere & PortCars::kGangCar) && car.mpGang && car.mpGang->GetArrowColourText())
     {
         wcsncpy(value, car.mpGang->GetArrowColourText(), GTA2_COUNTOF(value) - 1);
         value[GTA2_COUNTOF(value) - 1] = 0;
         gText_0x14->StrToUpper(value);
         line(L"GANG CAR", value);
     }
-    if (car.mParked)
+    else if (!here && (ways & PortCars::kGangCar))
     {
-        swprintf(value, L"%d", car.mParked);
+        line(NULL, Tr(L"GANG CAR"));
+    }
+    if (sNumPlaces)
+    {
+        swprintf(value, L"%d", sNumPlaces);
         line(L"PARKED", value);
     }
-    for (s32 i = 0; i < car.mNumJobs; i++)
+    for (s32 i = 0; i < car.mNumJobs && here; i++)
     {
         if (PortJobs::Title(car.mJobs[i], value, GTA2_COUNTOF(value)))
         {
@@ -1229,6 +1248,7 @@ void Open()
 {
     PortMinimap::OpenCityMap();
     sAreasCar = -1;
+    sAreasDistrict = -1;
     sCarsScroll = 0;
 }
 

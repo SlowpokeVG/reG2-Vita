@@ -65,11 +65,15 @@ bool Name(s32 car, wchar_t* pOut, s32 size);
 s32 NumDistricts();
 s32 District();
 const wchar_t* DistrictName(s32 district);
-// Where the district played's script parks it: up to max positions (blocks).
-s32 ParkedAt(s32 car, f32 (*pXy)[2], s32 max);
-// Its share of the traffic by where the player is, in rectangles of one share: left, top, right, bottom (blocks) and
-// the share (0 to 1); up to max.
-s32 Areas(s32 car, f32 (*pRects)[5], s32 max);
+// Where a district's script parks it: up to max positions (blocks).
+s32 ParkedAt(s32 car, s32 district, f32 (*pXy)[2], s32 max);
+// Its share of a district's traffic by where the player is, in rectangles of one share: left, top, right, bottom (blocks)
+// and the share (0 to 1); up to max. Another district than the one played is read from its files (its map's picture with
+// it, for PortMinimap::DrawCarMap's other), as its script sets it at the start.
+s32 Areas(s32 car, s32 district, f32 (*pRects)[5], s32 max);
+// How it is found in a district (Way bits), its class in the traffic there (-1 none), its weight in that class's list
+// and the list's length.
+u32 WaysIn(s32 car, s32 district, s32* pClass, s32* pWeight, s32* pSize);
 // Where to look for it nearest the player (blocks): the nearest place it is parked, else the nearest block where it is the
 // most of the traffic around the player; false if neither.
 bool Target(s32 car, f32* pX, f32* pY);
