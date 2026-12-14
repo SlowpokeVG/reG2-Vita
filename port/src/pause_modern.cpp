@@ -788,28 +788,28 @@ void DrawJobs(bool texts)
         {
             wchar_t line2[160];
             LockedWhy(job, text, line2);
+            // Measured in the font it is drawn in, so every line ends on the panel's right edge, under the respect's.
             const f32 limit = (right - left) * 0.5f;
+            const f32 wide = line2[0] && TextWidth(line2, 1.0f, small) > TextWidth(text, 1.0f, small) ? TextWidth(line2, 1.0f, small)
+                                                                                                    : TextWidth(text, 1.0f, small);
+            const f32 size = wide * 0.8f > limit && wide > 0 ? limit / wide : 0.8f;
+            titleRight -= wide * size + 10;
             if (line2[0])
             {
                 // Two jobs before it: one a line, in the row's height.
-                const f32 size = Fit(TextWidth(text, 1.0f) > TextWidth(line2, 1.0f) ? text : line2, 0.8f, limit);
-                const f32 width = TextWidth(text, size) > TextWidth(line2, size) ? TextWidth(text, size) : TextWidth(line2, size);
-                titleRight -= width + 10;
-                Text(text, right - TextWidth(text, size), y - 3, size, small, 0, true);
-                Text(line2, right - TextWidth(line2, size), y + 7, size, small, 0, true);
+                TextRight(text, right, y - 3, size, small, 0, true);
+                TextRight(line2, right, y + 7, size, small, 0, true);
             }
             else
             {
-                const f32 size = Fit(text, 0.8f, limit);
-                titleRight -= TextWidth(text, size) + 10;
-                Text(text, right - TextWidth(text, size), y + 2, size, small, 0, true);
+                TextRight(text, right, y + 2, size, small, 0, true);
             }
         }
         else if (waypoint)
         {
             const wchar_t* pMark = Tr(L"WAYPOINT");
-            titleRight -= TextWidth(pMark, 0.8f) + 10;
-            Text(pMark, right - TextWidth(pMark, 0.8f), y + 2, 0.8f, small, 0, false);
+            titleRight -= TextWidth(pMark, 0.8f, small) + 10;
+            TextRight(pMark, right, y + 2, 0.8f, small);
         }
         if (PortJobs::Title(j, text, GTA2_COUNTOF(text)))
         {
