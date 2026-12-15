@@ -230,13 +230,19 @@ is MODERN at first (`pause_modern.cpp`): the game stays behind a dark shade, PAU
 with the district's name in yellow and, on the right, the player's place and ON FOOT or IN A CAR. The menu's lines are
 a column on the left; beside them a panel shows what the chosen line opens, at once: the MAP for RESUME, RETRY and MAP
 (its key in a strip under it, the zoom buttons in its corner; the mouse moves and zooms it there, the keys once MAP is
-chosen), PROGRESS, MESSAGES (the mission transcript), or the pages of SETTINGS (GAME, GRAPHICS, DISPLAY, SOUND,
+chosen), PROGRESS, JOBS, MESSAGES (the mission transcript), or the pages of SETTINGS (GAME, GRAPHICS, DISPLAY, SOUND,
 CONTROLS) or of CHEATS (PLAYER, STREETS, KILL FRENZIES, MONEY AND RESPECT) under tabs, dim until Enter or a click opens them. Q and E, Page Up and Down or the pad's LB and RB change
 the tab, the mouse clicks one. PROGRESS shows the money against the city's target, the jobs, the kill frenzies and the
 GTA2 tokens with a bar each, the lives, multiplier and wanted level, each gang's icon and name with its jobs done and
 the respect for the player on a bar from its middle, and the crimes as the city's end lists them, in the game's words
 (`carjack`, `car_cst`, `run_ovr`, `murder`, `cop_kl` but in French, `gng_kl`). The pages' settings take effect at once:
 CAMERA ZOOM shows behind the shade. CLASSIC keeps the list of before.
+JOBS (`port/src/jobs.cpp`) lists every gang job of the district, read from its script as it runs, a tab per gang with
+its logo and the player's respect with it: the jobs to take now, those not open yet with what opens them (the respect
+wanted, or the job before it: a gang phone's thread, THREAD_DECLARE4 then PHONE_TEMPLATE or DO_EASY_PHONE, names the
+gang, the respect, the first job and the one after it), and those done. The titles are each job's script's first
+DISPLAY_MESSAGE of type 0, as RETRY takes it. Enter or a click on a job to take puts the waypoint on its phone nearest
+the player (the MAP's, with its arrow) and resumes the game; again, it takes it off.
 
 CHEATS (on the pause menu and the main menu's OPTIONS; not in a network game, nor in a replay, which plays as recorded):
 GOD MODE (`port_god_mode`, nothing hurts the player: the RSJABBER cheat's invulnerability), ALL WEAPONS

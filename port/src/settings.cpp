@@ -632,6 +632,14 @@ const Translation kTranslations[] = {
     {L"NEW PEDESTRIANS WEAR NOTHING", NULL, "r2_404", {L"LES NOUVEAUX PIETONS NE PORTENT RIEN", L"NEUE PASSANTEN TRAGEN NICHTS", L"I NUOVI PEDONI NON INDOSSANO NULLA", L"LOS NUEVOS PEATONES NO LLEVAN NADA"}},
     {L"NEW CARS ARE HALF THE SIZE", NULL, "r2_405", {L"LES NOUVELLES VOITURES SONT DEUX FOIS PLUS PETITES", L"NEUE AUTOS SIND HALB SO GROSS", L"LE NUOVE AUTO SONO GRANDI LA METÀ", L"LOS NUEVOS COCHES SON LA MITAD DE GRANDES"}},
     {L"THE MAP AND MINIMAP SHOW EVERY PLACE, AS IF EXPLORED", NULL, "r2_406", {L"LA CARTE ET LA MINI-CARTE MONTRENT TOUT, COMME EXPLORE", L"KARTE UND MINIKARTE ZEIGEN ALLES, WIE ERKUNDET", L"MAPPA E MINIMAPPA MOSTRANO TUTTO, COME ESPLORATO", L"EL MAPA Y EL MINIMAPA LO MUESTRAN TODO, COMO EXPLORADO"}},
+    {L"AFTER", NULL, "r2_407", {L"APRÈS", L"NACH", L"DOPO", L"DESPUÉS DE"}},
+    {L"OR", NULL, "r2_408", {L"OU", L"ODER", L"O", L"O"}},
+    {L"AVAILABLE", NULL, "r2_409", {L"DISPONIBLES", L"VERFÜGBAR", L"DISPONIBILI", L"DISPONIBLES"}},
+    {L"NOT YET", NULL, "r2_410", {L"PAS ENCORE", L"NOCH NICHT", L"NON ANCORA", L"AÚN NO"}},
+    {L"COMPLETE", NULL, "r2_411", {L"TERMINÉES", L"ERLEDIGT", L"COMPLETATE", L"COMPLETADAS"}},
+    {L"NO JOBS", NULL, "r2_412", {L"AUCUNE MISSION", L"KEINE AUFTRÄGE", L"NESSUNA MISSIONE", L"NO HAY MISIONES"}},
+    {L"TARGET ONLY", NULL, "r2_413", {L"CIBLES SEULES", L"NUR ZIELE", L"SOLO BERSAGLI", L"SOLO OBJETIVOS"}},
+    {L"NO ARROWS TO THE GANGS' PHONES: ONLY TO THE JOB'S TARGETS AND THE JOB CHOSEN IN JOBS", NULL, "r2_414", {L"PAS DE FLECHES VERS LES TELEPHONES DES GANGS : SEULEMENT VERS LES CIBLES ET LA MISSION CHOISIE DANS MISSIONS", L"KEINE PFEILE ZU DEN TELEFONEN DER GANGS: NUR ZU DEN ZIELEN UND DEM IN AUFTRÄGE GEWÄHLTEN AUFTRAG", L"NESSUNA FRECCIA AI TELEFONI DELLE GANG: SOLO AI BERSAGLI E ALLA MISSIONE SCELTA IN MISSIONI", L"SIN FLECHAS A LOS TELÉFONOS DE LAS BANDAS: SOLO A LOS OBJETIVOS Y A LA MISIÓN ELEGIDA EN MISIONES"}},
 };
 const s32 kNumTranslations = sizeof(kTranslations) / sizeof(kTranslations[0]);
 
@@ -1013,6 +1021,7 @@ const s32 kMaxTouchSize = 200;
 const s32 kMinTouchOpacity = 10;
 const s32 kMaxTouchOpacity = 100;
 const wchar_t* const kTouchModes[] = {L"AUTO", L"ON", L"OFF"};
+const wchar_t* const kMinimapArrowModes[] = {L"OFF", L"ON", L"TARGET ONLY"};
 s32 sHudScale = -1;
 s32 sSafeArea = -1;
 s32 sTwinStick = -1;
@@ -1573,9 +1582,14 @@ bool Minimap()
     return Screen(kMinimap) != 0;
 }
 
+s32 MinimapArrows()
+{
+    return Clamp(Screen(kMinimapOnly), 0, 2);
+}
+
 bool MinimapOnly()
 {
-    return Screen(kMinimapOnly) != 0;
+    return MinimapArrows() == 1;
 }
 
 bool ModernPauseMenu()
@@ -1853,8 +1867,9 @@ const wchar_t* Help(Id id)
         case kMinimap:
             return L"A MAP OF THE STREETS AROUND YOU, WITH JOBS AND TARGETS";
         case kMinimapOnly:
-            return Screen(id) ? L"THE GAME'S ARROWS HIDDEN: PHONES AND TARGETS ON THE MINIMAP ONLY"
-                              : L"THE GAME'S ARROWS AS ALWAYS, WITH THE MINIMAP";
+            return MinimapArrows() == 1   ? L"THE GAME'S ARROWS HIDDEN: PHONES AND TARGETS ON THE MINIMAP ONLY"
+                : MinimapArrows() == 2 ? L"NO ARROWS TO THE GANGS' PHONES: ONLY TO THE JOB'S TARGETS AND THE JOB CHOSEN IN JOBS"
+                                       : L"THE GAME'S ARROWS AS ALWAYS, WITH THE MINIMAP";
         case kGodMode:
             return L"NOTHING HURTS YOU";
         case kAllWeapons:
@@ -2266,6 +2281,9 @@ void Value(Id id, wchar_t* pOut)
         case kTouchControls:
             Format(pOut, kValueLength, L"%ls", Translate(kTouchModes[TouchControls()]));
             break;
+        case kMinimapOnly:
+            Format(pOut, kValueLength, L"%ls", Translate(kMinimapArrowModes[MinimapArrows()]));
+            break;
         case kTouchSize:
         case kTouchOpacity:
             swprintf(pOut, L"%d", Clamp(Screen(id), id == kTouchSize ? kMinTouchSize : kMinTouchOpacity,
@@ -2457,7 +2475,6 @@ void Change(Id id, s32 delta)
         case kGunEffects:
         case kBloodEffects:
         case kMinimap:
-        case kMinimapOnly:
         case kPauseMenu:
         case kGodMode:
         case kAllWeapons:
@@ -2637,6 +2654,9 @@ void Change(Id id, s32 delta)
             break;
         case kTouchControls:
             gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(TouchControls() + delta, 3));
+            break;
+        case kMinimapOnly:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(MinimapArrows() + delta, 3));
             break;
         case kTouchSize:
             gRegistry.Set_Screen_Setting(ScreenName(id), Clamp(Clamp(Screen(id), kMinTouchSize, kMaxTouchSize) / 10 * 10 + delta * 10,

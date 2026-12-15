@@ -480,6 +480,7 @@ bool HandleKey(s32 action, Player* pPlayer)
 #endif
         u8 sections[7];
         PortMenu::OfferStatistics(StatSections(sections));
+        PortMenu::OfferJobs();
         f32 top;
         f32 room;
         PortMenu::OnTranscript(&top, &room);

@@ -1,5 +1,6 @@
 #include "pause_modern.hpp"
 #if defined(GTA2_PORT_SDL)
+#include "jobs.hpp"
 #include "minimap.hpp"
 #include "minimap_internal.hpp"
 #include "settings.hpp"
@@ -208,14 +209,23 @@ struct Tabs
 };
 
 const f32 kTabGap = 18;
+// JOBS' tabs: a gang's icon before its name.
+const f32 kTabIcon = 20;
+
+bool JobsTabs()
+{
+    return PortMenu::ShownPanel() == PortMenu::kJobsPanel;
+}
+
 // Needs the frontend's style.
 void LayTabs(Tabs* pTabs)
 {
     pTabs->mCount = PortMenu::PanelTabs(pTabs->mNames, &pTabs->mOpen);
+    const f32 icon = JobsTabs() ? kTabIcon : 0;
     f32 total = 0;
     for (s32 i = 0; i < pTabs->mCount; i++)
     {
-        total += TextWidth(pTabs->mNames[i], 1.0f) + (i ? kTabGap : 0);
+        total += icon + TextWidth(pTabs->mNames[i], 1.0f) + (i ? kTabGap : 0);
     }
     const f32 room = PanelRight() - kPanelLeft - 24;
     pTabs->mSize = total > room ? room / total : 1.0f;
@@ -223,7 +233,7 @@ void LayTabs(Tabs* pTabs)
     for (s32 i = 0; i < pTabs->mCount; i++)
     {
         pTabs->mLeft[i] = x;
-        x += TextWidth(pTabs->mNames[i], 1.0f) * pTabs->mSize;
+        x += (icon + TextWidth(pTabs->mNames[i], 1.0f)) * pTabs->mSize;
         pTabs->mRight[i] = x;
         x += kTabGap * pTabs->mSize;
     }
@@ -239,6 +249,8 @@ const wchar_t* PanelTitle(PortMenu::Panel panel)
             return Tr(L"PROGRESS");
         case PortMenu::kMessagesPanel:
             return Tr(L"MESSAGES");
+        case PortMenu::kJobsPanel:
+            return Tr(L"JOBS");
         default:
             return PortMenu::Title();
     }
@@ -258,10 +270,30 @@ void DrawTabs(const Tabs& tabs, PortMenu::Panel panel)
         Text(PanelTitle(panel), kPanelLeft + 12, y, 1.0f, 0, PanelFocused() ? PortMenu::kRedRemap : 0);
         return;
     }
+    const f32 icon = JobsTabs() ? kTabIcon * tabs.mSize : 0;
     for (s32 i = 0; i < tabs.mCount; i++)
     {
         const bool open = i == tabs.mOpen;
-        Text(tabs.mNames[i], tabs.mLeft[i], y, tabs.mSize, 0, open && PanelFocused() ? PortMenu::kRedRemap : 0, !open);
+        Text(tabs.mNames[i], tabs.mLeft[i] + icon, y, tabs.mSize, 0, open && PanelFocused() ? PortMenu::kRedRemap : 0, !open);
+    }
+}
+
+// JOBS' tabs' gang icons, in the game's style.
+void DrawTabIcons(const Tabs& tabs)
+{
+    if (!JobsTabs())
+    {
+        return;
+    }
+    for (s32 i = 0; i < tabs.mCount; i++)
+    {
+        const Gang* pGang = PortJobs::GangAt(i);
+        if (pGang)
+        {
+            const f32 size = 16.0f * tabs.mSize;
+            PortMinimap::DrawGangIcon(PortMinimap::IconView(sScale), pGang->mArrowColour, X(tabs.mLeft[i] + size / 2),
+                                      Y(kPanelTop + kTabsHeight / 2), size);
+        }
     }
 }
 
@@ -636,6 +668,181 @@ void DrawProgress(bool texts)
     }
 }
 
+// JOBS: the gang's respect, then its jobs: those to take, those not yet with why, and those done. Drawn twice as
+// PROGRESS: the bar and phones in the game's style, then the texts.
+const f32 kJobRowStep = 21;
+const f32 kJobSectionStep = 17;
+
+struct JobRows
+{
+    s32 mCount;
+    s32 mJob[48];
+    f32 mTop[48];
+    s32 mSections;
+    s32 mSection[3]; // PortJobs::State
+    f32 mSectionTop[3];
+    f32 mRespectTop;
+};
+
+void LayJobs(JobRows* pRows)
+{
+    pRows->mCount = 0;
+    pRows->mSections = 0;
+    pRows->mRespectTop = kContentTop;
+    const Gang* pGang = PortJobs::GangAt(PortMenu::JobsTab());
+    f32 y = kContentTop + 26;
+    const PortJobs::State kOrder[3] = {PortJobs::kAvailable, PortJobs::kLocked, PortJobs::kPassed};
+    for (PortJobs::State state : kOrder)
+    {
+        bool header = false;
+        for (s32 j = 0; j < PortJobs::Count() && pRows->mCount < 48; j++)
+        {
+            const PortJobs::Job& job = PortJobs::Get(j);
+            if (job.mpGang != pGang || job.mState != state)
+            {
+                continue;
+            }
+            if (!header)
+            {
+                header = true;
+                y += pRows->mSections ? 6 : 0;
+                pRows->mSection[pRows->mSections] = state;
+                pRows->mSectionTop[pRows->mSections++] = y;
+                y += kJobSectionStep;
+            }
+            pRows->mJob[pRows->mCount] = j;
+            pRows->mTop[pRows->mCount++] = y;
+            y += kJobRowStep;
+        }
+    }
+}
+
+// Why a job is not to take yet: the job before it, else the respect it wants. A second job before it goes to pLine2,
+// "OR" first, else pLine2 is empty. pOut, pLine2: 160 characters.
+void LockedWhy(const PortJobs::Job& job, wchar_t* pOut, wchar_t* pLine2)
+{
+    pLine2[0] = 0;
+    if (job.mAfter[0] != PortJobs::kNoJob)
+    {
+        wchar_t first[64] = L"", second[64] = L"";
+        PortJobs::Title(job.mAfter[0], first, GTA2_COUNTOF(first));
+        swprintf(pOut, L"%ls %ls", Tr(L"AFTER"), first);
+        if (job.mAfter[1] != PortJobs::kNoJob && PortJobs::Title(job.mAfter[1], second, GTA2_COUNTOF(second)))
+        {
+            swprintf(pLine2, L"%ls %ls", Tr(L"OR"), second);
+        }
+        return;
+    }
+    swprintf(pOut, L"%ls %d / %d", Tr(L"RESPECT"), PortJobs::Respect(job.mpGang), job.mRespect);
+}
+
+void DrawJobs(bool texts)
+{
+    JobRows rows;
+    LayJobs(&rows);
+    const Gang* pGang = PortJobs::GangAt(PortMenu::JobsTab());
+    const f32 left = kPanelLeft + 16, right = PanelRight() - 16;
+    const s16 small = gFrontendFont6;
+    const bool focused = PanelFocused();
+    const s32 chosen = PortMenu::JobsChosen();
+    wchar_t text[160];
+
+    // The respect, as PROGRESS shows it.
+    const s32 respect = PortJobs::Respect(pGang);
+    if (texts)
+    {
+        Text(Tr(L"RESPECT"), left, rows.mRespectTop, kDetailSize, small, 0, true);
+        swprintf(text, respect > 0 ? L"+%d" : L"%d", respect);
+        TextRight(text, right, rows.mRespectTop, 0.85f);
+    }
+    else
+    {
+        RespectBar(left + 80, rows.mRespectTop + 5, right - 40, respect);
+    }
+
+    const wchar_t* const kSections[3] = {L"AVAILABLE", L"NOT YET", L"COMPLETE"};
+    for (s32 i = 0; i < rows.mSections && texts; i++)
+    {
+        Text(Tr(kSections[rows.mSection[i]]), left, rows.mSectionTop[i], kDetailSize, small, 0, true);
+    }
+    if (!rows.mCount && texts)
+    {
+        const wchar_t* pNone = Tr(L"NO JOBS");
+        Text(pNone, PanelCentre() - TextWidth(pNone, 1.0f) / 2, kContentTop + 40, 1.0f, 0, 0, true);
+    }
+    for (s32 r = 0; r < rows.mCount; r++)
+    {
+        const s32 j = rows.mJob[r];
+        const PortJobs::Job& job = PortJobs::Get(j);
+        const f32 y = rows.mTop[r];
+        const bool available = job.mState == PortJobs::kAvailable;
+        const bool marked = available && j == chosen;
+        f32 x = 0, yy = 0;
+        const bool waypoint = available && PortJobs::PhonePos(j, &x, &yy) && PortMinimap::WaypointAt(x, yy);
+        if (!texts)
+        {
+            if (marked)
+            {
+                Box(left - 6, y - 2, right + 6, y + kJobRowStep - 4, Rgba(1, 1, 1, focused ? 0.10f : 0.05f));
+                Box(left - 6, y - 2, left - 4, y + kJobRowStep - 4, Red(focused ? 1.0f : 0.5f));
+            }
+            PortMinimap::DrawPhone(PortMinimap::IconView(sScale * 0.8f), job.mColour, X(left + 6), Y(y + 8),
+                                   available ? 1.0f : 0.45f);
+            continue;
+        }
+        // The reason or the waypoint on the right, the title in what that leaves.
+        f32 titleRight = right;
+        if (job.mState == PortJobs::kLocked)
+        {
+            wchar_t line2[160];
+            LockedWhy(job, text, line2);
+            // Measured in the font it is drawn in, so every line ends on the panel's right edge, under the respect's.
+            const f32 limit = (right - left) * 0.5f;
+            const f32 wide = line2[0] && TextWidth(line2, 1.0f, small) > TextWidth(text, 1.0f, small) ? TextWidth(line2, 1.0f, small)
+                                                                                                    : TextWidth(text, 1.0f, small);
+            const f32 size = wide * 0.8f > limit && wide > 0 ? limit / wide : 0.8f;
+            titleRight -= wide * size + 10;
+            if (line2[0])
+            {
+                // Two jobs before it: one a line, in the row's height.
+                TextRight(text, right, y - 3, size, small, 0, true);
+                TextRight(line2, right, y + 7, size, small, 0, true);
+            }
+            else
+            {
+                TextRight(text, right, y + 2, size, small, 0, true);
+            }
+        }
+        else if (waypoint)
+        {
+            const wchar_t* pMark = Tr(L"WAYPOINT");
+            titleRight -= TextWidth(pMark, 0.8f, small) + 10;
+            TextRight(pMark, right, y + 2, 0.8f, small);
+        }
+        if (PortJobs::Title(j, text, GTA2_COUNTOF(text)))
+        {
+            const f32 titleLeft = left + 18;
+            Text(text, titleLeft, y, Fit(text, 1.0f, titleRight - titleLeft), 0, marked && focused ? PortMenu::kRedRemap : 0,
+                 !available);
+        }
+    }
+}
+
+// The job under the frame's point on JOBS' page, PortJobs::kNoJob if none.
+s32 JobAt(f32 x, f32 y)
+{
+    JobRows rows;
+    LayJobs(&rows);
+    for (s32 r = 0; r < rows.mCount && x >= kPanelLeft && x < PanelRight(); r++)
+    {
+        if (y >= rows.mTop[r] - 2 && y < rows.mTop[r] + kJobRowStep - 2)
+        {
+            return rows.mJob[r];
+        }
+    }
+    return PortJobs::kNoJob;
+}
+
 // The mouse, taken once a frame (port_TakeMouse): the column's lines, the tabs, the list's page; the map takes its own
 // with the frame's (DrawMap). True when it closed the menu.
 bool Mouse(const Hooks& hooks, const Column& column, const Tabs& tabs, f32 listScale, f32 frameX, f32 frameY, bool moved,
@@ -669,6 +876,11 @@ bool Mouse(const Hooks& hooks, const Column& column, const Tabs& tabs, f32 listS
             const PortMenu::Result result = PortMenu::ChangePanelTab(i, 0);
             return hooks.mApply(PortMenu::ColumnFocused() ? PortMenu::PointColumn(PortMenu::ColumnChosen(), true) : result);
         }
+    }
+    if (PortMenu::ShownPanel() == PortMenu::kJobsPanel && PanelFocused())
+    {
+        const s32 job = JobAt(x, y);
+        return job != PortJobs::kNoJob && (moved || leftClicks) ? hooks.mApply(PortMenu::PointJob(job, leftClicks > 0)) : false;
     }
     if (listOpen)
     {
@@ -733,6 +945,7 @@ void Draw(const Hooks& hooks)
     Box(kPanelLeft, kPanelTop, PanelRight(), kPanelBottom, Rgba(0.02f, 0.02f, 0.03f, 0.75f));
     Outline(kPanelLeft, kPanelTop, PanelRight(), kPanelBottom, 1, PanelFocused() ? Red(0.9f) : Rgba(1, 1, 1, 0.22f));
     DrawTabMarks(tabs);
+    DrawTabIcons(tabs);
     f32 messages = 0;
     switch (panel)
     {
@@ -741,6 +954,9 @@ void Draw(const Hooks& hooks)
             break;
         case PortMenu::kProgressPanel:
             DrawProgress(false);
+            break;
+        case PortMenu::kJobsPanel:
+            DrawJobs(false);
             break;
         case PortMenu::kMessagesPanel:
         {
@@ -765,6 +981,9 @@ void Draw(const Hooks& hooks)
             break;
         case PortMenu::kProgressPanel:
             DrawProgress(true);
+            break;
+        case PortMenu::kJobsPanel:
+            DrawJobs(true);
             break;
         case PortMenu::kMessagesPanel:
             if (messages <= 0)

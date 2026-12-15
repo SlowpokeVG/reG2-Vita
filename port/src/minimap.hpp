@@ -18,6 +18,9 @@ void Reset();
 void Draw();
 // The minimap drawn this frame with MINIMAP ONLY: the game's arrows are not.
 bool HidesArrows();
+// The minimap drawn this frame with MINIMAP ONLY on TARGET ONLY: the game's arrows to the gangs' phones are not, the
+// job's and the waypoint's are.
+bool HidesGangArrows();
 // Each logic step after the game's arrows: the places explored, the waypoint reached, the pins, and the arrow by the
 // player toward the MAP's waypoint, shown with the game's arrows (MINIMAP ONLY off, or without the minimap).
 void Update();
@@ -32,6 +35,9 @@ void CentreCityMap();
 void ZoomCityMap(s32 steps);
 // The waypoint at the MAP's middle, moved there, or cleared if it is there; both maps show it until the player reaches it.
 void ToggleCityWaypoint();
+// The pause menu's JOBS: the waypoint at a job's phone, or cleared if it is there already; true if set. WaypointAt: it is.
+bool ToggleJobWaypoint(f32 x, f32 y);
+bool WaypointAt(f32 x, f32 y);
 // By touch: the MAP dragged by dx, dy screen pixels, or zoomed by a factor (in above 1) keeping the place at x, y there.
 void PanCityMap(f32 dx, f32 dy);
 void PinchCityMap(f32 factor, f32 x, f32 y);
