@@ -100,6 +100,9 @@ enum Id
     // SUBTITLES' KEY WORDS ONLY: HIGHLIGHT COLOUR for a brief's key words only, also where the original highlights the
     // whole brief but them.
     kSubtitleKeyWords,
+    // GAME's PEDESTRIANS and TRAFFIC: how many times the original's walk and drive about for as much of the streets
+    kPedDensity,
+    kTrafficDensity,
     kCount,
     // Group titles in the pages' lists: the settings after one, up to the next, are under it.
     kSavesGroup,
@@ -208,6 +211,13 @@ s32 HighlightColour();
 s32 SubtitleOutline();
 bool SubtitleBox();
 bool SubtitleKeyWords();
+// PEDESTRIANS and TRAFFIC, how many times the original's walk and drive about for as much of the streets (net_hooks.hpp:
+// PortPedScale, PortTrafficLimit), in quarters: kMinDensity X1 (the original's) to kMaxDensity X2. Not in a network game
+// or a replay.
+const s32 kMinDensity = 4;
+const s32 kMaxDensity = 8;
+s32 PedDensity();
+s32 TrafficDensity();
 
 // CONTROLS: TWIN STICK moves and aims apart on foot (twin_stick.hpp).
 bool TwinStick();

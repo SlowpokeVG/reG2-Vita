@@ -200,7 +200,7 @@ shadows, the day and night cycle, twin stick controls, AUTOSAVE, RETRY JOBS and 
 keys, the mouse or a pad (Left and Right, or LB and RB, as the hint under it shows); every setting can
 be changed later. `GTA2_WELCOME=1` shows the screen again.
 
-OPTIONS has five pages: GAME (language, text speed, AUTOSAVE, RETRY JOBS, FRENZY RESPAWN, INFINITE LIVES, blood and BLOOD EFFECTS, lighting and the
+OPTIONS has five pages: GAME (language, text speed, AUTOSAVE, RETRY JOBS, FRENZY RESPAWN, INFINITE LIVES, blood and BLOOD EFFECTS, PEDESTRIANS and TRAFFIC, lighting and the
 day and night cycle), GRAPHICS, DISPLAY (full screen, frame rate, zoom, HUD), SOUND (the volumes, 3D sound and SUBTITLES) and CONTROLS.
 On GAME, BLOOD EFFECTS (`port_blood_effects`, on in ENHANCED, under BLOOD) adds blood the original design document asked for and the game
 never had. A car that kills a ped at speed keeps a little of its blood where it hit; new blood covers the oldest a drop
@@ -289,6 +289,24 @@ original draws them in the highlight's colour with the key words in the text's. 
 (`port_subtitle_key_words`) gives TEXT COLOUR to most of a brief's letters and HIGHLIGHT COLOUR to the rest, on
 whichever side of the `#`s they are, and is on at first; with GOLD, TEAL, OFF, OFF and OFF the briefs look as in the
 original.
+
+PEDESTRIANS and TRAFFIC (on GAME; `port_ped_density`, `port_traffic_density`, in quarters: 4 X1, the original's, to
+8 X2; not in a network game or a replay): the people and cars the original has, as dense in however much of the streets
+the view holds, times the setting. The original's limits are a count in its view whatever its size (a zone's walkers
+on screen, 16 traffic cars), so a wider screen or a zoom out had them thinner: they are scaled by the view's area over
+the original's 4:3 view at the default zoom (`PortViewScale` in `Source/Camera.cpp`, 1 to 16; the camera's rise with
+speed left out, as the original leaves it) and the setting (`PortPedScale`, `PortTrafficLimit` in
+`port/src/settings.cpp`). The traffic already spawns for the view's size; its limit is 128 at most and the people 400,
+the traffic's drivers among them. A trace at 960x544: at CAMERA ZOOM -6 the walkers on screen went from ~24 to 80 to
+138 and the traffic in view from ~4 to ~9.5 (2.2 at zoom 0: as dense). For them the port has more room than the
+original (`Source/Pool.hpp`): 600 people (200), 1200 chars (400), 512 cars (306), 6144 sprites (5031), 4096 sprites
+drawn a frame (1000), 256 cars' sprites with their damage or lights (48: with more cars in view each draw made one
+again and uploaded it), and its walkers counted past 255. Above the original's, PEDESTRIANS also fills the streets in
+view once at a level's start, before its first frames (`PortPrefillDummies` in `Source/Char_Pool.cpp`): the original's
+walkers appear only past the screen's edges and walk in, so the crowd took a while to come. The scripts, police and
+crews keep ~180 people, more than the original's ~144; what doesn't fit is still not created, and the log says so. The
+sprites drawn go in the same order as the original's, without its walk past every sprite at the same height for each
+one more (`port/src/sprite_tree.hpp`).
 
 Saves are kept per city, in `player/`:
 

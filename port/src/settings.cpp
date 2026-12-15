@@ -16,6 +16,7 @@
 #include "cSampleManager.hpp"
 #include "debug.hpp"
 #include "map_0x370.hpp"
+#include "net_hooks.hpp" // PEDESTRIANS and TRAFFIC: PortPedScale, PortTrafficLimit
 #include "languages.hpp"
 #include "registry.hpp"
 #include "root_sound.hpp"
@@ -58,6 +59,7 @@ const Id kGameSettings[] = {kLanguage, kTextSpeed, kExplodingScores, kBlood,
 #if defined(GTA2_PORT_SDL)
                             kBloodEffects,
 #endif
+                            kPedDensity, kTrafficDensity,
 #if defined(GTA2_UPDATE_CHECK)
                             kUpdateCheck,
 #endif
@@ -121,7 +123,8 @@ const wchar_t* const kNames[kCount] = {L"SOUND EFFECTS", L"MUSIC", L"3D SOUND", 
                                        L"FULL SCREEN", L"BRIGHTNESS", L"LIGHTING", L"EXPLODING SCORES", L"FRAME LIMIT",
                                        L"TRUE COLOUR", L"BLOOM", L"PIXEL LIGHTING", L"CAR HEADLIGHTS",
                                        L"VSYNC", L"DISPLAY MODE", L"CAMERA ZOOM", L"HUD SCALE", L"SAFE AREA", L"LIGHT EFFECTS", L"TEXTURE FILTERING", L"ANTI-ALIASING", L"SHADOWS", L"PRESET", L"CYCLE LENGTH", L"START TIME", L"CLOCK", L"CONTROLS", L"AIM CAMERA", L"STRAFE ANIMATION", L"VIBRATION", L"BLOOD", L"CHECK FOR UPDATES", L"SHOW FPS", L"AUTOSAVE", L"RETRY JOBS", L"FRENZY RESPAWN", L"INFINITE LIVES", L"AMBIENT OCCLUSION", L"FIRE EFFECTS", L"CROSSHAIR", L"MINIMAP", L"MINIMAP ONLY", L"MINIMAP STYLE", L"CAR CAMERA", L"CAR ZOOM", L"TOUCH CONTROLS", L"SIZE", L"OPACITY", L"ASPECT RATIO", L"GUN EFFECTS", L"BLOOD EFFECTS", L"PAUSE MENU", L"GOD MODE", L"ALL WEAPONS", L"KEEP WEAPONS", L"ENDLESS AMMO", L"DOUBLE DAMAGE", L"INVISIBILITY", L"NO LOSS IF BUSTED", L"FREE CAR SHOPS", L"OPEN ALL CITIES", L"ONLY ELVISES", L"MUGGERS EVERYWHERE", L"NAKED PEDS", L"MINI CARS", L"WHOLE MAP", L"FRENZY TIME", L"FRENZY TARGETS", L"MONEY", L"LIVES", L"MULTIPLIER", L"WANTED LEVEL", L"RESPECT", L"RESPECT", L"RESPECT",
-                                       L"TEXT COLOUR", L"HIGHLIGHT COLOUR", L"OUTLINE", L"BACKGROUND", L"KEY WORDS ONLY"};
+                                       L"TEXT COLOUR", L"HIGHLIGHT COLOUR", L"OUTLINE", L"BACKGROUND", L"KEY WORDS ONLY",
+                                       L"PEDESTRIANS", L"TRAFFIC"};
 const wchar_t* const kGroupNames[kGroupsEnd - kCount - 1] = {L"SAVES", L"DIFFICULTY", L"TIME OF DAY", L"LIGHTING", L"IMAGE", L"SCREEN", L"VIEW", L"HUD", L"TOUCH SCREEN",
                                                              L"PLAYER", L"STREETS", L"KILL FRENZIES", L"RESPECT", L"SUBTITLES"};
 
@@ -701,6 +704,10 @@ const Translation kTranslations[] = {
     {L"A DARK BOX BEHIND THE BRIEFS, FOR BRIGHT STREETS", NULL, "r2_462", {L"UN FOND SOMBRE DERRIERE LES MISSIONS", L"EIN DUNKLER KASTEN HINTER DEN AUFTRÄGEN", L"UN RIQUADRO SCURO DIETRO GLI INCARICHI", L"UN RECUADRO OSCURO TRAS LOS ENCARGOS"}},
     {L"THE HIGHLIGHT COLOUR FOR KEY WORDS ONLY, IN EVERY BRIEF", NULL, "r2_463", {L"LA COULEUR DES MOTS CLES POUR EUX SEULS, DANS CHAQUE MISSION", L"DIE HERVORHEBUNG NUR FÜR SCHLÜSSELWÖRTER, IN JEDEM AUFTRAG", L"IL COLORE EVIDENZIATO SOLO PER LE PAROLE CHIAVE, IN OGNI INCARICO", L"EL COLOR DE RESALTADO SOLO PARA LAS PALABRAS CLAVE, EN CADA ENCARGO"}},
     {L"AS IN 1999: SOME BRIEFS HIGHLIGHTED WHOLE BUT THEIR KEY WORDS", NULL, "r2_464", {L"COMME EN 1999: DES MISSIONS EN SURBRILLANCE SAUF LEURS MOTS CLES", L"WIE 1999: MANCHE AUFTRÄGE GANZ HERVORGEHOBEN, AUSSER DEN SCHLÜSSELWÖRTERN", L"COME NEL 1999: ALCUNI INCARICHI EVIDENZIATI INTERI TRANNE LE PAROLE CHIAVE", L"COMO EN 1999: ALGUNOS ENCARGOS RESALTADOS ENTEROS SALVO SUS PALABRAS CLAVE"}},
+    {L"PEDESTRIANS", NULL, "r2_465", {L"PIETONS", L"FUSSGÄNGER", L"PEDONI", L"PEATONES"}},
+    {L"TRAFFIC", NULL, "r2_466", {L"CIRCULATION", L"VERKEHR", L"TRAFFICO", L"TRÁFICO"}},
+    {L"PEOPLE IN THE STREETS, TIMES THE ORIGINAL'S. NOT IN A NETWORK GAME", NULL, "r2_467", {L"GENS DANS LES RUES, FOIS CEUX DE L'ORIGINAL. PAS EN RESEAU", L"LEUTE AUF DEN STRASSEN, MAL DIE DES ORIGINALS. NICHT IM NETZWERK", L"GENTE PER STRADA, VOLTE QUELLA DELL'ORIGINALE. NON IN RETE", L"GENTE EN LA CALLE, VECES LA DEL ORIGINAL. NO EN RED"}},
+    {L"CARS ON THE ROADS, TIMES THE ORIGINAL'S. NOT IN A NETWORK GAME", NULL, "r2_468", {L"VOITURES SUR LES ROUTES, FOIS CELLES DE L'ORIGINAL. PAS EN RESEAU", L"AUTOS AUF DEN STRASSEN, MAL DIE DES ORIGINALS. NICHT IM NETZWERK", L"AUTO PER STRADA, VOLTE QUELLE DELL'ORIGINALE. NON IN RETE", L"COCHES EN LA CALLE, VECES LOS DEL ORIGINAL. NO EN RED"}},
 };
 const s32 kNumTranslations = sizeof(kTranslations) / sizeof(kTranslations[0]);
 
@@ -912,6 +919,10 @@ const char* ScreenName(Id id)
             return "port_subtitle_box";
         case kSubtitleKeyWords:
             return "port_subtitle_key_words";
+        case kPedDensity:
+            return "port_ped_density";
+        case kTrafficDensity:
+            return "port_traffic_density";
         case kCarCamera:
             return "port_car_camera";
         case kCarZoom:
@@ -954,6 +965,10 @@ s32 ScreenDefault(Id id)
     if (id == kSubtitleKeyWords)
     {
         return 1;
+    }
+    if (id == kPedDensity || id == kTrafficDensity)
+    {
+        return kMinDensity;
     }
 #if defined(GTA2_PORT_SDL)
     if (id == kHudScale)
@@ -1702,6 +1717,16 @@ bool SubtitleKeyWords()
     return Screen(kSubtitleKeyWords) != 0;
 }
 
+s32 PedDensity()
+{
+    return Clamp(Screen(kPedDensity), kMinDensity, kMaxDensity);
+}
+
+s32 TrafficDensity()
+{
+    return Clamp(Screen(kTrafficDensity), kMinDensity, kMaxDensity);
+}
+
 bool SubtitleBox()
 {
 #if defined(GTA2_PORT_SDL)
@@ -2031,6 +2056,10 @@ const wchar_t* Help(Id id)
         case kSubtitleKeyWords:
             return Screen(id) ? L"THE HIGHLIGHT COLOUR FOR KEY WORDS ONLY, IN EVERY BRIEF"
                               : L"AS IN 1999: SOME BRIEFS HIGHLIGHTED WHOLE BUT THEIR KEY WORDS";
+        case kPedDensity:
+            return L"PEOPLE IN THE STREETS, TIMES THE ORIGINAL'S. NOT IN A NETWORK GAME";
+        case kTrafficDensity:
+            return L"CARS ON THE ROADS, TIMES THE ORIGINAL'S. NOT IN A NETWORK GAME";
         case kCarZoom:
             return L"IN A CAR, CAMERA ZOOM PLUS THESE STEPS: BELOW 0 SEES FURTHER";
         case kCarCamera:
@@ -2347,6 +2376,25 @@ void Value(Id id, wchar_t* pOut)
         case kPauseMenu:
             Format(pOut, kValueLength, L"%ls", Translate(Screen(id) ? L"MODERN" : L"CLASSIC"));
             break;
+        case kPedDensity:
+        case kTrafficDensity:
+        {
+            const s32 density = id == kPedDensity ? PedDensity() : TrafficDensity();
+            if (density == kMinDensity)
+            {
+                Format(pOut, kValueLength, L"%ls", Translate(L"ORIGINAL"));
+            }
+            else if (density % 4)
+            {
+                // In quarters: X1.25, X1.5, X1.75
+                Format(pOut, kValueLength, L"X%d.%d", density / 4, density % 4 == 2 ? 5 : density % 4 * 25);
+            }
+            else
+            {
+                Format(pOut, kValueLength, L"X%d", density / 4);
+            }
+            break;
+        }
         case kFrenzyTime:
         case kFrenzyTargets:
         {
@@ -2708,6 +2756,12 @@ void Change(Id id, s32 delta)
         case kSubtitleKeyWords:
             gRegistry.Set_Screen_Setting(ScreenName(id), Screen(id) ? 0 : 1);
             break;
+        case kPedDensity:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Clamp(PedDensity() + delta, kMinDensity, kMaxDensity));
+            break;
+        case kTrafficDensity:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Clamp(TrafficDensity() + delta, kMinDensity, kMaxDensity));
+            break;
         case kSubtitleColour:
             gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(SubtitleColour() + delta, kNumSubtitleColours));
             break;
@@ -2865,6 +2919,35 @@ Fix16 PortCameraZoom(Fix16 zoom)
 void PortSetNetworkCameraZoom(s32 step)
 {
     PortSettings::sNetworkZoomFactor = PortSettings::ZoomFactor(step);
+}
+
+// PEDESTRIANS and TRAFFIC: what spawns must be what it was on a network game's other ends and as a replay was recorded.
+s32 PortPedScale()
+{
+    if (bStartNetworkGame || PortSaves::Replaying())
+    {
+        return 256;
+    }
+    return static_cast<s32>(PortSettings::PedDensity() * 64 * PortViewScale() + 0.5f);
+}
+
+s32 PortTrafficScale()
+{
+    return bStartNetworkGame || PortSaves::Replaying() ? 256 : PortSettings::TrafficDensity() * 64;
+}
+
+// A trace of Downtown's traffic at 960x544, the original's 16 cars at CAMERA ZOOM 0 and -6 (a view 4.1 times as large):
+// about the same share of them in the view, 0.29 and 0.27, so as many more in the view as the limit's more. With the
+// limit scaled, -6 had 9.5 cars in the view to 0's 2.2, as dense; and no more at X2, where a try spawns every time.
+s32 PortTrafficLimit()
+{
+    const s32 limit = gPortTrafficCap * gPortSpawnPlayers;
+    if (bStartNetworkGame || PortSaves::Replaying())
+    {
+        return limit;
+    }
+    const s32 scaled = static_cast<s32>(limit * PortSettings::TrafficDensity() * 0.25f * PortViewScale() + 0.5f);
+    return scaled < limit ? limit : (scaled > kPortMaxTraffic ? kPortMaxTraffic : scaled);
 }
 
 // The camera decides where traffic spawns: a network game's ends and a replay's recording must have the same.
