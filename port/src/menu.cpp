@@ -55,6 +55,7 @@ enum Page
     kGraphicsPage,
     kDisplayPage,
     kSoundPage,
+    kCheatsPage,
     kControlsPage,
     kStatsPage,
     kTranscriptPage,
@@ -63,6 +64,7 @@ enum Page
     kLoadPage,
     kQuitPage,
     kPlayersPage,
+    kMoneyPage, // MONEY AND RESPECT, under CHEATS in a game
     kNumPages,
 };
 
@@ -83,8 +85,9 @@ enum Kind
     kReady,
     kVoteYes,
     kVoteNo,
-    // MODERN's column: SETTINGS, opening the page open last.
+    // MODERN's column: SETTINGS and CHEATS, opening the page or tab open last.
     kSettings,
+    kCheats,
 };
 
 struct Item
@@ -96,8 +99,9 @@ struct Item
 };
 
 const s32 kMaxItems = 21;
-const wchar_t* const kTitles[kNumPages] = {L"OPTIONS", L"GAME", L"GRAPHICS", L"DISPLAY", L"SOUND", L"CONTROLS", L"STATISTICS",
-                                           L"MISSION TRANSCRIPT", L"MAP", L"LOAD GAME", L"LOAD GAME", L"QUIT GAME", L"PLAYERS"};
+const wchar_t* const kTitles[kNumPages] = {L"OPTIONS", L"GAME", L"GRAPHICS", L"DISPLAY", L"SOUND", L"CHEATS", L"CONTROLS", L"STATISTICS",
+                                           L"MISSION TRANSCRIPT", L"MAP", L"LOAD GAME", L"LOAD GAME", L"QUIT GAME", L"PLAYERS",
+                                           L"MONEY AND RESPECT"};
 
 // The game's 12 controls; SCORES: held, a network game's scoreboard (compat/src/pad.cpp), its pad input Back; then the
 // radio's, which the pause menu takes (StationKey).
@@ -191,6 +195,7 @@ bool sDragging; // a slider's knob, with the left button held
 // open in it (no line chosen) and without hints.
 const Page kSettingsPages[] = {kGamePage, kGraphicsPage, kDisplayPage, kSoundPage, kControlsPage};
 Page sSettingsPage = kGamePage;
+s32 sCheatsTab;
 bool sPreview;
 bool sModernPanel;
 bool sModernTabs; // the hints' row has the tabs' keys
@@ -218,7 +223,7 @@ s32 SettingsPage(Item* pItems, const PortSettings::Id* pIds, s32 count)
         {
             pTitle = PortSettings::Name(pIds[i]);
         }
-        else
+        else if (PortSettings::Shown(pIds[i]) && n < kMaxItems - 1)
         {
             pItems[n++] = Item{kSetting, pIds[i], false, pTitle};
             pTitle = NULL;
@@ -244,6 +249,34 @@ bool IsSettingsPage(Page page)
         }
     }
     return false;
+}
+
+// CHEATS' groups: where each starts in its settings; with MONEY AND RESPECT, a tab after them while there is a player.
+s32 CheatGroups(s32* pStarts)
+{
+    s32 n = 0;
+    for (s32 i = 0; i < PortSettings::kNumCheatsSettings && n < kMaxTabs - 1; i++)
+    {
+        if (PortSettings::IsGroup(PortSettings::kCheatsSettings[i]))
+        {
+            pStarts[n++] = i;
+        }
+    }
+    return n;
+}
+
+bool MoneyTab()
+{
+    return PortSettings::Shown(PortSettings::kMoney);
+}
+
+// The page CHEATS opens: its tab open last, its first while MONEY AND RESPECT is not there.
+Page CheatsPage()
+{
+    s32 starts[kMaxTabs];
+    const s32 groups = CheatGroups(starts);
+    sCheatsTab = sCheatsTab > groups || (sCheatsTab == groups && !MoneyTab()) ? 0 : sCheatsTab;
+    return sCheatsTab == groups ? kMoneyPage : kCheatsPage;
 }
 
 s32 Items(Page page, Item* pItems)
@@ -297,12 +330,17 @@ s32 Items(Page page, Item* pItems)
             if (IsModern())
             {
                 pItems[n++] = Item{kSettings, 0, true};
+                pItems[n++] = Item{kCheats, 0, false};
                 pItems[n++] = Item{kQuit, 0, true};
                 break;
             }
             for (s32 page = sNetwork ? kGraphicsPage : kGamePage; page <= kControlsPage; page++)
             {
-                pItems[n++] = Item{kGoTo, page, inGame && (page == kGamePage || (sNetwork && page == kGraphicsPage))};
+                // No CHEATS in a network game, as the game's own cheats there (ClearDebugFlags).
+                if (page != kCheatsPage || !sNetwork)
+                {
+                    pItems[n++] = Item{kGoTo, page, inGame && (page == kGamePage || (sNetwork && page == kGraphicsPage))};
+                }
             }
             pItems[n++] = Item{inGame ? kQuit : kBack, 0, true};
             break;
@@ -314,6 +352,24 @@ s32 Items(Page page, Item* pItems)
             return SettingsPage(pItems, PortSettings::kDisplaySettings, PortSettings::kNumDisplaySettings);
         case kSoundPage:
             return SettingsPage(pItems, PortSettings::kSoundSettings, PortSettings::kNumSoundSettings);
+        case kCheatsPage:
+            // MODERN: the group of its tab, which names it.
+            if (IsModern())
+            {
+                s32 starts[kMaxTabs];
+                const s32 groups = CheatGroups(starts);
+                const s32 group = sCheatsTab < groups ? sCheatsTab : 0;
+                const s32 end = group + 1 < groups ? starts[group + 1] : PortSettings::kNumCheatsSettings;
+                return SettingsPage(pItems, PortSettings::kCheatsSettings + starts[group] + 1, end - starts[group] - 1);
+            }
+            // MONEY AND RESPECT over the cheats while there is a player to change.
+            if (PortSettings::Shown(PortSettings::kMoney))
+            {
+                pItems[n++] = Item{kGoTo, kMoneyPage, false};
+            }
+            return n + SettingsPage(pItems + n, PortSettings::kCheatsSettings, PortSettings::kNumCheatsSettings);
+        case kMoneyPage:
+            return SettingsPage(pItems, PortSettings::kMoneySettings, PortSettings::kNumMoneySettings);
         case kStatsPage:
         case kTranscriptPage:
         case kPlayersPage:
@@ -380,6 +436,8 @@ const wchar_t* EnglishName(const Item& item)
             return kTitles[item.mArg];
         case kSettings:
             return L"SETTINGS";
+        case kCheats:
+            return L"CHEATS";
         case kSetting:
             return PortSettings::Name(static_cast<PortSettings::Id>(item.mArg));
         case kBinding:
@@ -441,6 +499,11 @@ const wchar_t* ItemName(const Item& item)
     {
         PortSettings::Format(sName, kTextLength, Translate(L"BEFORE: %ls"), title);
         FitText(sName, sSaveNameWidth);
+        return sName;
+    }
+    // A gang's RESPECT by the gang's name.
+    if (item.mKind == kSetting && PortSettings::GangName(static_cast<PortSettings::Id>(item.mArg), sName, kTextLength))
+    {
         return sName;
     }
 #if defined(GTA2_PORT_SDL)
@@ -686,7 +749,7 @@ Result Back()
     {
         return kClosed;
     }
-    sPage = kMainPage;
+    sPage = sPage == kMoneyPage && !IsModern() ? kCheatsPage : kMainPage;
     return kWentBack;
 }
 
@@ -1866,6 +1929,9 @@ Result HandleInput(Input input)
                 case kSettings:
                     GoTo(sSettingsPage);
                     return kEntered;
+                case kCheats:
+                    GoTo(CheatsPage());
+                    return kEntered;
                 case kSetting:
                     if (!IsEnabled(item))
                     {
@@ -2249,6 +2315,8 @@ bool Opens(const Item& item, Page page)
             return item.mArg == page || (item.mArg == kLoadPage && page == kSavesPage);
         case kSettings:
             return IsSettingsPage(page);
+        case kCheats:
+            return page == kCheatsPage || page == kMoneyPage;
         case kQuit:
             return page == kQuitPage;
         default:
@@ -2258,7 +2326,8 @@ bool Opens(const Item& item, Page page)
 
 bool IsListPage(Page page)
 {
-    return IsSettingsPage(page) || page == kSavesPage || page == kLoadPage || page == kQuitPage;
+    return IsSettingsPage(page) || page == kCheatsPage || page == kMoneyPage || page == kSavesPage || page == kLoadPage ||
+        page == kQuitPage;
 }
 
 Item ChosenLine()
@@ -2269,16 +2338,24 @@ Item ChosenLine()
     return chosen >= 0 && chosen < count ? items[chosen] : Item{kResume, 0, false};
 }
 
-// The page the panel's list shows: the one open, or the one a chosen SETTINGS line opens; kNumPages if none.
+// The page the panel's list shows: the one open, or the one a chosen SETTINGS or CHEATS line opens; kNumPages if none.
 Page ListPage()
 {
     if (IsListPage(sPage))
     {
         return sPage;
     }
-    if (sPage == kMainPage && ChosenLine().mKind == kSettings)
+    if (sPage == kMainPage)
     {
-        return sSettingsPage;
+        const Item item = ChosenLine();
+        if (item.mKind == kSettings)
+        {
+            return sSettingsPage;
+        }
+        if (item.mKind == kCheats)
+        {
+            return CheatsPage();
+        }
     }
     return kNumPages;
 }
@@ -2315,7 +2392,7 @@ Panel ShownPanel()
     if (page == kMainPage)
     {
         const Item item = ChosenLine();
-        if (item.mKind == kSettings)
+        if (item.mKind == kSettings || item.mKind == kCheats)
         {
             return kListPanel;
         }
@@ -2455,6 +2532,20 @@ s32 PanelTabs(const wchar_t** pNames, s32* pOpen)
             pNames[n++] = Translate(kTitles[settings]);
         }
     }
+    else if (page == kCheatsPage || page == kMoneyPage)
+    {
+        s32 starts[kMaxTabs];
+        const s32 groups = CheatGroups(starts);
+        for (s32 g = 0; g < groups; g++)
+        {
+            pNames[n++] = Translate(PortSettings::Name(PortSettings::kCheatsSettings[starts[g]]));
+        }
+        if (MoneyTab())
+        {
+            pNames[n++] = Translate(kTitles[kMoneyPage]);
+        }
+        *pOpen = page == kMoneyPage ? groups : sCheatsTab;
+    }
     return n;
 }
 
@@ -2480,6 +2571,14 @@ Result ChangePanelTab(s32 tab, s32 step)
         if (onPage)
         {
             GoTo(sSettingsPage);
+        }
+    }
+    else
+    {
+        sCheatsTab = tab;
+        if (onPage)
+        {
+            GoTo(CheatsPage());
         }
     }
     return (step ? step < 0 : tab < open) ? kLowered : kRaised;
