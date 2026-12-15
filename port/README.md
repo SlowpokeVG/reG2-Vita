@@ -201,7 +201,7 @@ keys, the mouse or a pad (Left and Right, or LB and RB, as the hint under it sho
 be changed later. `GTA2_WELCOME=1` shows the screen again.
 
 OPTIONS has five pages: GAME (language, text speed, AUTOSAVE, RETRY JOBS, FRENZY RESPAWN, INFINITE LIVES, blood and BLOOD EFFECTS, lighting and the
-day and night cycle), GRAPHICS, DISPLAY (full screen, frame rate, zoom, HUD), SOUND and CONTROLS.
+day and night cycle), GRAPHICS, DISPLAY (full screen, frame rate, zoom, HUD), SOUND (the volumes, 3D sound and SUBTITLES) and CONTROLS.
 On GAME, BLOOD EFFECTS (`port_blood_effects`, on in ENHANCED, under BLOOD) adds blood the original design document asked for and the game
 never had. A car that kills a ped at speed keeps a little of its blood where it hit; new blood covers the oldest a drop
 at a time, and a respray or a repair washes it off. Tyres and feet that go through a pool of blood leave a short red
@@ -276,6 +276,19 @@ In a game, MONEY AND RESPECT (a page of CHEATS) changes the player's at once, wh
 DANISGOD and MADEMAN set them as a level starts: MONEY ($0 to $9,999,999, in steps that grow), LIVES (0 to 99),
 MULTIPLIER (1 to 99), WANTED LEVEL (0 to 6 cop heads; the original has no code for it) and RESPECT for each of the
 level's gangs, named and ordered as the HUD's bars (-100 to 100 in tens).
+SOUND's SUBTITLES (`subtitles.cpp`) are for the job briefs at the bottom of the screen. TEXT COLOUR
+(`port_subtitle_colour`) and HIGHLIGHT COLOUR (`port_highlight_colour`, the words between `#`s) each take one of the
+font's 10 colours, alike in every city's style: GOLD (its own, the original's text), TEAL (its first remap, the
+original's highlight), PURPLE, GREEN, BLUE, ORANGE, RED, GREY, YELLOW and PINK, and each also BRIGHT: the letters drawn
+a second time, added, so twice their colour as far as white. OUTLINE (`port_subtitle_outline`) draws the letters in
+black first, a pixel down and right (SHADOW) or on the four diagonals (OUTLINE), a whole screen pixel or more; the SDL
+renderer draws a letter's copies in one draw (`port_DrawQuadCopies`). BACKGROUND (`port_subtitle_box`, SDL builds)
+puts a box of black at 60% behind the face and the text. 204 of the 713 English briefs with a `#` are one highlight
+with their key words out of it ("#Apart from neutral areas like this one, ... the #Zaibatsu# in grey, ...#"): the
+original draws them in the highlight's colour with the key words in the text's. KEY WORDS ONLY
+(`port_subtitle_key_words`) gives TEXT COLOUR to most of a brief's letters and HIGHLIGHT COLOUR to the rest, on
+whichever side of the `#`s they are, and is on at first; with GOLD, TEAL, OFF, OFF and OFF the briefs look as in the
+original.
 
 Saves are kept per city, in `player/`:
 

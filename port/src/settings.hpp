@@ -91,6 +91,15 @@ enum Id
     kRespect1,
     kRespect2,
     kRespect3,
+    // SOUND's SUBTITLES, the job briefs at the bottom of the screen (subtitles.hpp): the colour of their text and of their
+    // highlighted words, of the font's own and its remaps; a shadow or an outline; a dark box behind them.
+    kSubtitleColour,
+    kHighlightColour,
+    kSubtitleOutline,
+    kSubtitleBox,
+    // SUBTITLES' KEY WORDS ONLY: HIGHLIGHT COLOUR for a brief's key words only, also where the original highlights the
+    // whole brief but them.
+    kSubtitleKeyWords,
     kCount,
     // Group titles in the pages' lists: the settings after one, up to the next, are under it.
     kSavesGroup,
@@ -106,6 +115,7 @@ enum Id
     kStreetsGroup,
     kFrenziesGroup,
     kRespectGroup,
+    kSubtitlesGroup,
     kGroupsEnd,
 };
 
@@ -190,6 +200,14 @@ s32 MinimapArrows();
 s32 MinimapSkin();
 // PAUSE MENU on MODERN: the pause menu over the game with the map, PROGRESS and tabs (pause_modern.cpp).
 bool ModernPauseMenu();
+// SUBTITLES: TEXT COLOUR and HIGHLIGHT COLOUR, twice the font's 10 colours (its own, then its remaps 0 to 8), each as it is
+// and then bright: colour / 2 the font's, colour % 2 bright; OUTLINE 0 none, 1 a shadow, 2 an outline; BACKGROUND.
+const s32 kNumSubtitleColours = 20;
+s32 SubtitleColour();
+s32 HighlightColour();
+s32 SubtitleOutline();
+bool SubtitleBox();
+bool SubtitleKeyWords();
 
 // CONTROLS: TWIN STICK moves and aims apart on foot (twin_stick.hpp).
 bool TwinStick();

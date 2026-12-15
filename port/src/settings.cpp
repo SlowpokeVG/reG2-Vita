@@ -95,10 +95,14 @@ const Id kDisplaySettings[] = {kScreenGroup, kFullScreen, kFrameLimit, kShowFps,
 #endif
 const s32 kNumGraphicsSettings = sizeof(kGraphicsSettings) / sizeof(kGraphicsSettings[0]);
 const s32 kNumDisplaySettings = sizeof(kDisplaySettings) / sizeof(kDisplaySettings[0]);
+// SUBTITLES: the job briefs at the bottom of the screen; the box only with the SDL renderer.
 #if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
-const Id kSoundSettings[] = {kSfxVolume, kMusicVolume};
+const Id kSoundSettings[] = {kSfxVolume, kMusicVolume, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleKeyWords, kSubtitleOutline, kSubtitleBox};
+#elif defined(GTA2_PORT_SDL)
+const Id kSoundSettings[] = {kSfxVolume, kMusicVolume, k3dSound, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleKeyWords, kSubtitleOutline, kSubtitleBox};
 #else
-const Id kSoundSettings[] = {kSfxVolume, kMusicVolume, k3dSound};
+const Id kSoundSettings[] = {kSfxVolume, kMusicVolume, k3dSound, kSubtitlesGroup, kSubtitleColour, kHighlightColour, kSubtitleKeyWords,
+                             kSubtitleOutline};
 #endif
 const s32 kNumSoundSettings = sizeof(kSoundSettings) / sizeof(kSoundSettings[0]);
 // CHEATS, its groups its tabs in the MODERN pause menu; not in a network game (menu.cpp).
@@ -116,9 +120,10 @@ namespace
 const wchar_t* const kNames[kCount] = {L"SOUND EFFECTS", L"MUSIC", L"3D SOUND", L"TEXT SPEED", L"LANGUAGE",
                                        L"FULL SCREEN", L"BRIGHTNESS", L"LIGHTING", L"EXPLODING SCORES", L"FRAME LIMIT",
                                        L"TRUE COLOUR", L"BLOOM", L"PIXEL LIGHTING", L"CAR HEADLIGHTS",
-                                       L"VSYNC", L"DISPLAY MODE", L"CAMERA ZOOM", L"HUD SCALE", L"SAFE AREA", L"LIGHT EFFECTS", L"TEXTURE FILTERING", L"ANTI-ALIASING", L"SHADOWS", L"PRESET", L"CYCLE LENGTH", L"START TIME", L"CLOCK", L"CONTROLS", L"AIM CAMERA", L"STRAFE ANIMATION", L"VIBRATION", L"BLOOD", L"CHECK FOR UPDATES", L"SHOW FPS", L"AUTOSAVE", L"RETRY JOBS", L"FRENZY RESPAWN", L"INFINITE LIVES", L"AMBIENT OCCLUSION", L"FIRE EFFECTS", L"CROSSHAIR", L"MINIMAP", L"MINIMAP ONLY", L"MINIMAP STYLE", L"CAR CAMERA", L"CAR ZOOM", L"TOUCH CONTROLS", L"SIZE", L"OPACITY", L"ASPECT RATIO", L"GUN EFFECTS", L"BLOOD EFFECTS", L"PAUSE MENU", L"GOD MODE", L"ALL WEAPONS", L"KEEP WEAPONS", L"ENDLESS AMMO", L"DOUBLE DAMAGE", L"INVISIBILITY", L"NO LOSS IF BUSTED", L"FREE CAR SHOPS", L"OPEN ALL CITIES", L"ONLY ELVISES", L"MUGGERS EVERYWHERE", L"NAKED PEDS", L"MINI CARS", L"WHOLE MAP", L"FRENZY TIME", L"FRENZY TARGETS", L"MONEY", L"LIVES", L"MULTIPLIER", L"WANTED LEVEL", L"RESPECT", L"RESPECT", L"RESPECT"};
+                                       L"VSYNC", L"DISPLAY MODE", L"CAMERA ZOOM", L"HUD SCALE", L"SAFE AREA", L"LIGHT EFFECTS", L"TEXTURE FILTERING", L"ANTI-ALIASING", L"SHADOWS", L"PRESET", L"CYCLE LENGTH", L"START TIME", L"CLOCK", L"CONTROLS", L"AIM CAMERA", L"STRAFE ANIMATION", L"VIBRATION", L"BLOOD", L"CHECK FOR UPDATES", L"SHOW FPS", L"AUTOSAVE", L"RETRY JOBS", L"FRENZY RESPAWN", L"INFINITE LIVES", L"AMBIENT OCCLUSION", L"FIRE EFFECTS", L"CROSSHAIR", L"MINIMAP", L"MINIMAP ONLY", L"MINIMAP STYLE", L"CAR CAMERA", L"CAR ZOOM", L"TOUCH CONTROLS", L"SIZE", L"OPACITY", L"ASPECT RATIO", L"GUN EFFECTS", L"BLOOD EFFECTS", L"PAUSE MENU", L"GOD MODE", L"ALL WEAPONS", L"KEEP WEAPONS", L"ENDLESS AMMO", L"DOUBLE DAMAGE", L"INVISIBILITY", L"NO LOSS IF BUSTED", L"FREE CAR SHOPS", L"OPEN ALL CITIES", L"ONLY ELVISES", L"MUGGERS EVERYWHERE", L"NAKED PEDS", L"MINI CARS", L"WHOLE MAP", L"FRENZY TIME", L"FRENZY TARGETS", L"MONEY", L"LIVES", L"MULTIPLIER", L"WANTED LEVEL", L"RESPECT", L"RESPECT", L"RESPECT",
+                                       L"TEXT COLOUR", L"HIGHLIGHT COLOUR", L"OUTLINE", L"BACKGROUND", L"KEY WORDS ONLY"};
 const wchar_t* const kGroupNames[kGroupsEnd - kCount - 1] = {L"SAVES", L"DIFFICULTY", L"TIME OF DAY", L"LIGHTING", L"IMAGE", L"SCREEN", L"VIEW", L"HUD", L"TOUCH SCREEN",
-                                                             L"PLAYER", L"STREETS", L"KILL FRENZIES", L"RESPECT"};
+                                                             L"PLAYER", L"STREETS", L"KILL FRENZIES", L"RESPECT", L"SUBTITLES"};
 
 struct Language
 {
@@ -139,6 +144,12 @@ const s32 kTextureFilterValues[] = {0, 2, 3, 4};
 const s32 kNumTextureFilters = sizeof(kTextureFilters) / sizeof(kTextureFilters[0]);
 // In the order of PortMinimap's kSkins (minimap.cpp).
 const wchar_t* const kMinimapSkins[] = {L"SCANNER", L"RADAR"};
+// SUBTITLES' colours: the font's own (the original's text) and its 9 remaps (the first, the original's highlight), alike in
+// every city's style.
+const wchar_t* const kSubtitleColours[kNumSubtitleColours / 2] = {L"GOLD", L"TEAL", L"PURPLE", L"GREEN", L"BLUE",
+                                                                  L"ORANGE", L"RED", L"GREY", L"YELLOW", L"PINK"};
+const wchar_t* const kSubtitleOutlines[] = {L"OFF", L"SHADOW", L"OUTLINE"};
+const s32 kNumSubtitleOutlines = sizeof(kSubtitleOutlines) / sizeof(kSubtitleOutlines[0]);
 const s32 kNumMinimapSkins = sizeof(kMinimapSkins) / sizeof(kMinimapSkins[0]);
 // In the order of PortCarCameraMode.
 const wchar_t* const kCarCameras[] = {L"ORIGINAL", L"CENTRED", L"LOCKED"};
@@ -664,6 +675,32 @@ const Translation kTranslations[] = {
     {L"OFF THE STREETS FOR NOW", NULL, "r2_436", {L"RETIRÉE DES RUES POUR L'INSTANT", L"VORERST NICHT AUF DEN STRASSEN", L"PER ORA FUORI DALLE STRADE", L"FUERA DE LAS CALLES POR AHORA"}},
     {L"POLICE CAR", NULL, "r2_437", {L"VOITURE DE POLICE", L"POLIZEIAUTO", L"AUTO DELLA POLIZIA", L"COCHE DE POLICÍA"}},
     {L"FOUND IN", NULL, "r2_438", {L"SE TROUVE À", L"ZU FINDEN IN", L"SI TROVA IN", L"SE ENCUENTRA EN"}},
+    {L"TEXT COLOUR", NULL, "r2_439", {L"COULEUR DU TEXTE", L"TEXTFARBE", L"COLORE TESTO", L"COLOR DEL TEXTO"}},
+    {L"HIGHLIGHT COLOUR", NULL, "r2_440", {L"COULEUR DES MOTS CLES", L"HERVORHEBUNG", L"COLORE EVIDENZIATO", L"COLOR DE RESALTADO"}},
+    {L"OUTLINE", NULL, "r2_441", {L"CONTOUR", L"KONTUR", L"CONTORNO", L"CONTORNO"}},
+    {L"BACKGROUND", NULL, "r2_442", {L"FOND", L"HINTERGRUND", L"SFONDO", L"FONDO"}},
+    {L"KEY WORDS ONLY", NULL, "r2_443", {L"MOTS CLES SEULS", L"NUR SCHLÜSSELWÖRTER", L"SOLO PAROLE CHIAVE", L"SOLO PALABRAS CLAVE"}},
+    {L"SUBTITLES", NULL, "r2_444", {L"SOUS-TITRES", L"UNTERTITEL", L"SOTTOTITOLI", L"SUBTÍTULOS"}},
+    {L"GOLD", NULL, "r2_445", {L"OR", L"GOLD", L"ORO", L"ORO"}},
+    {L"TEAL", NULL, "r2_446", {L"TURQUOISE", L"TÜRKIS", L"VERDE ACQUA", L"TURQUESA"}},
+    {L"PURPLE", NULL, "r2_447", {L"VIOLET", L"LILA", L"VIOLA", L"MORADO"}},
+    {L"GREEN", NULL, "r2_448", {L"VERT", L"GRÜN", L"VERDE", L"VERDE"}},
+    {L"BLUE", NULL, "r2_449", {L"BLEU", L"BLAU", L"BLU", L"AZUL"}},
+    {L"ORANGE", NULL, "r2_450", {L"ORANGE", L"ORANGE", L"ARANCIONE", L"NARANJA"}},
+    {L"RED", NULL, "r2_451", {L"ROUGE", L"ROT", L"ROSSO", L"ROJO"}},
+    {L"GREY", NULL, "r2_452", {L"GRIS", L"GRAU", L"GRIGIO", L"GRIS"}},
+    {L"YELLOW", NULL, "r2_453", {L"JAUNE", L"GELB", L"GIALLO", L"AMARILLO"}},
+    {L"PINK", NULL, "r2_454", {L"ROSE", L"ROSA", L"ROSA", L"ROSA"}},
+    {L"SHADOW", NULL, "r2_455", {L"OMBRE", L"SCHATTEN", L"OMBRA", L"SOMBRA"}},
+    {L"BRIGHT %ls", NULL, "r2_456", {L"%ls VIF", L"HELLES %ls", L"%ls VIVO", L"%ls VIVO"}},
+    {L"THE COLOUR OF THE JOB BRIEFS AT THE BOTTOM OF THE SCREEN", NULL, "r2_457", {L"LA COULEUR DES MISSIONS EN BAS DE L'ECRAN", L"DIE FARBE DER AUFTRÄGE UNTEN IM BILD", L"IL COLORE DEGLI INCARICHI IN BASSO", L"EL COLOR DE LOS ENCARGOS ABAJO EN LA PANTALLA"}},
+    {L"THE COLOUR OF THE WORDS THE BRIEFS HIGHLIGHT", NULL, "r2_458", {L"LA COULEUR DES MOTS MIS EN VALEUR", L"DIE FARBE DER HERVORGEHOBENEN WÖRTER", L"IL COLORE DELLE PAROLE EVIDENZIATE", L"EL COLOR DE LAS PALABRAS RESALTADAS"}},
+    {L"THE BRIEFS' LETTERS AS IN 1999", NULL, "r2_459", {L"LES LETTRES COMME EN 1999", L"DIE BUCHSTABEN WIE 1999", L"LE LETTERE COME NEL 1999", L"LAS LETRAS COMO EN 1999"}},
+    {L"A DARK SHADOW UNDER THE BRIEFS' LETTERS", NULL, "r2_460", {L"UNE OMBRE SOMBRE SOUS LES LETTRES", L"EIN DUNKLER SCHATTEN UNTER DEN BUCHSTABEN", L"UN'OMBRA SCURA SOTTO LE LETTERE", L"UNA SOMBRA OSCURA BAJO LAS LETRAS"}},
+    {L"A DARK OUTLINE AROUND THE BRIEFS' LETTERS", NULL, "r2_461", {L"UN CONTOUR SOMBRE AUTOUR DES LETTRES", L"EINE DUNKLE KONTUR UM DIE BUCHSTABEN", L"UN CONTORNO SCURO INTORNO ALLE LETTERE", L"UN CONTORNO OSCURO ALREDEDOR DE LAS LETRAS"}},
+    {L"A DARK BOX BEHIND THE BRIEFS, FOR BRIGHT STREETS", NULL, "r2_462", {L"UN FOND SOMBRE DERRIERE LES MISSIONS", L"EIN DUNKLER KASTEN HINTER DEN AUFTRÄGEN", L"UN RIQUADRO SCURO DIETRO GLI INCARICHI", L"UN RECUADRO OSCURO TRAS LOS ENCARGOS"}},
+    {L"THE HIGHLIGHT COLOUR FOR KEY WORDS ONLY, IN EVERY BRIEF", NULL, "r2_463", {L"LA COULEUR DES MOTS CLES POUR EUX SEULS, DANS CHAQUE MISSION", L"DIE HERVORHEBUNG NUR FÜR SCHLÜSSELWÖRTER, IN JEDEM AUFTRAG", L"IL COLORE EVIDENZIATO SOLO PER LE PAROLE CHIAVE, IN OGNI INCARICO", L"EL COLOR DE RESALTADO SOLO PARA LAS PALABRAS CLAVE, EN CADA ENCARGO"}},
+    {L"AS IN 1999: SOME BRIEFS HIGHLIGHTED WHOLE BUT THEIR KEY WORDS", NULL, "r2_464", {L"COMME EN 1999: DES MISSIONS EN SURBRILLANCE SAUF LEURS MOTS CLES", L"WIE 1999: MANCHE AUFTRÄGE GANZ HERVORGEHOBEN, AUSSER DEN SCHLÜSSELWÖRTERN", L"COME NEL 1999: ALCUNI INCARICHI EVIDENZIATI INTERI TRANNE LE PAROLE CHIAVE", L"COMO EN 1999: ALGUNOS ENCARGOS RESALTADOS ENTEROS SALVO SUS PALABRAS CLAVE"}},
 };
 const s32 kNumTranslations = sizeof(kTranslations) / sizeof(kTranslations[0]);
 
@@ -865,6 +902,16 @@ const char* ScreenName(Id id)
             return "port_minimap_only";
         case kMinimapSkin:
             return "port_minimap_skin";
+        case kSubtitleColour:
+            return "port_subtitle_colour";
+        case kHighlightColour:
+            return "port_highlight_colour";
+        case kSubtitleOutline:
+            return "port_subtitle_outline";
+        case kSubtitleBox:
+            return "port_subtitle_box";
+        case kSubtitleKeyWords:
+            return "port_subtitle_key_words";
         case kCarCamera:
             return "port_car_camera";
         case kCarZoom:
@@ -897,6 +944,16 @@ s32 ScreenDefault(Id id)
     if (id == kFrameLimit)
     {
         return 60;
+    }
+    // The original's highlight: the font's first remap.
+    if (id == kHighlightColour)
+    {
+        return 2;
+    }
+    // The briefs wrapped whole in '#' with their key words in the text colour read better turned round.
+    if (id == kSubtitleKeyWords)
+    {
+        return 1;
     }
 #if defined(GTA2_PORT_SDL)
     if (id == kHudScale)
@@ -1625,6 +1682,35 @@ bool ModernPauseMenu()
 #endif
 }
 
+s32 SubtitleColour()
+{
+    return Clamp(Screen(kSubtitleColour), 0, kNumSubtitleColours - 1);
+}
+
+s32 HighlightColour()
+{
+    return Clamp(Screen(kHighlightColour), 0, kNumSubtitleColours - 1);
+}
+
+s32 SubtitleOutline()
+{
+    return Clamp(Screen(kSubtitleOutline), 0, kNumSubtitleOutlines - 1);
+}
+
+bool SubtitleKeyWords()
+{
+    return Screen(kSubtitleKeyWords) != 0;
+}
+
+bool SubtitleBox()
+{
+#if defined(GTA2_PORT_SDL)
+    return Screen(kSubtitleBox) != 0;
+#else
+    return false;
+#endif
+}
+
 s32 MinimapSkin()
 {
     return Clamp(Screen(kMinimapSkin), 0, kNumMinimapSkins - 1);
@@ -1930,6 +2016,21 @@ const wchar_t* Help(Id id)
             return Screen(id) ? L"OVER THE GAME, WITH THE MAP, PROGRESS AND TABS" : L"THE PAUSE MENU AS A LIST, AS BEFORE";
         case kMinimapSkin:
             return MinimapSkin() ? L"A PLAIN ROUND RADAR, AS IN GTA3" : L"A POLICE SCANNER IN THE STYLE OF THE HUD";
+        case kSubtitleColour:
+            return L"THE COLOUR OF THE JOB BRIEFS AT THE BOTTOM OF THE SCREEN";
+        case kHighlightColour:
+            return L"THE COLOUR OF THE WORDS THE BRIEFS HIGHLIGHT";
+        case kSubtitleOutline:
+        {
+            static const wchar_t* const kHelp[] = {L"THE BRIEFS' LETTERS AS IN 1999", L"A DARK SHADOW UNDER THE BRIEFS' LETTERS",
+                                                   L"A DARK OUTLINE AROUND THE BRIEFS' LETTERS"};
+            return kHelp[SubtitleOutline()];
+        }
+        case kSubtitleBox:
+            return L"A DARK BOX BEHIND THE BRIEFS, FOR BRIGHT STREETS";
+        case kSubtitleKeyWords:
+            return Screen(id) ? L"THE HIGHLIGHT COLOUR FOR KEY WORDS ONLY, IN EVERY BRIEF"
+                              : L"AS IN 1999: SOME BRIEFS HIGHLIGHTED WHOLE BUT THEIR KEY WORDS";
         case kCarZoom:
             return L"IN A CAR, CAMERA ZOOM PLUS THESE STEPS: BELOW 0 SEES FURTHER";
         case kCarCamera:
@@ -2302,6 +2403,24 @@ void Value(Id id, wchar_t* pOut)
             }
             break;
         }
+        case kSubtitleColour:
+        case kHighlightColour:
+        {
+            const s32 colour = id == kSubtitleColour ? SubtitleColour() : HighlightColour();
+            const wchar_t* pName = Translate(kSubtitleColours[colour / 2]);
+            if (colour % 2)
+            {
+                Format(pOut, kValueLength, Translate(L"BRIGHT %ls"), pName);
+            }
+            else
+            {
+                Format(pOut, kValueLength, L"%ls", pName);
+            }
+            break;
+        }
+        case kSubtitleOutline:
+            Format(pOut, kValueLength, L"%ls", Translate(kSubtitleOutlines[SubtitleOutline()]));
+            break;
         case kTouchControls:
             Format(pOut, kValueLength, L"%ls", Translate(kTouchModes[TouchControls()]));
             break;
@@ -2585,6 +2704,19 @@ void Change(Id id, s32 delta)
             }
             break;
         }
+        case kSubtitleBox:
+        case kSubtitleKeyWords:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Screen(id) ? 0 : 1);
+            break;
+        case kSubtitleColour:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(SubtitleColour() + delta, kNumSubtitleColours));
+            break;
+        case kHighlightColour:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(HighlightColour() + delta, kNumSubtitleColours));
+            break;
+        case kSubtitleOutline:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Wrap(SubtitleOutline() + delta, kNumSubtitleOutlines));
+            break;
         case kInfiniteLives:
             gRegistry.Set_Screen_Setting(ScreenName(id), Screen(id) ? 0 : 1);
             // In a game at once; a network game keeps its cleared debug flags, a replay those it was recorded with.
