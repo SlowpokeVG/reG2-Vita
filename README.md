@@ -71,16 +71,32 @@ What this fork adds to reG2:
     Square clears one.
   - TOUCH LOOK (off at first): drag the front screen to look around, on foot or driving.
   - The player's name typed on the Vita's own keyboard, and the Vita's buttons pictured in every menu.
+<p align="center">
+  <img src="docs/images/vita/pause_controls.png" alt="The pause menu: Controls">
+</p>
+
 - **A 16:9 main menu**, in new pictures drawn from the original's: the photo at the left, the logo in the middle,
   the bars out to the edge. DISPLAY, MAIN MENU: ORIGINAL brings back the 1999 one.
+<p align="center">
+  <img src="docs/images/vita/main_menu.png" alt="Main menu">
+</p>
+
 - **A new pause menu.** The game behind a shade, the menu in a column, and beside it the city map at once (garages
   marked by what they sell), PROGRESS (the money against the city's target, jobs, frenzies, tokens, each gang's
   respect, the crimes so far), JOBS, CARS, the mission messages, and SETTINGS and CHEATS under tabs. Over it the zone,
   where you stand and the car you are in by name. DISPLAY, PAUSE MENU: CLASSIC keeps the old list.
+<p align="center">
+  <img src="docs/images/vita/pause_progress.png" alt="The pause menu: PROGRESS">
+</p>
+
 - **JOBS.** Every gang job of the district, a tab per gang with its logo, read from the district's script: the jobs
   you can take, those not yet open (with what opens them: the job before, or the respect missing) and those done.
   Pick one and the minimap's arrow points at its phone. MINIMAP ONLY: TARGET ONLY drops the arrows to every gang's
   phones and keeps those to the job's targets and to the job picked in JOBS.
+<p align="center">
+  <img src="docs/images/vita/jobs_menu.png" alt="The pause menu: JOBS">
+</p>
+
 - **CARS.** The cars of the district you are in, each with its sprite in its traffic colours (a gang's car in the
   gang's, with its logo), read from the game's own data, by name: in this district's traffic (one in how many cars at
   most), parked by the script, a gang's car, the police's. Under SPECIAL CARS, the cars this district's jobs ask for
@@ -91,16 +107,23 @@ What this fork adds to reG2:
   nearest place to find it.
 
 <p align="center">
-  <img src="docs/images/vita/pause_progress.png" width="49%" alt="The pause menu: PROGRESS">
-  <img src="docs/images/vita/pause_cars.png" width="49%" alt="The pause menu: CARS">
+  <img src="docs/images/vita/pause_cars.png" alt="The pause menu: CARS">
 </p>
 
 - **CHEATS page.** Every cheat code of the original as a switch, named by what it does: GOD MODE, ALL WEAPONS, KEEP
   WEAPONS, ENDLESS AMMO, DOUBLE DAMAGE, INVISIBILITY, NO LOSS IF BUSTED, FREE CAR SHOPS, OPEN ALL CITIES, ONLY
   ELVISES, MUGGERS EVERYWHERE, NAKED PEDS, MINI CARS, and WHOLE MAP. FRENZY TIME and FRENZY TARGETS make kill
   frenzies easier; MONEY AND RESPECT sets the money, lives, multiplier, wanted level and each gang's respect.
+<p align="center">
+  <img src="docs/images/vita/pause_cheats.png" alt="The pause menu: CHEATS">
+</p>
+
 - **Job briefs your way** (DISPLAY, SUBTITLES): text and highlight in any of the font's colours or brighter ones,
   an outline or a dark box behind, and KEY WORDS ONLY to highlight just a brief's key words.
+<p align="center">
+  <img src="docs/images/vita/pause_briefs.png" alt="The pause menu: BRIEFS">
+</p>
+
 - **Busier streets.** PEDESTRIANS and TRAFFIC (GAME) up to twice the original's, scaled by how much of the city the
   camera shows, so zooming further out (to -6) doesn't empty the streets.
 - **Russian**, with the Buka release's texts and styles, and the port's own menus translated.
