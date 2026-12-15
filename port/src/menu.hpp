@@ -75,6 +75,14 @@ s32 JobsChosen();
 // The pointer over a job's row on JOBS' page: chosen; a click takes it, as Enter does: the waypoint at its phone, the
 // game resumed; or the waypoint cleared if it is there.
 Result PointJob(s32 job, bool click);
+// After Open in game, MODERN: CARS under JOBS (cars.hpp, read again here), a list of the game's cars; Enter opens the
+// chosen car's page, Back closes it; left and right a page of the list, or the car before or after on its page.
+void OfferCars();
+s32 CarsChosen();
+bool CarOpen();
+bool OnCars();
+// The pointer over a car's row on CARS' list: chosen; a click opens its page.
+Result PointCar(s32 car, bool click);
 // After Open in game: MISSION TRANSCRIPT under STATISTICS, a page with briefs of that height (0: NO MESSAGES YET).
 void OfferTranscript(f32 height);
 // On that page: true; either way the layout's top of the briefs and the height they may take.
@@ -133,6 +141,7 @@ enum Panel
     kMessagesPanel, // MISSION TRANSCRIPT's, MESSAGES in the column
     kListPanel,     // a page of lines: the settings, the cheats, the saves, QUIT GAME's choices
     kJobsPanel,     // JOBS' page
+    kCarsPanel,     // CARS' list, or a car's page
 };
 Panel ShownPanel();
 // The column: the main page's lines; the one chosen, or that opened the page open; whether the keys move in it (on the

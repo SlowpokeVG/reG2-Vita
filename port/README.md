@@ -230,7 +230,7 @@ is MODERN at first (`pause_modern.cpp`): the game stays behind a dark shade, PAU
 with the district's name in yellow and, on the right, the player's place and ON FOOT or IN A CAR. The menu's lines are
 a column on the left; beside them a panel shows what the chosen line opens, at once: the MAP for RESUME, RETRY and MAP
 (its key in a strip under it, the zoom buttons in its corner; the mouse moves and zooms it there, the keys once MAP is
-chosen), PROGRESS, JOBS, MESSAGES (the mission transcript), or the pages of SETTINGS (GAME, GRAPHICS, DISPLAY, SOUND,
+chosen), PROGRESS, JOBS, CARS, MESSAGES (the mission transcript), or the pages of SETTINGS (GAME, GRAPHICS, DISPLAY, SOUND,
 CONTROLS) or of CHEATS (PLAYER, STREETS, KILL FRENZIES, MONEY AND RESPECT) under tabs, dim until Enter or a click opens them. Q and E, Page Up and Down or the pad's LB and RB change
 the tab, the mouse clicks one. PROGRESS shows the money against the city's target, the jobs, the kill frenzies and the
 GTA2 tokens with a bar each, the lives, multiplier and wanted level, each gang's icon and name with its jobs done and
@@ -243,6 +243,16 @@ wanted, or the job before it: a gang phone's thread, THREAD_DECLARE4 then PHONE_
 gang, the respect, the first job and the one after it), and those done. The titles are each job's script's first
 DISPLAY_MESSAGE of type 0, as RETRY takes it. Enter or a click on a job to take puts the waypoint on its phone nearest
 the player (the MAP's, with its arrow) and resumes the game; again, it takes it off.
+CARS (`port/src/cars.cpp`) lists the cars of the district played by name, each with its sprite in its traffic colours
+(a gang's car in the gang's, with its logo on the roof), read from the game's own data as the traffic picks them
+(`CarManager::SelectTrafficCarModel`, `DistributeCarsByRating`): in the district's traffic (once in how many of its
+class at most, from the zones' shares), parked by its script (PARKED_CAR_DECSET), a gang's car (SET_GANG_INFO), the
+police's. Under SPECIAL CARS, those the district's jobs ask for (IS_CHAR_IN_MODEL, CHECK_CAR_MODEL, SET_MODEL_WANTED)
+that are neither in its traffic nor parked, with how they come: the ambulance to the dead, the fire engine to fires,
+the SWAT van, the FBI and the army at wanted levels 4, 5 and 6, or the job itself. Enter opens a car's page: the
+districts it is found in (the others read once from their files, as the .seq names them), the city with where it
+comes up in the traffic, brighter where more often, and the places it is parked; Enter there puts the waypoint at
+the nearest. Left and Right go a page of the list, or a car on a car's page. In a car, the header names it.
 
 CHEATS (on the pause menu and the main menu's OPTIONS; not in a network game, nor in a replay, which plays as recorded):
 GOD MODE (`port_god_mode`, nothing hurts the player: the RSJABBER cheat's invulnerability), ALL WEAPONS

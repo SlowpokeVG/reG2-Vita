@@ -1,5 +1,6 @@
 #include "pause_modern.hpp"
 #if defined(GTA2_PORT_SDL)
+#include "cars.hpp"
 #include "jobs.hpp"
 #include "minimap.hpp"
 #include "minimap_internal.hpp"
@@ -251,6 +252,8 @@ const wchar_t* PanelTitle(PortMenu::Panel panel)
             return Tr(L"MESSAGES");
         case PortMenu::kJobsPanel:
             return Tr(L"JOBS");
+        case PortMenu::kCarsPanel:
+            return Tr(L"CARS");
         default:
             return PortMenu::Title();
     }
@@ -346,7 +349,17 @@ void DrawHeader()
     swprintf(place, L"X %.1f  Y %.1f  Z %.1f", pPed->get_cam_x().ToFloat(), pPed->get_cam_y().ToFloat(),
              pPed->get_cam_z().ToFloat());
     TextRight(place, sWidth - kMargin, kHeaderTop + 4, 1.0f);
-    TextRight(Tr(pPed->mCar ? L"IN A CAR" : L"ON FOOT"), sWidth - kMargin, kHeaderTop + 21, kDetailSize, gFrontendFont6, 0, true);
+    // In a car, its name after it.
+    wchar_t how[80];
+    wcsncpy(how, Tr(pPed->mCar ? L"IN A CAR" : L"ON FOOT"), GTA2_COUNTOF(how) - 1);
+    how[GTA2_COUNTOF(how) - 1] = 0;
+    const wchar_t* pCarName = pPed->mCar ? PortCars::ModelName(pPed->mCar->mCarInfoIdx) : NULL;
+    if (pCarName && wcslen(how) + 3 + wcslen(pCarName) < GTA2_COUNTOF(how))
+    {
+        wcscat(how, L" - ");
+        wcscat(how, pCarName);
+    }
+    TextRight(how, sWidth - kMargin, kHeaderTop + 21, kDetailSize, gFrontendFont6, 0, true);
 }
 
 // THE MAP: the city above its key, the zoom buttons in its corner.
@@ -843,6 +856,365 @@ s32 JobAt(f32 x, f32 y)
     return PortJobs::kNoJob;
 }
 
+// CARS: the list, a car a row (its sprite, name, and where it is found), by name; scrolled to keep the chosen car in view.
+// Drawn twice as PROGRESS: the sprites, then the texts.
+const f32 kCarRowStep = 20;
+const f32 kCarsBottom = kPanelBottom - 6;
+f32 sCarsScroll;
+
+struct CarRows
+{
+    s32 mCount;
+    f32 mTop[256];   // without the scroll
+    f32 mSpecialTop; // SPECIAL CARS' heading, -1 without one
+};
+const f32 kCarHeadingStep = 22;
+
+void LayCars(CarRows* pRows)
+{
+    pRows->mCount = 0;
+    pRows->mSpecialTop = -1;
+    f32 y = kContentTop;
+    for (s32 i = 0; i < PortCars::Count() && i < 256; i++)
+    {
+        if (PortCars::Get(i).mSpecial && pRows->mSpecialTop < 0)
+        {
+            pRows->mSpecialTop = y + (i ? 6 : 0);
+            y = pRows->mSpecialTop + kCarHeadingStep;
+        }
+        pRows->mTop[pRows->mCount++] = y;
+        y += kCarRowStep;
+    }
+    // The chosen car in view.
+    const s32 chosen = PortMenu::CarsChosen();
+    if (chosen >= 0 && chosen < pRows->mCount)
+    {
+        const f32 top = pRows->mTop[chosen], bottom = top + kCarRowStep;
+        sCarsScroll = top - sCarsScroll < kContentTop ? top - kContentTop : sCarsScroll;
+        sCarsScroll = bottom - sCarsScroll > kCarsBottom ? bottom - kCarsBottom : sCarsScroll;
+        sCarsScroll = sCarsScroll > 0 ? sCarsScroll : 0;
+    }
+}
+
+bool CarRowShown(f32 top, f32 height)
+{
+    return top - sCarsScroll >= kContentTop - 1 && top - sCarsScroll + height <= kCarsBottom + 1;
+}
+
+// A job of the district asks for it and is not done yet.
+bool CarWanted(s32 car)
+{
+    const PortCars::Car& c = PortCars::Get(car);
+    for (s32 i = 0; i < c.mNumJobs; i++)
+    {
+        if (PortJobs::Get(c.mJobs[i]).mState != PortJobs::kPassed)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// One in how many cars, from a share.
+s32 OneIn(f32 share)
+{
+    return share > 0 ? static_cast<s32>(1.0f / share + 0.5f) : 0;
+}
+
+// Where it is found, short, for the list: here, in traffic one in so many cars at most, parked, a gang's, the police's;
+// a special car: the service that brings it, else the other districts.
+const wchar_t* const kCalled[6] = {L"",
+                                   L"COMES TO THE DEAD",
+                                   L"COMES TO FIRES",
+                                   L"COMES AT WANTED LEVEL 4",
+                                   L"COMES AT WANTED LEVEL 5",
+                                   L"COMES AT WANTED LEVEL 6"};
+void CarWhere(const PortCars::Car& car, s32 called, wchar_t* pOut, s32 size)
+{
+    pOut[0] = 0;
+    s32 n = 0;
+    const auto add = [&](const wchar_t* pPart) {
+        if (wcslen(pOut) + wcslen(pPart) + 3 < static_cast<size_t>(size))
+        {
+            wcscat(pOut, n ? L", " : L"");
+            wcscat(pOut, pPart);
+            n++;
+        }
+    };
+    wchar_t part[64];
+    if (car.mHere)
+    {
+        if (car.mBest > 0)
+        {
+            swprintf(part, L"%ls 1 / %d", Tr(L"IN TRAFFIC"), OneIn(car.mBest));
+            add(part);
+        }
+        if (car.mHere & PortCars::kGangCar)
+        {
+            add(Tr(L"GANG CAR"));
+        }
+        if (car.mHere & PortCars::kPolice)
+        {
+            add(Tr(L"POLICE"));
+        }
+        if (car.mParked)
+        {
+            swprintf(part, L"%ls %d", Tr(L"PARKED"), car.mParked);
+            add(part);
+        }
+        return;
+    }
+    if (called)
+    {
+        add(Tr(kCalled[called]));
+        return;
+    }
+    if (car.mMadeByJob)
+    {
+        add(Tr(L"THE JOB BRINGS IT"));
+        return;
+    }
+    for (s32 d = 0; d < PortCars::NumDistricts(); d++)
+    {
+        if (car.mDistricts & (1u << d))
+        {
+            add(Tr(PortCars::DistrictName(d)));
+        }
+    }
+    if (!n)
+    {
+        add(Tr(L"NOT IN TRAFFIC"));
+    }
+}
+
+void DrawCarList(bool texts)
+{
+    CarRows rows;
+    LayCars(&rows);
+    const f32 left = kPanelLeft + 16, right = PanelRight() - 16;
+    const s16 small = gFrontendFont6;
+    const bool focused = PanelFocused();
+    const s32 chosen = PortMenu::CarsChosen();
+    wchar_t text[160];
+    if (texts && rows.mSpecialTop >= 0 && CarRowShown(rows.mSpecialTop, kCarHeadingStep))
+    {
+        Text(Tr(L"SPECIAL CARS"), left, rows.mSpecialTop - sCarsScroll + 6, kDetailSize, small, 0, true);
+    }
+    for (s32 r = 0; r < rows.mCount; r++)
+    {
+        if (!CarRowShown(rows.mTop[r], kCarRowStep))
+        {
+            continue;
+        }
+        const PortCars::Car& car = PortCars::Get(r);
+        const f32 y = rows.mTop[r] - sCarsScroll;
+        if (!texts)
+        {
+            if (r == chosen)
+            {
+                Box(left - 6, y - 2, right + 6, y + kCarRowStep - 3, Rgba(1, 1, 1, focused ? 0.10f : 0.05f));
+                Box(left - 6, y - 2, left - 4, y + kCarRowStep - 3, Red(focused ? 1.0f : 0.5f));
+            }
+            PortMinimap::DrawCarSprite(car.mModel, X(left + 15), Y(y + 7.5f), 30 * sScale, true, car.mRemap, car.mGangIcon);
+            continue;
+        }
+        CarWhere(car, PortCars::Called(r), text, GTA2_COUNTOF(text));
+        f32 nameRight = right;
+        if (text[0])
+        {
+            const f32 size = Fit(text, 0.8f, (right - left) * 0.45f, small);
+            nameRight -= TextWidth(text, size, small) + 10;
+            TextRight(text, right, y + 2, size, small, 0, true);
+        }
+        const f32 nameLeft = left + 38;
+        if (PortCars::Name(r, text, GTA2_COUNTOF(text)))
+        {
+            const u16 remap = r == chosen && focused ? PortMenu::kRedRemap : (CarWanted(r) ? kZoneRemap : 0);
+            Text(text, nameLeft, y, Fit(text, 1.0f, nameRight - nameLeft), 0, remap);
+        }
+    }
+}
+
+s32 CarAt(f32 x, f32 y)
+{
+    CarRows rows;
+    LayCars(&rows);
+    for (s32 r = 0; r < rows.mCount && x >= kPanelLeft && x < PanelRight(); r++)
+    {
+        const f32 top = rows.mTop[r] - sCarsScroll;
+        if (CarRowShown(rows.mTop[r], kCarRowStep) && y >= top - 2 && y < top + kCarRowStep - 2)
+        {
+            return r;
+        }
+    }
+    return -1;
+}
+
+// A car's page: its name and sprite, where it is found, the jobs that ask for it; the city on the right, the areas where
+// it is in the traffic around the player tinted, the places it is parked marked.
+s32 sAreasCar = -1;
+s32 sNumAreas, sNumPlaces;
+f32 sAreas[1024][5];
+f32 sPlaces[64][2];
+
+void DrawCarPage(bool texts)
+{
+    const s32 c = PortMenu::CarsChosen();
+    if (c < 0 || c >= PortCars::Count())
+    {
+        return;
+    }
+    const PortCars::Car& car = PortCars::Get(c);
+    if (sAreasCar != c)
+    {
+        sAreasCar = c;
+        sNumAreas = PortCars::Areas(c, sAreas, 1024);
+        sNumPlaces = PortCars::ParkedAt(c, sPlaces, 64);
+    }
+    const f32 left = kPanelLeft + 16;
+    const f32 infoRight = left + (PanelRight() - kPanelLeft) * 0.4f;
+    const f32 mapLeft = infoRight + 12, mapRight = PanelRight() - 12, mapTop = kContentTop - 2, mapBottom = kPanelBottom - 26;
+    const f32 width = infoRight - left;
+    const s16 small = gFrontendFont6;
+    const f32 spriteTop = kContentTop + 26, spriteHeight = 76;
+    const f32 kColoursTop = spriteTop + spriteHeight + 8;
+    // Every colour the traffic gives it, small, in a row under it (read with the list: the texts are drawn in the
+    // frontend's style, which has no cars).
+    const s32 numColours = car.mHere & PortCars::kTraffic ? car.mNumColours : 0;
+    const f32 step = 26;
+    const s32 shown = numColours > 1 ? (numColours * step > width ? static_cast<s32>(width / step) : numColours) : 0;
+    if (!texts)
+    {
+        PortMinimap::DrawCarSprite(car.mModel, X(left + width / 2), Y(spriteTop + spriteHeight / 2), spriteHeight * sScale, false,
+                                   car.mRemap, car.mGangIcon);
+        for (s32 i = 0; i < shown; i++)
+        {
+            PortMinimap::DrawCarSprite(car.mModel, X(left + width / 2 + (i - (shown - 1) / 2.0f) * step), Y(kColoursTop + 6), 22 * sScale,
+                                       true, car.mColours[i]);
+        }
+        if (!PortMinimap::DrawCarMap(X(mapLeft), Y(mapTop), X(mapRight), Y(mapBottom), sScale, sAreas, sNumAreas, sPlaces,
+                                     sNumPlaces))
+        {
+            return;
+        }
+        Outline(mapLeft, mapTop, mapRight, mapBottom, 1, Rgba(1, 1, 1, 0.22f));
+        // The key under the map: the traffic's green, the parked places' lamp.
+        const f32 keyY = mapBottom + 10;
+        Box(mapLeft, keyY - 4, mapLeft + 12, keyY + 4, Rgba(0.4f, 1.0f, 0.2f, 0.68f));
+        const f32 yellow[3] = {1.0f, 0.85f, 0.1f};
+        PortMinimap::DrawBead(PortMinimap::IconView(sScale), X((mapLeft + mapRight) / 2 + 6), Y(keyY), 9.0f, yellow, 1.0f);
+        return;
+    }
+    wchar_t text[160];
+    if (PortCars::Name(c, text, GTA2_COUNTOF(text)))
+    {
+        Text(text, left, kContentTop, Fit(text, 1.2f, width), 0, PanelFocused() ? PortMenu::kRedRemap : 0);
+    }
+    // The key's texts.
+    const f32 keyY = mapBottom + 4;
+    Text(Tr(L"IN TRAFFIC NEAR YOU"), mapLeft + 18, keyY, Fit(Tr(L"IN TRAFFIC NEAR YOU"), 0.8f, (mapRight - mapLeft) / 2 - 24, small), small,
+         0, true);
+    Text(Tr(L"PARKED"), (mapLeft + mapRight) / 2 + 16, keyY, 0.8f, small, 0, true);
+
+    // The facts, a heading and its value a line each.
+    f32 y = kColoursTop + (shown ? 18 : 2);
+    const auto line = [&](const wchar_t* pHeading, const wchar_t* pValue, bool dim = false, u16 remap = 0) {
+        if (y > kPanelBottom - 24)
+        {
+            return;
+        }
+        if (pHeading)
+        {
+            Text(Tr(pHeading), left, y, Fit(Tr(pHeading), kDetailSize, width, small), small, 0, true);
+            y += 13;
+        }
+        if (pValue)
+        {
+            Text(pValue, left, y, Fit(pValue, 0.95f, width), 0, remap, dim);
+            y += 17;
+        }
+    };
+    wchar_t value[160];
+    // Where it is found: this district (in the district's yellow), then the others, a line each.
+    const wchar_t* pFound = L"FOUND IN";
+    if (car.mHere)
+    {
+        line(pFound, Tr(L"IN THIS DISTRICT"), false, kZoneRemap);
+        pFound = NULL;
+    }
+    for (s32 d = 0; d < PortCars::NumDistricts(); d++)
+    {
+        if (d != PortCars::District() && (car.mDistricts & (1u << d)))
+        {
+            line(pFound, Tr(PortCars::DistrictName(d)));
+            pFound = NULL;
+        }
+    }
+    if (pFound)
+    {
+        line(pFound, Tr(L"NOT IN TRAFFIC"), true);
+    }
+    y += 4;
+    if (car.mHere & PortCars::kTraffic)
+    {
+        const wchar_t* const kClasses[3] = {L"BAD CARS", L"AVERAGE CARS", L"GOOD CARS"};
+        swprintf(value, L"%ls, %d / %d", Tr(kClasses[car.mClass]), car.mWeight, car.mClassSize);
+        line(L"IN TRAFFIC", value);
+    }
+    if (car.mBest > 0)
+    {
+        swprintf(value, L"1 / %d", OneIn(car.mBest));
+        line(L"MOST OFTEN", value);
+    }
+    if (PortCars::Suppressed(c))
+    {
+        line(NULL, Tr(L"OFF THE STREETS FOR NOW"), true);
+    }
+    if (car.mHere & PortCars::kPolice)
+    {
+        line(NULL, Tr(L"POLICE CAR"));
+    }
+    if (PortCars::Called(c))
+    {
+        line(NULL, Tr(kCalled[PortCars::Called(c)]));
+    }
+    if (car.mMadeByJob)
+    {
+        line(NULL, Tr(L"THE JOB BRINGS IT"));
+    }
+    if ((car.mHere & PortCars::kGangCar) && car.mpGang && car.mpGang->GetArrowColourText())
+    {
+        wcsncpy(value, car.mpGang->GetArrowColourText(), GTA2_COUNTOF(value) - 1);
+        value[GTA2_COUNTOF(value) - 1] = 0;
+        gText_0x14->StrToUpper(value);
+        line(L"GANG CAR", value);
+    }
+    if (car.mParked)
+    {
+        swprintf(value, L"%d", car.mParked);
+        line(L"PARKED", value);
+    }
+    for (s32 i = 0; i < car.mNumJobs; i++)
+    {
+        if (PortJobs::Title(car.mJobs[i], value, GTA2_COUNTOF(value)))
+        {
+            line(i ? NULL : L"JOBS", value, PortJobs::Get(car.mJobs[i]).mState == PortJobs::kPassed);
+        }
+    }
+}
+
+void DrawCars(bool texts)
+{
+    if (PortMenu::CarOpen())
+    {
+        DrawCarPage(texts);
+    }
+    else
+    {
+        DrawCarList(texts);
+    }
+}
+
 // The mouse, taken once a frame (port_TakeMouse): the column's lines, the tabs, the list's page; the map takes its own
 // with the frame's (DrawMap). True when it closed the menu.
 bool Mouse(const Hooks& hooks, const Column& column, const Tabs& tabs, f32 listScale, f32 frameX, f32 frameY, bool moved,
@@ -877,6 +1249,16 @@ bool Mouse(const Hooks& hooks, const Column& column, const Tabs& tabs, f32 listS
             return hooks.mApply(PortMenu::ColumnFocused() ? PortMenu::PointColumn(PortMenu::ColumnChosen(), true) : result);
         }
     }
+    if (PortMenu::ShownPanel() == PortMenu::kCarsPanel && PanelFocused() && !PortMenu::CarOpen())
+    {
+        if (wheel)
+        {
+            const s32 to = PortMenu::CarsChosen() - wheel * 3;
+            return hooks.mApply(PortMenu::PointCar(to < 0 ? 0 : (to >= PortCars::Count() ? PortCars::Count() - 1 : to), false));
+        }
+        const s32 car = CarAt(x, y);
+        return car >= 0 && (moved || leftClicks) ? hooks.mApply(PortMenu::PointCar(car, leftClicks > 0)) : false;
+    }
     if (PortMenu::ShownPanel() == PortMenu::kJobsPanel && PanelFocused())
     {
         const s32 job = JobAt(x, y);
@@ -900,6 +1282,8 @@ bool Mouse(const Hooks& hooks, const Column& column, const Tabs& tabs, f32 listS
 void Open()
 {
     PortMinimap::OpenCityMap();
+    sAreasCar = -1;
+    sCarsScroll = 0;
 }
 
 void Draw(const Hooks& hooks)
@@ -958,6 +1342,9 @@ void Draw(const Hooks& hooks)
         case PortMenu::kJobsPanel:
             DrawJobs(false);
             break;
+        case PortMenu::kCarsPanel:
+            DrawCars(false);
+            break;
         case PortMenu::kMessagesPanel:
         {
             // The briefs, their faces 12 in from the panel's left.
@@ -984,6 +1371,9 @@ void Draw(const Hooks& hooks)
             break;
         case PortMenu::kJobsPanel:
             DrawJobs(true);
+            break;
+        case PortMenu::kCarsPanel:
+            DrawCars(true);
             break;
         case PortMenu::kMessagesPanel:
             if (messages <= 0)
