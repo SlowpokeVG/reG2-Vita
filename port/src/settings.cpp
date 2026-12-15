@@ -84,7 +84,7 @@ const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kPauseMenu, kFrameLim
 // Android: always full screen at the display's mode, and no OpenAL for 3D sound.
 const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kPauseMenu, kVsync, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera,
                                kHudGroup, kHudScale, kSafeArea, kMinimap, kMinimapSkin, kMinimapOnly,
-                               kTouchGroup, kTouchControls, kTouchSize, kTouchOpacity};
+                               kTouchGroup, kTouchControls, kTouchSize, kTouchOpacity, kTouchLook};
 #else
 const Id kDisplaySettings[] = {kScreenGroup, kFullScreen, kDisplayMode, kAspectRatio, kPauseMenu, kVsync, kFrameLimit, kShowFps,
                                kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale, kSafeArea, kMinimap, kMinimapSkin,
@@ -122,7 +122,7 @@ namespace
 const wchar_t* const kNames[kCount] = {L"SOUND EFFECTS", L"MUSIC", L"3D SOUND", L"TEXT SPEED", L"LANGUAGE",
                                        L"FULL SCREEN", L"BRIGHTNESS", L"LIGHTING", L"EXPLODING SCORES", L"FRAME LIMIT",
                                        L"TRUE COLOUR", L"BLOOM", L"PIXEL LIGHTING", L"CAR HEADLIGHTS",
-                                       L"VSYNC", L"DISPLAY MODE", L"CAMERA ZOOM", L"HUD SCALE", L"SAFE AREA", L"LIGHT EFFECTS", L"TEXTURE FILTERING", L"ANTI-ALIASING", L"SHADOWS", L"PRESET", L"CYCLE LENGTH", L"START TIME", L"CLOCK", L"CONTROLS", L"AIM CAMERA", L"STRAFE ANIMATION", L"VIBRATION", L"BLOOD", L"CHECK FOR UPDATES", L"SHOW FPS", L"AUTOSAVE", L"RETRY JOBS", L"FRENZY RESPAWN", L"INFINITE LIVES", L"AMBIENT OCCLUSION", L"FIRE EFFECTS", L"CROSSHAIR", L"MINIMAP", L"MINIMAP ONLY", L"MINIMAP STYLE", L"CAR CAMERA", L"CAR ZOOM", L"TOUCH CONTROLS", L"SIZE", L"OPACITY", L"ASPECT RATIO", L"GUN EFFECTS", L"BLOOD EFFECTS", L"PAUSE MENU", L"GOD MODE", L"ALL WEAPONS", L"KEEP WEAPONS", L"ENDLESS AMMO", L"DOUBLE DAMAGE", L"INVISIBILITY", L"NO LOSS IF BUSTED", L"FREE CAR SHOPS", L"OPEN ALL CITIES", L"ONLY ELVISES", L"MUGGERS EVERYWHERE", L"NAKED PEDS", L"MINI CARS", L"WHOLE MAP", L"FRENZY TIME", L"FRENZY TARGETS", L"MONEY", L"LIVES", L"MULTIPLIER", L"WANTED LEVEL", L"RESPECT", L"RESPECT", L"RESPECT",
+                                       L"VSYNC", L"DISPLAY MODE", L"CAMERA ZOOM", L"HUD SCALE", L"SAFE AREA", L"LIGHT EFFECTS", L"TEXTURE FILTERING", L"ANTI-ALIASING", L"SHADOWS", L"PRESET", L"CYCLE LENGTH", L"START TIME", L"CLOCK", L"CONTROLS", L"AIM CAMERA", L"STRAFE ANIMATION", L"VIBRATION", L"BLOOD", L"CHECK FOR UPDATES", L"SHOW FPS", L"AUTOSAVE", L"RETRY JOBS", L"FRENZY RESPAWN", L"INFINITE LIVES", L"AMBIENT OCCLUSION", L"FIRE EFFECTS", L"CROSSHAIR", L"MINIMAP", L"MINIMAP ONLY", L"MINIMAP STYLE", L"CAR CAMERA", L"CAR ZOOM", L"TOUCH CONTROLS", L"SIZE", L"OPACITY", L"TOUCH LOOK", L"ASPECT RATIO", L"GUN EFFECTS", L"BLOOD EFFECTS", L"PAUSE MENU", L"GOD MODE", L"ALL WEAPONS", L"KEEP WEAPONS", L"ENDLESS AMMO", L"DOUBLE DAMAGE", L"INVISIBILITY", L"NO LOSS IF BUSTED", L"FREE CAR SHOPS", L"OPEN ALL CITIES", L"ONLY ELVISES", L"MUGGERS EVERYWHERE", L"NAKED PEDS", L"MINI CARS", L"WHOLE MAP", L"FRENZY TIME", L"FRENZY TARGETS", L"MONEY", L"LIVES", L"MULTIPLIER", L"WANTED LEVEL", L"RESPECT", L"RESPECT", L"RESPECT",
                                        L"TEXT COLOUR", L"HIGHLIGHT COLOUR", L"OUTLINE", L"BACKGROUND", L"KEY WORDS ONLY",
                                        L"PEDESTRIANS", L"TRAFFIC"};
 const wchar_t* const kGroupNames[kGroupsEnd - kCount - 1] = {L"SAVES", L"DIFFICULTY", L"TIME OF DAY", L"LIGHTING", L"IMAGE", L"SCREEN", L"VIEW", L"HUD", L"TOUCH SCREEN",
@@ -404,6 +404,12 @@ const Translation kTranslations[] = {
     {L"HOW SOLID THE TOUCH CONTROLS ARE DRAWN, IN PERCENT", NULL, "r2_164",
      {L"OPACITE DES COMMANDES TACTILES, EN POURCENT", L"DECKKRAFT DER TOUCH-STEUERUNG IN PROZENT",
       L"OPACITÀ DEI COMANDI TATTILI, IN PERCENTUALE", L"OPACIDAD DE LOS CONTROLES TÁCTILES, EN PORCENTAJE"}},
+    {L"TOUCH LOOK", NULL, "r2_473", {L"VUE TACTILE", L"TOUCH-UMSCHAUEN", L"VISTA TATTILE", L"VISTA TÁCTIL"}},
+    {L"DRAG WHERE NO CONTROL IS TO LOOK AROUND, THE VIEW COMES BACK WHEN YOU LET GO", NULL, "r2_474",
+     {L"GLISSEZ HORS DES COMMANDES POUR REGARDER AUTOUR, LA VUE REVIENT QUAND VOUS LACHEZ",
+      L"AUSSERHALB DER STEUERUNG ZIEHEN ZUM UMSCHAUEN, DIE ANSICHT KEHRT BEIM LOSLASSEN ZURÜCK",
+      L"TRASCINA FUORI DAI COMANDI PER GUARDARTI INTORNO, LA VISTA TORNA QUANDO LASCI",
+      L"ARRASTRA FUERA DE LOS CONTROLES PARA MIRAR ALREDEDOR, LA VISTA VUELVE AL SOLTAR"}},
     {L"DISPLAY MODE", NULL, "r2_166", {L"MODE VIDEO", L"BILDSCHIRMMODUS", L"MODALITÀ VIDEO", L"MODO DE VÍDEO"}},
     {L"DESKTOP", NULL, "r2_167", {L"BUREAU", L"DESKTOP", L"DESKTOP", L"ESCRITORIO"}},
     {L"ASPECT RATIO", NULL, "r2_339", {L"FORMAT D'IMAGE", L"SEITENVERHÄLTNIS", L"PROPORZIONI", L"RELACIÓN DE ASPECTO"}},
@@ -825,6 +831,8 @@ const char* ScreenName(Id id)
             return "touch_size";
         case kTouchOpacity:
             return "touch_opacity";
+        case kTouchLook:
+            return "port_touch_look";
         case kLightEffects:
             return "light_effects";
         case kTextureFilter:
@@ -1575,6 +1583,11 @@ f32 TouchOpacity()
     return Clamp(Screen(kTouchOpacity), kMinTouchOpacity, kMaxTouchOpacity) / 10 * 10 / 100.0f;
 }
 
+bool TouchLook()
+{
+    return Screen(kTouchLook) != 0;
+}
+
 f32 SafeArea()
 {
     return SafeAreaPercent() / 100.0f;
@@ -1974,6 +1987,9 @@ const wchar_t* Help(Id id)
             return L"THE TOUCH CONTROLS' SIZE, IN PERCENT";
         case kTouchOpacity:
             return L"HOW SOLID THE TOUCH CONTROLS ARE DRAWN, IN PERCENT";
+        case kTouchLook:
+            return Screen(id) ? L"DRAG WHERE NO CONTROL IS TO LOOK AROUND, THE VIEW COMES BACK WHEN YOU LET GO"
+                              : L"THE VIEW STAYS ON THE PLAYER";
         case kControls:
             return TwinStick() ? L"ON FOOT: WALK, AND AIM WITH THE MOUSE OR RIGHT STICK"
                                : L"ON FOOT: THE ORIGINAL'S TANK CONTROLS";
@@ -2654,6 +2670,7 @@ void Change(Id id, s32 delta)
         case kLightEffects:
         case kClock:
         case kAimCamera:
+        case kTouchLook:
         case kStrafeAnimation:
         case kCrosshair:
         case kVibration:

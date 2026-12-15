@@ -13,6 +13,7 @@
 // Port: TWIN STICK's AIM CAMERA (UpdateFollowPedCamera).
 #include "../port/src/twin_stick.hpp"
 #include "Player.hpp" // PortViewScale: the local player's camera
+#include "../port/src/touch_look.hpp" // TOUCH LOOK (Android)
 #endif
 
 // Forward declarations: the functions below are in address order
@@ -746,6 +747,10 @@ void Camera::UpdateFollowPedCamera(Ped* pPed)
         }
         // Port: TWIN STICK's AIM CAMERA moves the camera's target toward the aim on foot.
         PortTwinStick::AimCamera(this, pPed, xpos, ypos);
+#if defined(__ANDROID__)
+        // Port: TOUCH LOOK's drag on the screen, the player kept on it with the leads above.
+        PortTouchLook::Apply(this, pPed, xpos, ypos);
+#endif
 #endif
         SetPendingTarget(xpos, ypos, zposToUse, zoom);
     }

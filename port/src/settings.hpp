@@ -58,6 +58,8 @@ enum Id
     kTouchControls,
     kTouchSize,
     kTouchOpacity,
+    // TOUCH LOOK (Android): a finger dragged where no touch control is moves the view (touch_look.hpp).
+    kTouchLook,
     kAspectRatio,
     kGunEffects,
     kBloodEffects,
@@ -282,6 +284,8 @@ const wchar_t* Help(Id id);
 s32 TouchControls();
 f32 TouchSize();
 f32 TouchOpacity();
+// TOUCH LOOK: a finger dragged on the screen where no touch control is moves the view, the player kept on it.
+bool TouchLook();
 
 // SAFE AREA: the part of the screen's width or height kept clear at each edge, 0 to 0.1.
 f32 SafeArea();
