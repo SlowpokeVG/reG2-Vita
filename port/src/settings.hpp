@@ -103,6 +103,9 @@ enum Id
     // GAME's PEDESTRIANS and TRAFFIC: how many times the original's walk and drive about for as much of the streets
     kPedDensity,
     kTrafficDensity,
+    // DISPLAY's MAIN MENU: the frontend's screens across the whole frame with the port's pictures (frontend_art.cpp), or
+    // the original's 4:3.
+    kMainMenu,
     kCount,
     // Group titles in the pages' lists: the settings after one, up to the next, are under it.
     kSavesGroup,
@@ -136,8 +139,8 @@ extern const s32 kNumCheatsSettings;
 extern const Id kMoneySettings[];
 extern const s32 kNumMoneySettings;
 
-// The page lists it: OPEN ALL CITIES only out of a game, MONEY AND RESPECT's only in a single player game but a replay, a
-// gang's RESPECT for the level's gangs.
+// The page lists it: MAIN MENU and OPEN ALL CITIES only out of a game, MONEY AND RESPECT's only in a single player game but a
+// replay, a gang's RESPECT for the level's gangs.
 bool Shown(Id id);
 // A gang's RESPECT is named after the gang, as the game's job briefs write it: false for the others.
 bool GangName(Id id, wchar_t* pOut, s32 size);
@@ -234,6 +237,8 @@ bool UpdateCheck();
 
 // SHOW FPS: the frames drawn per second in a corner of the HUD (frame_loop.hpp).
 bool ShowFps();
+// MAIN MENU on NEW: the frontend across the whole frame with the port's pictures (frontend_art.cpp).
+bool NewMainMenu();
 
 // AUTOSAVE: a save after each job and on quitting, beside the church's (autosave.hpp).
 bool Autosave();

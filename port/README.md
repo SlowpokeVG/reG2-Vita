@@ -254,6 +254,15 @@ districts it is found in (the others read once from their files, as the .seq nam
 comes up in the traffic, brighter where more often, and the places it is parked; Enter there puts the waypoint at
 the nearest. Left and Right go a page of the list, or a car on a car's page. In a car, the header names it.
 
+DISPLAY's MAIN MENU (`port_main_menu`, SDL builds, out of a game) is NEW at first (`port/src/frontend_art.cpp`): the
+frontend across the whole screen, its pictures in layers. The photo is at the left edge, the GTA2 logo in the middle,
+DMA's and Rockstar's logos in the bottom corners. The red and blue bars are drawn, rounded at the left, out to the
+right edge. The pages, laid out for 640 across, sit in the middle (`port_SetDrawOffset`, the pointer with them:
+`port_SetPointerOffset`). The credits and GAME COMPLETE have a picture at each side. The pictures
+(`port/resources/menu`, about 1 MB, embedded) are new ones, drawn from the original's and sized for 544 lines;
+`port/tools/menu_art.py` makes them from their sources. They are decoded on a thread of their own, each fading in
+once it is there, and freed when a game starts. ORIGINAL is the 1999 menu in 4:3, with the game's own pictures.
+
 CHEATS (on the pause menu and the main menu's OPTIONS; not in a network game, nor in a replay, which plays as recorded):
 GOD MODE (`port_god_mode`, nothing hurts the player: the RSJABBER cheat's invulnerability), ALL WEAPONS
 (`port_all_weapons`: the GODOFGTA cheat's weapons, their ammo kept full), FRENZY TIME and FRENZY TARGETS

@@ -100,6 +100,8 @@ const u8* gpAoCells;
 s32 gAoSize[3];
 bool gAoResend;
 f32 gWindow[4];
+// Added to the x of what is drawn, but the blits (port_SetDrawOffset).
+f32 gDrawOffsetX;
 s32 gScreenTable[1700];
 u32 gTextureId;
 u32 gSceneCount;
@@ -593,6 +595,18 @@ const s32 kMaxCopies = 8;
 // pOwn: a texture of the port's own instead of pTexture, its UVs normalised.
 void RenderVerts(u32 flags, STexture* pTexture, Vert* pVerts, s32 count, u32 baseColour, RTexture* pOwn = NULL)
 {
+    // MAIN MENU's NEW frontend: its pages, drawn for 640 across, moved into the wider frame (port_SetDrawOffset): on a
+    // copy, the caller's vertices may be drawn again.
+    Vert moved[4];
+    if (gDrawOffsetX != 0.0f && !(flags & FLAG_INTERNAL_BLIT) && count >= 3 && count <= 4)
+    {
+        for (s32 i = 0; i < count; i++)
+        {
+            moved[i] = pVerts[i];
+            moved[i].x += gDrawOffsetX;
+        }
+        pVerts = moved;
+    }
     if (gTraceScene && gSceneCount == gTraceScene)
     {
         Trace("draw", flags, pTexture, pVerts, count, baseColour);
@@ -837,6 +851,8 @@ void DrawColouredQuad(f32 l, f32 t, f32 r, f32 b, u32 argb)
         return;
     }
     RVertex v[6];
+    l += gDrawOffsetX;
+    r += gDrawOffsetX;
     const f32 xs[6] = {l, r, r, l, r, l};
     const f32 ys[6] = {t, t, b, t, b, b};
     for (int i = 0; i < 6; i++)
@@ -1004,6 +1020,13 @@ GBH_EXPORT s32 GTA2_CC gbh_SetCamera(f32 minX, f32 minY, f32 maxX, f32 maxY)
     gLightArea[0] = minX, gLightArea[1] = minY, gLightArea[2] = maxX + 1.0f, gLightArea[3] = maxY + 1.0f;
     gLightAreaSet = true;
     return 0;
+}
+
+// What is drawn from now on, but the blits, dx further right: MAIN MENU's NEW frontend pages, laid out for 640
+// across, in the middle of a wider frame (port/src/frontend_art.cpp). 0 for none.
+void port_SetDrawOffset(f32 dx)
+{
+    gDrawOffsetX = dx;
 }
 
 GBH_EXPORT void GTA2_CC gbh_SetWindow(f32 left, f32 top, f32 right, f32 bottom)
@@ -1386,7 +1409,7 @@ static void DrawXyuv(RTexture* pTex, u32 state, const f32* pXyuv, const u32* pCo
         for (s32 i = 0; i < n; i++)
         {
             const f32* p = &pXyuv[(start + i) * 4];
-            v[i].x = p[0];
+            v[i].x = p[0] + gDrawOffsetX;
             v[i].y = p[1];
             v[i].u = p[2];
             v[i].v = p[3];
@@ -1400,12 +1423,15 @@ static void DrawXyuv(RTexture* pTex, u32 state, const f32* pXyuv, const u32* pCo
 namespace
 {
 // The port's own pictures: first those of port/src/welcome.cpp, port/src/prompts.cpp and port/src/touch_controls.cpp
-// (port_DrawPicture), then the MINIMAP's (port_DrawMinimap, two per PortMinimap slot, one per scale). A texture is
-// uploaded from its pixels the first time and again when their version changes.
+// (port_DrawPicture), then MAIN MENU's NEW frontend's (port/src/frontend_art.cpp, freed apart: port_FreeMenuPictures),
+// then the MINIMAP's (port_DrawMinimap, two per PortMinimap slot, one per scale). A texture is uploaded from its
+// pixels the first time and again when their version changes.
 const s32 kNumPictures = 7;
+const s32 kNumMenuPictures = 24;
 const s32 kNumMinimapTextures = 64;
-RTexture* gPictures[kNumPictures + kNumMinimapTextures];
-u32 gPictureVersions[kNumPictures + kNumMinimapTextures];
+const s32 kFirstMinimapTexture = kNumPictures + kNumMenuPictures;
+RTexture* gPictures[kFirstMinimapTexture + kNumMinimapTextures];
+u32 gPictureVersions[kFirstMinimapTexture + kNumMinimapTextures];
 IRenderer* gPicturesOwner;
 
 RTexture* Picture(s32 i, s32 width, s32 height, const u32* pRgba, u32 version)
@@ -1449,7 +1475,7 @@ void port_DrawQuadCopies(s32 flags, STexture* pTexture, Vert* pVerts, s32 baseCo
 
 void port_DrawPicture(s32 slot, s32 width, s32 height, const u32* pRgba, const f32* pXyuv, const u32* pColours, s32 count, bool nearest)
 {
-    if (!gRenderer || slot >= kNumPictures)
+    if (!gRenderer || slot >= kFirstMinimapTexture)
     {
         return;
     }
@@ -1460,9 +1486,9 @@ void port_DrawPicture(s32 slot, s32 width, s32 height, const u32* pRgba, const f
     }
 }
 
-void port_FreePictures()
+static void FreePictures(s32 first, s32 end)
 {
-    for (s32 i = 0; i < kNumPictures && gRenderer == gPicturesOwner && gRenderer; i++)
+    for (s32 i = first; i < end && gRenderer == gPicturesOwner && gRenderer; i++)
     {
         if (gPictures[i])
         {
@@ -1470,6 +1496,22 @@ void port_FreePictures()
         }
         gPictures[i] = NULL;
     }
+}
+
+void port_FreePictures()
+{
+    FreePictures(0, kNumPictures);
+}
+
+void port_FreeMenuPictures()
+{
+    FreePictures(kNumPictures, kFirstMinimapTexture);
+}
+
+// Whether port_DrawPicture has the slot's texture: false before its first upload, and after the renderer changed.
+bool port_HasPicture(s32 slot)
+{
+    return slot >= 0 && slot < kFirstMinimapTexture && gRenderer && gPicturesOwner == gRenderer && gPictures[slot];
 }
 
 static bool gMinimapAdd;
@@ -1482,7 +1524,7 @@ void port_DrawMinimap(s32 slot, s32 width, s32 height, const u32* pRgba, u32 ver
     {
         return;
     }
-    RTexture* pTex = slot >= 0 ? Picture(kNumPictures + slot, width, height, pRgba, version) : NULL;
+    RTexture* pTex = slot >= 0 ? Picture(kFirstMinimapTexture + slot, width, height, pRgba, version) : NULL;
     if (count > 0 && (slot < 0 || pTex))
     {
         DrawXyuv(pTex, (gMinimapAdd ? RS_BLEND_ADD : RS_BLEND_ALPHA) | RS_FILTER_LINEAR, pXyuv, pColours, count);

@@ -78,15 +78,15 @@ const Id kGraphicsSettings[] = {kPreset,
 // On the web the page owns full screen, there are no display modes, the frames follow the browser's and
 // there is no OpenAL for 3D sound.
 #if defined(__EMSCRIPTEN__)
-const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kPauseMenu, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale, kSafeArea,
+const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kPauseMenu, kMainMenu, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale, kSafeArea,
                                kMinimap, kMinimapSkin, kMinimapOnly};
 #elif defined(__ANDROID__)
 // Android: always full screen at the display's mode, and no OpenAL for 3D sound.
-const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kPauseMenu, kVsync, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera,
+const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kPauseMenu, kMainMenu, kVsync, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera,
                                kHudGroup, kHudScale, kSafeArea, kMinimap, kMinimapSkin, kMinimapOnly,
                                kTouchGroup, kTouchControls, kTouchSize, kTouchOpacity};
 #else
-const Id kDisplaySettings[] = {kScreenGroup, kFullScreen, kDisplayMode, kAspectRatio, kPauseMenu, kVsync, kFrameLimit, kShowFps,
+const Id kDisplaySettings[] = {kScreenGroup, kFullScreen, kDisplayMode, kAspectRatio, kPauseMenu, kMainMenu, kVsync, kFrameLimit, kShowFps,
                                kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale, kSafeArea, kMinimap, kMinimapSkin,
                                kMinimapOnly};
 #endif
@@ -124,7 +124,7 @@ const wchar_t* const kNames[kCount] = {L"SOUND EFFECTS", L"MUSIC", L"3D SOUND", 
                                        L"TRUE COLOUR", L"BLOOM", L"PIXEL LIGHTING", L"CAR HEADLIGHTS",
                                        L"VSYNC", L"DISPLAY MODE", L"CAMERA ZOOM", L"HUD SCALE", L"SAFE AREA", L"LIGHT EFFECTS", L"TEXTURE FILTERING", L"ANTI-ALIASING", L"SHADOWS", L"PRESET", L"CYCLE LENGTH", L"START TIME", L"CLOCK", L"CONTROLS", L"AIM CAMERA", L"STRAFE ANIMATION", L"VIBRATION", L"BLOOD", L"CHECK FOR UPDATES", L"SHOW FPS", L"AUTOSAVE", L"RETRY JOBS", L"FRENZY RESPAWN", L"INFINITE LIVES", L"AMBIENT OCCLUSION", L"FIRE EFFECTS", L"CROSSHAIR", L"MINIMAP", L"MINIMAP ONLY", L"MINIMAP STYLE", L"CAR CAMERA", L"CAR ZOOM", L"TOUCH CONTROLS", L"SIZE", L"OPACITY", L"ASPECT RATIO", L"GUN EFFECTS", L"BLOOD EFFECTS", L"PAUSE MENU", L"GOD MODE", L"ALL WEAPONS", L"KEEP WEAPONS", L"ENDLESS AMMO", L"DOUBLE DAMAGE", L"INVISIBILITY", L"NO LOSS IF BUSTED", L"FREE CAR SHOPS", L"OPEN ALL CITIES", L"ONLY ELVISES", L"MUGGERS EVERYWHERE", L"NAKED PEDS", L"MINI CARS", L"WHOLE MAP", L"FRENZY TIME", L"FRENZY TARGETS", L"MONEY", L"LIVES", L"MULTIPLIER", L"WANTED LEVEL", L"RESPECT", L"RESPECT", L"RESPECT",
                                        L"TEXT COLOUR", L"HIGHLIGHT COLOUR", L"OUTLINE", L"BACKGROUND", L"KEY WORDS ONLY",
-                                       L"PEDESTRIANS", L"TRAFFIC"};
+                                       L"PEDESTRIANS", L"TRAFFIC", L"MAIN MENU"};
 const wchar_t* const kGroupNames[kGroupsEnd - kCount - 1] = {L"SAVES", L"DIFFICULTY", L"TIME OF DAY", L"LIGHTING", L"IMAGE", L"SCREEN", L"VIEW", L"HUD", L"TOUCH SCREEN",
                                                              L"PLAYER", L"STREETS", L"KILL FRENZIES", L"RESPECT", L"SUBTITLES"};
 
@@ -708,6 +708,10 @@ const Translation kTranslations[] = {
     {L"TRAFFIC", NULL, "r2_466", {L"CIRCULATION", L"VERKEHR", L"TRAFFICO", L"TRÁFICO"}},
     {L"PEOPLE IN THE STREETS, TIMES THE ORIGINAL'S. NOT IN A NETWORK GAME", NULL, "r2_467", {L"GENS DANS LES RUES, FOIS CEUX DE L'ORIGINAL. PAS EN RESEAU", L"LEUTE AUF DEN STRASSEN, MAL DIE DES ORIGINALS. NICHT IM NETZWERK", L"GENTE PER STRADA, VOLTE QUELLA DELL'ORIGINALE. NON IN RETE", L"GENTE EN LA CALLE, VECES LA DEL ORIGINAL. NO EN RED"}},
     {L"CARS ON THE ROADS, TIMES THE ORIGINAL'S. NOT IN A NETWORK GAME", NULL, "r2_468", {L"VOITURES SUR LES ROUTES, FOIS CELLES DE L'ORIGINAL. PAS EN RESEAU", L"AUTOS AUF DEN STRASSEN, MAL DIE DES ORIGINALS. NICHT IM NETZWERK", L"AUTO PER STRADA, VOLTE QUELLE DELL'ORIGINALE. NON IN RETE", L"COCHES EN LA CALLE, VECES LOS DEL ORIGINAL. NO EN RED"}},
+    {L"MAIN MENU", NULL, "r2_469", {L"MENU PRINCIPAL", L"HAUPTMENÜ", L"MENU PRINCIPALE", L"MENÚ PRINCIPAL"}},
+    {L"NEW", NULL, "r2_470", {L"NOUVEAU", L"NEU", L"NUOVO", L"NUEVO"}},
+    {L"THE MAIN MENU ACROSS THE WHOLE SCREEN, WITH NEW PICTURES", NULL, "r2_471", {L"LE MENU PRINCIPAL SUR TOUT L'ECRAN, AVEC DE NOUVELLES IMAGES", L"DAS HAUPTMENÜ ÜBER DEN GANZEN BILDSCHIRM, MIT NEUEN BILDERN", L"IL MENU PRINCIPALE SU TUTTO LO SCHERMO, CON NUOVE IMMAGINI", L"EL MENÚ PRINCIPAL EN TODA LA PANTALLA, CON IMÁGENES NUEVAS"}},
+    {L"THE MAIN MENU OF 1999, IN 4:3", NULL, "r2_472", {L"LE MENU PRINCIPAL DE 1999, EN 4:3", L"DAS HAUPTMENÜ VON 1999, IN 4:3", L"IL MENU PRINCIPALE DEL 1999, IN 4:3", L"EL MENÚ PRINCIPAL DE 1999, EN 4:3"}},
 };
 const s32 kNumTranslations = sizeof(kTranslations) / sizeof(kTranslations[0]);
 
@@ -923,6 +927,8 @@ const char* ScreenName(Id id)
             return "port_ped_density";
         case kTrafficDensity:
             return "port_traffic_density";
+        case kMainMenu:
+            return "port_main_menu";
         case kCarCamera:
             return "port_car_camera";
         case kCarZoom:
@@ -992,7 +998,7 @@ s32 ScreenDefault(Id id)
     {
         return 18;
     }
-    if (id == kVibration || id == kPauseMenu)
+    if (id == kVibration || id == kPauseMenu || id == kMainMenu)
     {
         return 1;
     }
@@ -1668,6 +1674,11 @@ bool ShowFps()
     return Screen(kShowFps) != 0;
 }
 
+bool NewMainMenu()
+{
+    return Screen(kMainMenu) != 0;
+}
+
 bool Autosave()
 {
     return Screen(kAutosave) != 0;
@@ -1892,6 +1903,8 @@ bool Shown(Id id)
 {
     switch (id)
     {
+        case kMainMenu:
+            return !port_GameRunning();
         case kOpenCities:
             return !port_GameRunning() && gPlyDat;
         case kMoney:
@@ -2056,6 +2069,8 @@ const wchar_t* Help(Id id)
         case kSubtitleKeyWords:
             return Screen(id) ? L"THE HIGHLIGHT COLOUR FOR KEY WORDS ONLY, IN EVERY BRIEF"
                               : L"AS IN 1999: SOME BRIEFS HIGHLIGHTED WHOLE BUT THEIR KEY WORDS";
+        case kMainMenu:
+            return Screen(id) ? L"THE MAIN MENU ACROSS THE WHOLE SCREEN, WITH NEW PICTURES" : L"THE MAIN MENU OF 1999, IN 4:3";
         case kPedDensity:
             return L"PEOPLE IN THE STREETS, TIMES THE ORIGINAL'S. NOT IN A NETWORK GAME";
         case kTrafficDensity:
@@ -2375,6 +2390,9 @@ void Value(Id id, wchar_t* pOut)
             break;
         case kPauseMenu:
             Format(pOut, kValueLength, L"%ls", Translate(Screen(id) ? L"MODERN" : L"CLASSIC"));
+            break;
+        case kMainMenu:
+            Format(pOut, kValueLength, L"%ls", Translate(Screen(id) ? L"NEW" : L"ORIGINAL"));
             break;
         case kPedDensity:
         case kTrafficDensity:
@@ -2754,6 +2772,9 @@ void Change(Id id, s32 delta)
         }
         case kSubtitleBox:
         case kSubtitleKeyWords:
+            gRegistry.Set_Screen_Setting(ScreenName(id), Screen(id) ? 0 : 1);
+            break;
+        case kMainMenu:
             gRegistry.Set_Screen_Setting(ScreenName(id), Screen(id) ? 0 : 1);
             break;
         case kPedDensity:
