@@ -61,6 +61,8 @@ enum Id
     kAspectRatio,
     kGunEffects,
     kBloodEffects,
+    // DISPLAY's PAUSE MENU: over the game with the map, PROGRESS and tabs (pause_modern.cpp), or the list of before.
+    kPauseMenu,
     kCount,
     // Group titles in the pages' lists: the settings after one, up to the next, are under it.
     kSavesGroup,
@@ -142,6 +144,8 @@ bool Minimap();
 bool MinimapOnly();
 // MINIMAP STYLE: the minimap's skin, an index of PortMinimap's kSkins (0 the police scanner, 1 the round radar).
 s32 MinimapSkin();
+// PAUSE MENU on MODERN: the pause menu over the game with the map, PROGRESS and tabs (pause_modern.cpp).
+bool ModernPauseMenu();
 
 // CONTROLS: TWIN STICK moves and aims apart on foot (twin_stick.hpp).
 bool TwinStick();

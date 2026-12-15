@@ -55,6 +55,12 @@ Uint64 sCityTicks;
 View sCityView;
 f32 sCityButtons[4];
 const Sprite* spCitySprite;
+// The MODERN pause menu's input for the next DrawCityBase (FeedCityInput): the mouse it took, and whether held keys and
+// the sticks move the map.
+bool sFed;
+bool sFedKeys;
+f32 sFedX, sFedY;
+s32 sFedLeft, sFedWheel;
 
 // How dark the MAP is where the player has never been.
 const f32 kUnexploredShade = 0.68f;
@@ -160,10 +166,16 @@ bool HandleInput(f32 left, f32 top, f32 right, f32 bottom, f32 ui)
     }
     else
     {
-        f32 moveX, moveY, aimX, aimY;
-        port_TwinStickInput(&moveX, &moveY, &aimX, &aimY);
-        moveX += (port_DikHeld(DIK_RIGHT) || port_DikHeld(DIK_D)) - (port_DikHeld(DIK_LEFT) || port_DikHeld(DIK_A));
-        moveY += (port_DikHeld(DIK_DOWN) || port_DikHeld(DIK_S)) - (port_DikHeld(DIK_UP) || port_DikHeld(DIK_W));
+        // The MODERN pause menu's input when it fed it (FeedCityInput): its mouse, and the keys only while the map has them.
+        const bool fed = sFed;
+        sFed = false;
+        f32 moveX = 0, moveY = 0, aimX = 0, aimY = 0;
+        if (!fed || sFedKeys)
+        {
+            port_TwinStickInput(&moveX, &moveY, &aimX, &aimY);
+            moveX += (port_DikHeld(DIK_RIGHT) || port_DikHeld(DIK_D)) - (port_DikHeld(DIK_LEFT) || port_DikHeld(DIK_A));
+            moveY += (port_DikHeld(DIK_DOWN) || port_DikHeld(DIK_S)) - (port_DikHeld(DIK_UP) || port_DikHeld(DIK_W));
+        }
         moveX = fminf(fmaxf(moveX, -1.0f), 1.0f);
         moveY = fminf(fmaxf(moveY, -1.0f), 1.0f);
         sCityX += moveX * sCityAcross * 0.75f * dt;
@@ -172,7 +184,17 @@ bool HandleInput(f32 left, f32 top, f32 right, f32 bottom, f32 ui)
         {
             ZoomCity(-aimY * 4.0f * dt);
         }
-        port_TakeMouse(&mouseX, &mouseY, &leftClicks, &rightClicks, &wheel);
+        if (fed)
+        {
+            mouseX = sFedX;
+            mouseY = sFedY;
+            leftClicks = sFedLeft;
+            wheel = sFedWheel;
+        }
+        else
+        {
+            port_TakeMouse(&mouseX, &mouseY, &leftClicks, &rightClicks, &wheel);
+        }
         down = port_MouseLeftDown();
     }
     const bool inside = mouseX >= left && mouseX < right && mouseY >= top && mouseY < bottom;
@@ -576,6 +598,24 @@ void DrawCityMarkers()
         DrawPlayer(big, spCitySprite, px, py);
     }
     port_ClipMinimap(NULL);
+#endif
+}
+
+void FeedCityInput(bool keys, f32 x, f32 y, s32 leftClicks, s32 wheel)
+{
+#if defined(GTA2_PORT_SDL)
+    sFed = true;
+    sFedKeys = keys;
+    sFedX = x;
+    sFedY = y;
+    sFedLeft = leftClicks;
+    sFedWheel = wheel;
+#else
+    (void)keys;
+    (void)x;
+    (void)y;
+    (void)leftClicks;
+    (void)wheel;
 #endif
 }
 

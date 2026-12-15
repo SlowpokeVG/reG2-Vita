@@ -71,15 +71,15 @@ const Id kGraphicsSettings[] = {kPreset,
 // On the web the page owns full screen, there are no display modes, the frames follow the browser's and
 // there is no OpenAL for 3D sound.
 #if defined(__EMSCRIPTEN__)
-const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale, kSafeArea,
+const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kPauseMenu, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale, kSafeArea,
                                kMinimap, kMinimapSkin, kMinimapOnly};
 #elif defined(__ANDROID__)
 // Android: always full screen at the display's mode, and no OpenAL for 3D sound.
-const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kVsync, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera,
+const Id kDisplaySettings[] = {kScreenGroup, kAspectRatio, kPauseMenu, kVsync, kFrameLimit, kShowFps, kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera,
                                kHudGroup, kHudScale, kSafeArea, kMinimap, kMinimapSkin, kMinimapOnly,
                                kTouchGroup, kTouchControls, kTouchSize, kTouchOpacity};
 #else
-const Id kDisplaySettings[] = {kScreenGroup, kFullScreen, kDisplayMode, kAspectRatio, kVsync, kFrameLimit, kShowFps,
+const Id kDisplaySettings[] = {kScreenGroup, kFullScreen, kDisplayMode, kAspectRatio, kPauseMenu, kVsync, kFrameLimit, kShowFps,
                                kViewGroup, kBrightness, kZoom, kCarZoom, kCarCamera, kHudGroup, kHudScale, kSafeArea, kMinimap, kMinimapSkin,
                                kMinimapOnly};
 #endif
@@ -102,7 +102,7 @@ namespace
 const wchar_t* const kNames[kCount] = {L"SOUND EFFECTS", L"MUSIC", L"3D SOUND", L"TEXT SPEED", L"LANGUAGE",
                                        L"FULL SCREEN", L"BRIGHTNESS", L"LIGHTING", L"EXPLODING SCORES", L"FRAME LIMIT",
                                        L"TRUE COLOUR", L"BLOOM", L"PIXEL LIGHTING", L"CAR HEADLIGHTS",
-                                       L"VSYNC", L"DISPLAY MODE", L"CAMERA ZOOM", L"HUD SCALE", L"SAFE AREA", L"LIGHT EFFECTS", L"TEXTURE FILTERING", L"ANTI-ALIASING", L"SHADOWS", L"PRESET", L"CYCLE LENGTH", L"START TIME", L"CLOCK", L"CONTROLS", L"AIM CAMERA", L"STRAFE ANIMATION", L"VIBRATION", L"BLOOD", L"CHECK FOR UPDATES", L"SHOW FPS", L"AUTOSAVE", L"RETRY JOBS", L"FRENZY RESPAWN", L"INFINITE LIVES", L"AMBIENT OCCLUSION", L"FIRE EFFECTS", L"CROSSHAIR", L"MINIMAP", L"MINIMAP ONLY", L"MINIMAP STYLE", L"CAR CAMERA", L"CAR ZOOM", L"TOUCH CONTROLS", L"SIZE", L"OPACITY", L"ASPECT RATIO", L"GUN EFFECTS", L"BLOOD EFFECTS"};
+                                       L"VSYNC", L"DISPLAY MODE", L"CAMERA ZOOM", L"HUD SCALE", L"SAFE AREA", L"LIGHT EFFECTS", L"TEXTURE FILTERING", L"ANTI-ALIASING", L"SHADOWS", L"PRESET", L"CYCLE LENGTH", L"START TIME", L"CLOCK", L"CONTROLS", L"AIM CAMERA", L"STRAFE ANIMATION", L"VIBRATION", L"BLOOD", L"CHECK FOR UPDATES", L"SHOW FPS", L"AUTOSAVE", L"RETRY JOBS", L"FRENZY RESPAWN", L"INFINITE LIVES", L"AMBIENT OCCLUSION", L"FIRE EFFECTS", L"CROSSHAIR", L"MINIMAP", L"MINIMAP ONLY", L"MINIMAP STYLE", L"CAR CAMERA", L"CAR ZOOM", L"TOUCH CONTROLS", L"SIZE", L"OPACITY", L"ASPECT RATIO", L"GUN EFFECTS", L"BLOOD EFFECTS", L"PAUSE MENU"};
 const wchar_t* const kGroupNames[kGroupsEnd - kCount - 1] = {L"SAVES", L"DIFFICULTY", L"TIME OF DAY", L"LIGHTING", L"IMAGE", L"SCREEN", L"VIEW", L"HUD", L"TOUCH SCREEN"};
 
 struct Language
@@ -550,6 +550,27 @@ const Translation kTranslations[] = {
     {L"YESTERDAY %d:%02d", NULL, "r2_324", {L"HIER %d:%02d", L"GESTERN %d:%02d", L"IERI %d:%02d", L"AYER %d:%02d"}},
     {L"WHEEL %ls", NULL, "r2_325", {L"MOLETTE %ls", L"RAD %ls", L"ROTELLA %ls", L"RUEDA %ls"}},
     {L"MOUSE %d", NULL, "r2_326", {L"SOURIS %d", L"MAUS %d", L"MOUSE %d", L"RATÓN %d"}},
+    {L"PAUSE MENU", NULL, "r2_346", {L"MENU PAUSE", L"PAUSENMENÜ", L"MENU PAUSA", L"MENÚ DE PAUSA"}},
+    {L"MODERN", NULL, "r2_347", {L"MODERNE", L"MODERN", L"MODERNO", L"MODERNO"}},
+    {L"OVER THE GAME, WITH THE MAP, PROGRESS AND TABS", NULL, "r2_348", {L"PAR-DESSUS LE JEU, AVEC LA CARTE, LA PROGRESSION ET DES ONGLETS", L"ÜBER DEM SPIEL, MIT KARTE, FORTSCHRITT UND REITERN", L"SOPRA IL GIOCO, CON MAPPA, PROGRESSI E SCHEDE", L"SOBRE EL JUEGO, CON MAPA, PROGRESO Y PESTAÑAS"}},
+    {L"THE PAUSE MENU AS A LIST, AS BEFORE", NULL, "r2_349", {L"LE MENU PAUSE EN LISTE, COMME AVANT", L"DAS PAUSENMENÜ ALS LISTE, WIE BISHER", L"IL MENU PAUSA COME ELENCO, COME PRIMA", L"EL MENÚ DE PAUSA COMO LISTA, COMO ANTES"}},
+    {L"PROGRESS", NULL, "r2_350", {L"PROGRESSION", L"FORTSCHRITT", L"PROGRESSI", L"PROGRESO"}},
+    {L"MESSAGES", NULL, "r2_351", {L"MESSAGES", L"NACHRICHTEN", L"MESSAGGI", L"MENSAJES"}},
+    {L"SETTINGS", NULL, "r2_352", {L"REGLAGES", L"EINSTELLUNGEN", L"IMPOSTAZIONI", L"AJUSTES"}},
+    {L"TAB", NULL, "r2_353", {L"ONGLET", L"REITER", L"SCHEDA", L"PESTAÑA"}},
+    {L"MOVE", NULL, "r2_354", {L"DEPLACER", L"BEWEGEN", L"SPOSTA", L"MOVER"}},
+    {L"ZOOM", NULL, "r2_355", {L"ZOOM", L"ZOOM", L"ZOOM", L"ZOOM"}},
+    {L"BACK TO YOU", NULL, "r2_356", {L"REVENIR A VOUS", L"ZURÜCK ZU IHNEN", L"TORNA A TE", L"VOLVER A TI"}},
+    {L"ARROWS", NULL, "r2_357", {L"FLECHES", L"PFEILE", L"FRECCE", L"FLECHAS"}},
+    {L"SPACE", NULL, "r2_358", {L"ESPACE", L"LEERTASTE", L"SPAZIO", L"ESPACIO"}},
+    {L"GTA2 TOKENS", NULL, "r2_359", {L"JETONS GTA2", L"GTA2-MARKEN", L"GETTONI GTA2", L"FICHAS GTA2"}},
+    {L"KILL FRENZIES", NULL, "r2_360", {L"FRENESIES", L"AMOKLÄUFE", L"FRENESIE", L"FRENESÍES"}},
+    {L"LIVES", NULL, "r2_361", {L"VIES", L"LEBEN", L"VITE", L"VIDAS"}},
+    {L"MULTIPLIER", NULL, "r2_362", {L"MULTIPLICATEUR", L"MULTIPLIKATOR", L"MOLTIPLICATORE", L"MULTIPLICADOR"}},
+    {L"WANTED", NULL, "r2_363", {L"RECHERCHE", L"GESUCHT", L"RICERCATO", L"BUSCADO"}},
+    {L"GANGS", NULL, "r2_364", {L"GANGS", L"GANGS", L"BANDE", L"BANDAS"}},
+    {L"IN A CAR", NULL, "r2_365", {L"EN VOITURE", L"IM AUTO", L"IN AUTO", L"EN COCHE"}},
+    {L"ON FOOT", NULL, "r2_366", {L"A PIED", L"ZU FUSS", L"A PIEDI", L"A PIE"}},
 };
 const s32 kNumTranslations = sizeof(kTranslations) / sizeof(kTranslations[0]);
 
@@ -713,6 +734,8 @@ const char* ScreenName(Id id)
             return "port_gun_effects";
         case kBloodEffects:
             return "port_blood_effects";
+        case kPauseMenu:
+            return "port_pause_menu";
         case kMinimap:
             return "port_minimap";
         case kMinimapOnly:
@@ -774,7 +797,7 @@ s32 ScreenDefault(Id id)
     {
         return 18;
     }
-    if (id == kVibration)
+    if (id == kVibration || id == kPauseMenu)
     {
         return 1;
     }
@@ -1464,6 +1487,15 @@ bool MinimapOnly()
     return Screen(kMinimapOnly) != 0;
 }
 
+bool ModernPauseMenu()
+{
+#if defined(GTA2_PORT_SDL)
+    return Screen(kPauseMenu) != 0;
+#else
+    return false;
+#endif
+}
+
 s32 MinimapSkin()
 {
     return Clamp(Screen(kMinimapSkin), 0, kNumMinimapSkins - 1);
@@ -1552,6 +1584,8 @@ const wchar_t* Help(Id id)
         case kMinimapOnly:
             return Screen(id) ? L"THE GAME'S ARROWS HIDDEN: PHONES AND TARGETS ON THE MINIMAP ONLY"
                               : L"THE GAME'S ARROWS AS ALWAYS, WITH THE MINIMAP";
+        case kPauseMenu:
+            return Screen(id) ? L"OVER THE GAME, WITH THE MAP, PROGRESS AND TABS" : L"THE PAUSE MENU AS A LIST, AS BEFORE";
         case kMinimapSkin:
             return MinimapSkin() ? L"A PLAIN ROUND RADAR, AS IN GTA3" : L"A POLICE SCANNER IN THE STYLE OF THE HUD";
         case kCarZoom:
@@ -1828,6 +1862,9 @@ void Value(Id id, wchar_t* pOut)
         case kMinimapSkin:
             Format(pOut, kValueLength, L"%ls", Translate(kMinimapSkins[MinimapSkin()]));
             break;
+        case kPauseMenu:
+            Format(pOut, kValueLength, L"%ls", Translate(Screen(id) ? L"MODERN" : L"CLASSIC"));
+            break;
         case kTouchControls:
             Format(pOut, kValueLength, L"%ls", Translate(kTouchModes[TouchControls()]));
             break;
@@ -2023,6 +2060,7 @@ void Change(Id id, s32 delta)
         case kBloodEffects:
         case kMinimap:
         case kMinimapOnly:
+        case kPauseMenu:
             gRegistry.Set_Screen_Setting(ScreenName(id), Screen(id) ? 0 : 1);
             break;
         case kInfiniteLives:
