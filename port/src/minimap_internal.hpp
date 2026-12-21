@@ -104,12 +104,13 @@ extern std::vector<Turf> sTurfs;
 // The gangs of sTurfs, each once, in their order there.
 extern std::vector<Gang*> sGangs;
 
-// A district: the navigation zones (Navigation_1) of one name, its label at their area-weighted middle.
+// A district: a piece of the blocks the HUD writes one name for (FindDistricts), its label's middle.
 struct District
 {
     wchar_t mName[48];
     f32 mX, mY;
     f32 mArea; // blocks
+    bool mPlace; // a place's name (University, the Army Base), not a district's
 };
 extern std::vector<District> sDistricts;
 

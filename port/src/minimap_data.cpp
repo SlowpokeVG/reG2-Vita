@@ -488,7 +488,14 @@ void FindTurfs()
     }
 }
 
-// The districts: the navigation zones by name, each name once at the area-weighted middle of its zones.
+// The districts: the names the HUD writes as the player goes (Hud_MapZone::UpdateZoneName), a local navigation zone's
+// (Local_Navigation_15) where there is one, else a navigation zone's (Navigation_1), the first of its kind holding the
+// block. Downtown's districts are mostly local ones (Zarelli, Sunnyside, University, Flotsam...), Residential's and
+// Industrial's local ones are places (Disgracelands, the Army Base...): with the navigation zones alone, Downtown had 4
+// names of 13, and Altamount's where the HUD writes University (upstream issue 226). A label for each piece of a name's
+// blocks, at the block of the piece nearest its middle at least a few blocks from its edge where it has such blocks.
+// Where names crowd, the larger keeps its label, a place (its name's key a w, s or B one, not a district's m01 to m44)
+// counted at half its size.
 void FindDistricts()
 {
     sDistricts.clear();
@@ -496,38 +503,157 @@ void FindDistricts()
     {
         return;
     }
-    for (u16 i = 0; i < gMap_0x370->mpZones->mNumZones; i++)
+    // Each block's name: 0 none, else 1 + its index in names; kNameless where a local zone without one hides a
+    // navigation zone's, as the HUD writes nothing new there.
+    const u8 kNameless = 0xFF;
+    const s32 kBlocks = kMapBlocks * kMapBlocks;
+    std::vector<u8> grid(kBlocks, 0);
+    std::vector<const wchar_t*> names;
+    std::vector<bool> places;
+    const u8 kTypes[2] = {Navigation_1, Local_Navigation_15};
+    for (u8 type : kTypes)
     {
-        gmp_map_zone* pZone = gMap_0x370->GetZone(i);
-        wchar_t* pName = pZone && pZone->mZoneType == Navigation_1 && pZone->mW && pZone->mH ? pZone->get_zone_str() : NULL;
-        if (!pName)
+        // The first zone holding a block is the HUD's (GetZoneAtPosOfType): painted last.
+        for (s32 i = gMap_0x370->mpZones->mNumZones - 1; i >= 0; i--)
+        {
+            gmp_map_zone* pZone = gMap_0x370->GetZone(static_cast<u16>(i));
+            if (!pZone || pZone->mZoneType != type)
+            {
+                continue;
+            }
+            const wchar_t* pName = pZone->get_zone_str();
+            u8 index = kNameless;
+            if (pName)
+            {
+                size_t n = 0;
+                while (n < names.size() && wcscmp(names[n], pName))
+                {
+                    n++;
+                }
+                if (n == names.size())
+                {
+                    if (names.size() >= kNameless - 1u)
+                    {
+                        continue;
+                    }
+                    names.push_back(pName);
+                    places.push_back(pZone->mName[0] != 'm');
+                }
+                index = static_cast<u8>(n + 1);
+            }
+            else if (type == Navigation_1)
+            {
+                continue;
+            }
+            for (s32 y = pZone->mY; y < pZone->mY + pZone->mH && y < kMapBlocks; y++)
+            {
+                for (s32 x = pZone->mX; x < pZone->mX + pZone->mW && x < kMapBlocks; x++)
+                {
+                    grid[y * kMapBlocks + x] = index;
+                }
+            }
+        }
+    }
+    // How far each block is inside its name's blocks, side by side steps to another name's (1 at the edge).
+    std::vector<u8> depth(kBlocks, 0);
+    const auto same = [&](s32 a, s32 b)
+    {
+        return grid[a] == grid[b];
+    };
+    for (s32 c = 0; c < kBlocks; c++)
+    {
+        const s32 x = c % kMapBlocks, y = c / kMapBlocks;
+        const bool edge = x == 0 || y == 0 || x == kMapBlocks - 1 || y == kMapBlocks - 1 || !same(c, c - 1) || !same(c, c + 1) ||
+            !same(c, c - kMapBlocks) || !same(c, c + kMapBlocks);
+        depth[c] = edge ? 1 : 255;
+    }
+    for (s32 c = 0; c < kBlocks; c++)
+    {
+        if (depth[c] > 1)
+        {
+            depth[c] = static_cast<u8>(std::min<s32>(std::min<s32>(depth[c], depth[c - 1] + 1), depth[c - kMapBlocks] + 1));
+        }
+    }
+    for (s32 c = kBlocks - 1; c >= 0; c--)
+    {
+        if (depth[c] > 1)
+        {
+            depth[c] = static_cast<u8>(std::min<s32>(std::min<s32>(depth[c], depth[c + 1] + 1), depth[c + kMapBlocks] + 1));
+        }
+    }
+    // The pieces: a name's blocks joined side by side. Slivers between other zones too small for a label.
+    const size_t kSmallest = 16;
+    const s32 kDeep = 4;
+    std::vector<u8> seen(kBlocks, 0);
+    std::vector<s32> stack;
+    std::vector<s32> piece;
+    for (s32 first = 0; first < kBlocks; first++)
+    {
+        const u8 index = grid[first];
+        if (!index || index == kNameless || seen[first])
         {
             continue;
         }
-        wchar_t name[48];
-        wcsncpy(name, gText_0x14->StrToUpper(pName), 47);
-        name[47] = 0;
-        const f32 area = static_cast<f32>(pZone->mW) * pZone->mH;
-        const f32 x = pZone->mX + pZone->mW / 2.0f, y = pZone->mY + pZone->mH / 2.0f;
-        size_t d = 0;
-        while (d < sDistricts.size() && wcscmp(sDistricts[d].mName, name))
+        piece.clear();
+        stack.assign(1, first);
+        seen[first] = 1;
+        f32 sumX = 0, sumY = 0;
+        s32 deepest = 0;
+        while (!stack.empty())
         {
-            d++;
+            const s32 c = stack.back();
+            stack.pop_back();
+            piece.push_back(c);
+            const s32 x = c % kMapBlocks, y = c / kMapBlocks;
+            sumX += x;
+            sumY += y;
+            deepest = std::max<s32>(deepest, depth[c]);
+            const s32 next[4] = {x > 0 ? c - 1 : -1,
+                                 x < kMapBlocks - 1 ? c + 1 : -1,
+                                 y > 0 ? c - kMapBlocks : -1,
+                                 y < kMapBlocks - 1 ? c + kMapBlocks : -1};
+            for (s32 n : next)
+            {
+                if (n >= 0 && !seen[n] && grid[n] == index)
+                {
+                    seen[n] = 1;
+                    stack.push_back(n);
+                }
+            }
         }
-        if (d == sDistricts.size())
+        if (piece.size() < kSmallest)
         {
-            District district = {};
-            wcscpy(district.mName, name);
-            sDistricts.push_back(district);
+            continue;
         }
-        District& district = sDistricts[d];
-        // A running weighted mean: the middle so far, moved toward this zone by its share of the area.
-        district.mArea += area;
-        district.mX += (x - district.mX) * area / district.mArea;
-        district.mY += (y - district.mY) * area / district.mArea;
+        const f32 midX = sumX / piece.size(), midY = sumY / piece.size();
+        const s32 deep = std::min(deepest, kDeep);
+        s32 best = piece[0];
+        f32 bestFar = 1e30f;
+        for (s32 c : piece)
+        {
+            const f32 dx = c % kMapBlocks - midX, dy = c / kMapBlocks - midY;
+            if (depth[c] >= deep && dx * dx + dy * dy < bestFar)
+            {
+                bestFar = dx * dx + dy * dy;
+                best = c;
+            }
+        }
+        District district = {};
+        wcsncpy(district.mName, names[index - 1], 47);
+        gText_0x14->StrToUpper(district.mName);
+        district.mX = best % kMapBlocks + 0.5f;
+        district.mY = best / kMapBlocks + 0.5f;
+        district.mArea = static_cast<f32>(piece.size());
+        district.mPlace = places[index - 1];
+        sDistricts.push_back(district);
     }
-    // The largest first: they keep their labels where names crowd.
-    std::sort(sDistricts.begin(), sDistricts.end(), [](const District& a, const District& b) { return a.mArea > b.mArea; });
+    // The largest first, a place at half its size: they keep their labels where names crowd.
+    std::sort(sDistricts.begin(),
+              sDistricts.end(),
+              [](const District& a, const District& b)
+              {
+                  return a.mArea * (a.mPlace ? 0.5f : 1.0f) > b.mArea * (b.mPlace ? 0.5f : 1.0f);
+              });
 }
 
 // A pin, unless one of its kind is already within this many blocks: one for a garage's bays, a station's platforms.

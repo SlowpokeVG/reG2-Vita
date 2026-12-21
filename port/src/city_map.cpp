@@ -207,9 +207,15 @@ bool HandleInput(f32 left, f32 top, f32 right, f32 bottom, f32 ui)
         }
     }
     const bool inside = mouseX >= left && mouseX < right && mouseY >= top && mouseY < bottom;
+    // The wheel zooms over the map about the pointer, over the rest of the page (its key, the MODERN pause's column)
+    // about the middle: it zoomed only over the map before (upstream issue 226).
     if (wheel && inside)
     {
         ZoomCity(static_cast<f32>(wheel), mouseX - centreX, mouseY - centreY, height);
+    }
+    else if (wheel)
+    {
+        ZoomCity(static_cast<f32>(wheel));
     }
     if (down && (sCityDragging || inside))
     {
@@ -259,8 +265,9 @@ bool HandleInput(f32 left, f32 top, f32 right, f32 bottom, f32 ui)
 }
 
 // The districts' names in the HUD's text font (the zone name font is hollow, made for a banner), largest first,
-// each at its area's middle clear of other names, the markers and the buttons, else just above or below; smaller
-// zoomed out, but never under the font's own size.
+// each at its area's middle clear of other names, the markers and the buttons, else moved a line or two up or down,
+// half its width aside: with only a line up or down, names next to a phone or a pin were left out, more of them zoomed
+// out (upstream issue 226). Smaller zoomed out, but never under the font's own size.
 void DrawLabels(const View& v, const std::vector<Spot>& spots)
 {
     const u16 font = static_cast<u16>(gStyleTextFont);
@@ -303,10 +310,12 @@ void DrawLabels(const View& v, const std::vector<Spot>& spots)
         }
         wchar_t* pName = const_cast<wchar_t*>(d.mName);
         const f32 width = Frontend::GetMaxTextWidth(pName, font) * scale;
-        const f32 shifts[3] = {0.0f, -height, height};
-        for (f32 shift : shifts)
+        const f32 shifts[11][2] =
+            {{0, 0}, {0, -1}, {0, 1}, {-0.5f, 0}, {0.5f, 0}, {-0.5f, -1}, {0.5f, -1}, {-0.5f, 1}, {0.5f, 1}, {0, -2}, {0, 2}};
+        for (const f32* shift : shifts)
         {
-            const Box b = {x - width / 2, y - height / 2 + shift, x + width / 2, y + height / 2 + shift};
+            const f32 bx = x + shift[0] * width, by = y + shift[1] * height;
+            const Box b = {bx - width / 2, by - height / 2, bx + width / 2, by + height / 2};
             if (clear(b))
             {
                 placed.push_back(b);
