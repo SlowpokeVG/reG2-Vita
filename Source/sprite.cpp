@@ -29,7 +29,7 @@
 #include "winmain.hpp" // for gLighting
 #include "block_face.hpp"
 #if defined(GTA2_PORT)
-// Port: SHADOWS SOFT, the day and night cycle, TWIN STICK's strafe legs and HEAT HAZE's flames.
+// Port: SHADOWS SOFT, the day and night cycle, TWIN STICK's strafe legs, HEAT HAZE's flames and BLOOD EFFECTS.
 #include "../port/src/blood_effects.hpp"
 #include "../port/src/heat_haze.hpp"
 #include "../port/src/shadows.hpp"

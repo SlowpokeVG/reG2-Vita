@@ -132,7 +132,7 @@ bool Camera::IsSpriteInView(Sprite* pSprite, s32 wide_view)
     half_width = mCurPos.mZ - pSprite->mZpos + kFpEight_676840;
 #if defined(GTA2_PORT)
     // Port: this box is measured at the original's zoom, whatever CAMERA ZOOM or CAR ZOOM (both in mZoom) do to the
-    // picture, so the game logic stays the original's; only the wasted close-up (zoom 3.55 and up) is kept (from reG2).
+    // picture, so the game logic stays the original's; only the wasted close-up (zoom 3.55 and up) is kept.
     const Fix16 zoom = mCurPos.mZoom >= kFpThreePoint55 ? mCurPos.mZoom : kDefaultZoom;
     half_width = half_width / (zoom * kTwo_676820);
 #else
@@ -158,9 +158,9 @@ bool Camera::IsSpriteInView(Sprite* pSprite, s32 wide_view)
                    mCurPos.mY - half_height,
                    mCurPos.mY + half_height);
 #if defined(GTA2_PORT)
-    // Port: the box is then matched to the picture (mViewBounds, the drawn view; from reG2). A script sees the box plus
-    // all that is drawn, so what the player sees counts as on screen at any zoom; a ped only sees what of the box is
-    // drawn, so nothing off the picture spots the player. A replay keeps the original's box alone.
+    // Port: the box is then matched to the picture (mViewBounds, the drawn view). A script sees the box plus all that is
+    // drawn, so what the player sees counts as on screen at any zoom; a ped only sees what of the box is drawn, so
+    // nothing off the picture spots the player. A replay keeps the original's box alone.
     if (gPortScriptView && !PortReplaying())
     {
         // The drawn view's centre and half size, shrunk by 0.8 for IS_ITEM_ONSCREEN as the box above, then the box grown to hold it

@@ -8,6 +8,7 @@
 #include "day_night.hpp"
 #include "explosion_type.hpp"
 #include "frame_loop.hpp"
+#include "gun_fx.hpp"
 #include "lights.hpp"
 #include "profiler.hpp"
 #include "settings.hpp"
@@ -786,6 +787,12 @@ void Update(bool smoke)
     BuildEmbers(now);
 }
 } // namespace
+
+void Reset()
+{
+    Clear();
+    sSmokeSource = NULL;
+}
 
 void DrawLayer(s32 layer)
 {

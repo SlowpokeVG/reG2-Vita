@@ -10,6 +10,7 @@
 #if defined(GTA2_PORT)
 // Port: SUBTITLES' highlight colour and shadow.
 #include "../port/src/subtitles.hpp"
+#include "../port/src/glyphs.hpp"
 #endif
 
 // gbh_DrawQuad flags, named as in GTA2Hax's d3ddll
@@ -25,6 +26,13 @@ enum
 DEFINE_GLOBAL_INIT(Fix16, kFpOne_706A6C, Fix16(1), 0x706A6C);
 DEFINE_GLOBAL_INIT(Ang16, kAngZero_706C3C, Ang16(0), 0x706C3C);
 DEFINE_STATIC_GLOBAL(QuadVerts, sQuadVerts, 0x706B88);
+#if defined(GTA2_PORT_SDL)
+// Port: the HUD's and the text's quad, which has no world positions after its 4 corners (port/src/ambient_occlusion.cpp).
+const void* port_ScreenQuadVerts()
+{
+    return sQuadVerts.mVerts;
+}
+#endif
 EXTERN_GLOBAL(u32, gLightingDrawFlag);
 
 EXTERN_GLOBAL(s32, window_width);
@@ -454,6 +462,14 @@ void __stdcall DrawString(const wchar_t* pText,
         {
             sprite_index* pSprIdx;
             STexture* pTexture;
+#if defined(GTA2_PORT)
+            // Port: letters the fonts lack, built at run time for the port's languages (port/src/glyphs.hpp).
+            if ((pSprIdx = PortGlyphs::Find(gGtx_0x106C, font_type, text_char)) != NULL)
+            {
+                pTexture = PortGlyphs::GetTexture(gTextureCache_15D8, font_type, text_char, curr_palette_type, curr_palette);
+            }
+            else
+#endif
             if (font_type < 0x65 || font_type > 107)
             {
                 if (font_type < 0xC9 || font_type > 203)

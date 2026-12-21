@@ -49,12 +49,13 @@ char_type sRetryFile[64];
 bool sJobToName;
 // LoadMissionScript loads that many base pointers of a job's script.
 const u32 kJobBasePointers = 0xC00 / sizeof(u16);
+// Steps left before the level's script is in its main loop: Residential's and Industrial's set the level up a command
+// a step, for about 130 and 100 steps.
+s32 sSetupIn;
+const s32 kSetupSteps = 150;
 // A checkpoint before a job the script launched itself (a final job, as the job before it ended) loads with the
-// script past that point: its LAUNCH_MISSION runs again once the level's script is in its main loop (Residential's
-// and Industrial's set up a command a step, for about 130 and 100 steps).
+// script past that point: its LAUNCH_MISSION runs again once the level is set up.
 u16 sRelaunch;
-s32 sRelaunchIn;
-const s32 kRelaunchSteps = 150;
 
 // The player's last steady spots, one a second over the last 12 seconds or so. A checkpoint puts him back
 // at one a few steps from what started the job or frenzy, so that it starts again only if he goes back to it.
@@ -102,21 +103,29 @@ bool Enabled()
     return PortSettings::Retry() && InGame();
 }
 
-bool JobScriptRunning()
+// The GOSUB depth of the job's frame on the thread running a job's script, 0 if none runs.
+u8 JobDepth()
 {
     ScriptThread* pThread = miss2_0x11C_Pool->mPool.mpPrev;
     while (pThread && pThread != sJobThread)
     {
         pThread = pThread->mpNext;
     }
+    u8 depth = pThread ? pThread->mGosubStack->mCount : 0;
     for (ScriptStackFrame* pFrame = pThread ? pThread->mGosubStack->mCurrent : NULL; pFrame; pFrame = pFrame->mpNext)
     {
         if (pFrame == sJobFrame && pFrame->mReturnCmd == sJobReturn)
         {
-            return true;
+            return depth;
         }
+        depth--;
     }
-    return false;
+    return 0;
+}
+
+bool JobScriptRunning()
+{
+    return JobDepth() != 0;
 }
 
 // Whether a job's script, preloaded as the level starts (ScriptManager::LoadMissionScript), adds to the passed jobs.
@@ -322,13 +331,14 @@ bool SpotAway(PortSaves::Spot* pSpot)
 void Start()
 {
     sRunning = PortSaves::kNoCheckpoint;
+    sJobThread = NULL;
     sLastMission = -1;
     sLastFrenzy = false;
     sShown = 0;
     sRetrying = false;
     sNumSamples = 0;
     sRelaunch = PortSaves::LoadedLaunch();
-    sRelaunchIn = kRelaunchSteps;
+    sSetupIn = kSetupSteps;
     memset(sCarToPark, 0, sizeof(sCarToPark));
     PortSaves::RefreshCheckpoint();
     if (gScriptManager && !PortSaves::Replaying() &&
@@ -362,6 +372,11 @@ void BeforeStart(PortSaves::Checkpoint kind, const char_type* pJob)
     sShown = 0;
 }
 
+bool LevelSettingUp()
+{
+    return sSetupIn > 0 && !PortSaves::Replaying();
+}
+
 bool CanLaunchJob()
 {
     if (JobScriptRunning())
@@ -377,6 +392,16 @@ void JobLaunched(ScriptThread* pThread)
     sJobThread = pThread;
     sJobFrame = pThread->mGosubStack->mCurrent;
     sJobReturn = sJobFrame->mReturnCmd;
+}
+
+u8 JobFailDepth(const ScriptThread* pThread)
+{
+    const u8 depth = JobDepth();
+    if (!depth)
+    {
+        return 2;
+    }
+    return pThread == sJobThread ? depth + 1 : 0;
 }
 
 void JobLoaded(const SCR_CMD_HEADER* pCmd, u16 base)
@@ -451,7 +476,7 @@ void AfterStep()
             ParkFrenzyCars();
         }
     }
-    if (sRelaunch && --sRelaunchIn <= 0)
+    if (sSetupIn > 0 && --sSetupIn == 0 && sRelaunch)
     {
         Relaunch();
     }
@@ -520,15 +545,15 @@ void Draw()
     // Under SAVING, above a job's titles.
     const s32 kTop = 78;
     const PortPrompts::Glyph glyph = PortMenu::PadMode() ? PortPrompts::kPadStart : PortPrompts::kKeyEscape;
-    wchar_t text[64];
+    wchar_t text[96];
     if (!PortPrompts::Available())
     {
-        swprintf(text, PortSettings::Translate(L"%ls: RETRY"), PortSettings::Translate(L"ESC"));
+        PortSettings::Format(text, GTA2_COUNTOF(text), PortSettings::Translate(L"%ls: RETRY"), PortSettings::Translate(L"ESC"));
         DrawStringScaled(text, Fix16(320 - Frontend::GetMaxTextWidth(text, gDebugFont) / 2), Fix16(kTop), gDebugFont);
         return;
     }
     // Escape's or Start's picture, then RETRY, centred; the picture placed as the HUD places its layout.
-    wcscpy(text, PortSettings::Translate(L"RETRY"));
+    PortSettings::Format(text, GTA2_COUNTOF(text), L"%ls", PortSettings::Translate(L"RETRY"));
     const f32 ui = gViewCamera->mUiScale.ToFloat();
     const f32 size = PortPrompts::Size(16 * ui);
     const f32 glyphWidth = PortPrompts::Width(glyph, size) / ui;

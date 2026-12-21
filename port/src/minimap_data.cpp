@@ -288,7 +288,7 @@ void ReadTile(s32 tile)
 // the ground lets the one below show, as for tree tops and wires (render_map.py), and so does a lid without a tile.
 bool TopLid(s32 x, s32 y, s32* pHeight, u16* pLid)
 {
-    // Its column's blocks, as Map_0x370::GetBlockOrNull finds them, read once (from reG2).
+    // Its column's blocks, as Map_0x370::GetBlockOrNull finds them.
     gmp_compressed_map_32* pDmap = gMap_0x370->mpDmap;
     const gmp_col_info* pCol = reinterpret_cast<const gmp_col_info*>(&pDmap->mpColumn[*pDmap->get_base(y, x)]);
     for (s32 z = (pCol->mHeight < kLevels ? pCol->mHeight : kLevels) - 1; z >= pCol->mOffset; z--)
@@ -543,42 +543,6 @@ void AddPin(f32 x, f32 y, Slot slot, f32 apart)
     sPins.push_back(Pin{x, y, slot});
 }
 
-// The church: an area where the player on foot starts a thread whose first commands save the game (THREAD_DECLARE5,
-// then DO_SAVE_GAME, as tools/fullmap.py reads the .scr). The trigger's position is the area's centre (its touch point).
-void FindChurches()
-{
-    if (!gScriptManager)
-    {
-        return;
-    }
-    const u16 kNumBasePointers = GTA2_COUNTOF(gScriptManager->mBasePointers);
-    for (u16 i = 0; i < kNumBasePointers; i++)
-    {
-        const SCR_CMD_HEADER* pCmd = gScriptManager->GetBasePointer(i);
-        if (!pCmd || pCmd->mType != SCRCMD_THREAD_DECLARE5)
-        {
-            continue;
-        }
-        const SCR_CHAR_AREA_ANY* pArea = reinterpret_cast<const SCR_CHAR_AREA_ANY*>(pCmd);
-        s32 next = pArea->mThreadStartCmd;
-        bool saves = false;
-        for (s32 k = 0; k < 4 && next > 0 && next < kNumBasePointers && !saves; k++)
-        {
-            const SCR_CMD_HEADER* pThreadCmd = gScriptManager->GetBasePointer(static_cast<u16>(next));
-            if (!pThreadCmd)
-            {
-                break;
-            }
-            saves = pThreadCmd->mType == SCRCMD_DO_SAVE_GAME;
-            next = pThreadCmd->mCmdNext;
-        }
-        if (saves)
-        {
-            sPins.push_back(Pin{ToF(pArea->mX), ToF(pArea->mY), kSaveSlot});
-        }
-    }
-}
-
 // A garage's pin by what its bays sell (Car::HandleShops): a car weapon by its type, plates, else a respray in that
 // colour.
 Slot GarageSlot(u8 type)
@@ -600,27 +564,81 @@ Slot GarageSlot(u8 type)
     }
 }
 
-// The garages: car shop bays (car_shop_130 objects), each respraying or selling a car weapon (Car::HandleShops), in a
-// row two blocks apart: one pin for the row. Those the level's script declares (OBJ_DATA, opcodes 15 to 20, as
-// tools/fullmap.py reads them), wherever the player is, and those in the object pool, which a job's script may add.
-void FindGarages()
+// The pins the level's script declares, read once per script, its commands staying as loaded. The church: an area where
+// the player on foot starts a thread whose first commands save the game (THREAD_DECLARE5, then DO_SAVE_GAME, as
+// tools/fullmap.py reads the .scr), at the area's centre (its touch point). The garages: the car shop bays
+// (car_shop_130 objects) it sets (OBJ_DATA, opcodes 15 to 20, as tools/fullmap.py reads them).
+std::vector<Pin> sScriptPins;
+char sScriptName[sizeof(ScriptManager::mFullScrFileName)];
+
+void ReadScriptPins()
 {
-    const f32 kRow = 12.0f;
-    if (gScriptManager)
+    if (!strcmp(sScriptName, gScriptManager->mFullScrFileName))
     {
-        const u16 kNumBasePointers = GTA2_COUNTOF(gScriptManager->mBasePointers);
-        for (u16 i = 0; i < kNumBasePointers; i++)
+        return;
+    }
+    strcpy(sScriptName, gScriptManager->mFullScrFileName);
+    sScriptPins.clear();
+    const u16 kNumBasePointers = GTA2_COUNTOF(gScriptManager->mBasePointers);
+    for (u16 i = 0; i < kNumBasePointers; i++)
+    {
+        const SCR_CMD_HEADER* pCmd = gScriptManager->GetBasePointer(i);
+        if (pCmd && pCmd->mType >= SCRCMD_OBJ_DECSET_2D && pCmd->mType <= SCRCMD_OBJ_DECSET_3D_STR)
         {
-            const SCR_CMD_HEADER* pCmd = gScriptManager->GetBasePointer(i);
-            if (!pCmd || pCmd->mType < SCRCMD_OBJ_DECSET_2D || pCmd->mType > SCRCMD_OBJ_DECSET_3D_STR)
-            {
-                continue;
-            }
             const SCR_OBJ_DATA* pObj = reinterpret_cast<const SCR_OBJ_DATA*>(pCmd);
             if (pObj->mObjId == objects::car_shop_130)
             {
-                AddPin(ToF(pObj->mPos.x), ToF(pObj->mPos.y), GarageSlot(pObj->mValueShopType), kRow);
+                sScriptPins.push_back(Pin{ToF(pObj->mPos.x), ToF(pObj->mPos.y), GarageSlot(pObj->mValueShopType)});
             }
+            continue;
+        }
+        if (!pCmd || pCmd->mType != SCRCMD_THREAD_DECLARE5)
+        {
+            continue;
+        }
+        const SCR_CHAR_AREA_ANY* pArea = reinterpret_cast<const SCR_CHAR_AREA_ANY*>(pCmd);
+        s32 next = pArea->mThreadStartCmd;
+        bool saves = false;
+        for (s32 k = 0; k < 4 && next > 0 && next < kNumBasePointers && !saves; k++)
+        {
+            const SCR_CMD_HEADER* pThreadCmd = gScriptManager->GetBasePointer(static_cast<u16>(next));
+            if (!pThreadCmd)
+            {
+                break;
+            }
+            saves = pThreadCmd->mType == SCRCMD_DO_SAVE_GAME;
+            next = pThreadCmd->mCmdNext;
+        }
+        if (saves)
+        {
+            sScriptPins.push_back(Pin{ToF(pArea->mX), ToF(pArea->mY), kSaveSlot});
+        }
+    }
+}
+
+void FindChurches()
+{
+    for (const Pin& pin : sScriptPins)
+    {
+        if (pin.mSlot == kSaveSlot)
+        {
+            sPins.push_back(pin);
+        }
+    }
+}
+
+// The garages: car shop bays, each respraying or selling a car weapon (Car::HandleShops), in a row two blocks apart: one
+// pin for the row, by what its bays sell (GarageSlot). Those the level's script declares, wherever the player is, and those
+// in the object pool, which a job's script may add.
+void FindGarages()
+{
+    const f32 kRow = 12.0f;
+    for (const Pin& pin : sScriptPins)
+    {
+        // The script's pins are its garages' and its churches'.
+        if (pin.mSlot != kSaveSlot)
+        {
+            AddPin(pin.mX, pin.mY, pin.mSlot, kRow);
         }
     }
     for (Object* pObj = gObject_2C_Pool ? gObject_2C_Pool->GetFirstUsed() : NULL; pObj; pObj = pObj->mpNext)
@@ -986,6 +1004,10 @@ void Step()
     {
         sPinCountdown = kPinRefreshSteps;
         sPins.clear();
+        if (gScriptManager)
+        {
+            ReadScriptPins();
+        }
         FindTurfs();
         FindStations();
         FindGarages();
@@ -1002,6 +1024,8 @@ void Reset()
     sBuilt = false;
     sPinCountdown = 0;
     sPins.clear();
+    sScriptPins.clear();
+    sScriptName[0] = 0;
     sTurfs.clear();
     sGangs.clear();
     sDistricts.clear();
@@ -1014,6 +1038,8 @@ void Reset()
     {
         BuildMap();
         ReadyScreen();
+        // Its texture uploaded while the level loads rather than on the first frame that shows it.
+        DrawPicture(kScreenSlot, 0, NULL, NULL, 0);
         FindDistricts();
         sBuilt = true;
     }

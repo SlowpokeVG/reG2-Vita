@@ -528,4 +528,9 @@ void DrawLamps(s32 layer)
     (void)layer;
 #endif
 }
+
+void Reset()
+{
+    memset(sLampCentres, 0, sizeof(sLampCentres));
+}
 } // namespace PortLights

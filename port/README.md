@@ -6,10 +6,11 @@ Native builds of the decompiled game with clang, 64-bit and 32-bit. Plan: `docs/
 |---|---|---|
 | Linux (x86_64) | SDL3, OpenGL ES 3.0 (or OpenGL 3.3 core), built-in renderer, sound and input ([docs/64bit.md](docs/64bit.md)) | `toolchain-linux64-clang.cmake` |
 | Linux (i686) | the same, with the host's 32-bit libraries | `toolchain-linux32-clang.cmake` |
+| Linux (aarch64) | the same as x86_64 | none: the host's clang and lld (`-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld`) |
 | Windows (MinGW, x86_64) | the same as Linux | `toolchain-mingw64-clang.cmake` |
 | Windows (MinGW, i686) | the same as Linux; `-DGTA2_PORT_DIRECTX=ON` for DMA's DirectX, Miles and Bink DLLs | `toolchain-mingw32-clang.cmake` |
 | macOS (universal: arm64 and x86_64) | the same as Linux, OpenGL 3.3 core; makes `reG2.app` | none (Xcode's clang) |
-| Android (arm64) | the same as Linux, OpenGL ES 3.0, touch controls; an APK made with Gradle ([android/README.md](android/README.md)) | the NDK's |
+| Android (arm64 and 32-bit ARM) | the same as Linux, OpenGL ES 3.0, touch controls; an APK made with Gradle ([android/README.md](android/README.md)) | the NDK's |
 | PS Vita | the same as Linux, vitaGL (the original's look only); a VPK ([docs/vita.md](docs/vita.md)) | `vita/toolchain-vita-clang.cmake` |
 
 ## Windows
@@ -41,7 +42,7 @@ Khronos headers, which macOS lacks.
 
 ## Android
 
-An arm64 APK: SDL's Android activity around the game built as `libmain.so` from this CMake project, the setup with
+One APK for arm64 and 32-bit ARM: SDL's Android activity around the game built as `libmain.so` from this CMake project, the setup with
 SDL's dialogs, and touch controls. `android/deps.sh` builds the libraries with
 the NDK, then Gradle the APK; [android/README.md](android/README.md) has the steps.
 
@@ -64,7 +65,10 @@ GTA2_DIR=~/games/gta2 ./build_linux/reg2
 
 Settings live in `gta2_registry.ini` (the registry keys of the Windows game). When its `language` is unset or
 has no `data/<code>.gxt`, the start picks the first of the system's preferred languages that the game has, else
-English, else any language there. Alt+Enter switches
+English, else any language there. Its value may also be `pl`, `pt_BR`, `pt_PT`, `nl`, `ru`, `uk` or `tr`: the
+port's translations (`resources/translations/<code>.txt`, or `translations/<code>.txt` in the game folder, read first)
+over the English text, with the letters the fonts lack built from their own glyphs (`src/glyph_compose.cpp`), or for
+the big message font painted in its colours from shape masks (`src/glyph_paint.cpp`). Alt+Enter switches
 between window and full screen, and is no Enter for the game or the menus. Other keys pressed with Left Alt
 (LOOK AROUND by default) act as usual: the original dropped Space, Tab and Enter while it was held. Every gamepad drives the player (only those whose name contains
 `GTA2_GAMEPAD` if set): a button counts on any of them, the sticks are those of the pad used last.
@@ -547,6 +551,8 @@ docker run --rm -v $PWD:/src:ro -v $PWD/../work:/work -w /src debian:trixie sh p
 docker run --rm -v $PWD:/src:ro -v $PWD/../work:/work -w /src debian:trixie sh port/packaging/ci.sh mingw64 /work
 docker run --rm -v $PWD:/src:ro -v $PWD/../work:/work -w /src i386/debian:trixie linux32 sh port/packaging/ci.sh linux32 /work
 docker run --rm -v $PWD:/src:ro -v $PWD/../work:/work -w /src debian:trixie sh port/packaging/ci.sh mingw32 /work
+# On an arm64 machine (an Apple Silicon Mac, GitHub's arm64 runner), whose debian:trixie is arm64:
+docker run --rm -v $PWD:/src:ro -v $PWD/../work:/work -w /src debian:trixie sh port/packaging/ci.sh linuxarm64 /work
 # A Linux package in a clean container; a GTA2 folder as a second argument also installs and plays the game.
 docker run --rm -v $PWD/../work/out:/out:ro -v $PWD/port/packaging:/p:ro ubuntu:24.04 sh /p/smoke_test.sh /out/reG2-linux-x86_64.tar.gz
 # The Flatpak bundle, and its test on a clean Debian 13 (bwrap needs these options in a container).
@@ -569,6 +575,7 @@ The releases are 64-bit:
   SDL 3 (linked in) and OpenAL Soft, and takes glibc (2.29 or later), OpenGL, X11, Wayland and sound from the system,
   so it uses the system's GPU driver. `packaging/linux/README-x86_64.md` is its README; `./reg2` says which
   libraries are missing.
+- Linux, portable, 64-bit ARM: `reG2-linux-aarch64.tar.gz`, the same package built for aarch64 on GitHub's arm64 runner, with `packaging/linux/README-aarch64.md` as its README.
 - Linux, AppImage: `reG2-linux-x86_64.AppImage`, the same build and libraries in an AppImage
   (`packaging/appimage.sh`, the type2 runtime), with its desktop file, icon and AppStream metainfo.
 - Linux, Flatpak: `reG2-linux-x86_64.flatpak`, a bundle of `packaging/flatpak/<app id>.yml`
@@ -614,7 +621,7 @@ the system's 32-bit libraries; `packaging/linux/README.md` lists them per distri
 proprietary driver it needs its 32-bit libraries too, else Mesa draws on the CPU.
 
 The Linux builds compile with Debian 13's clang (OpenAL Soft with its GCC) against a system root of Debian 11
-(`packaging/sysroot.sh`, glibc 2.31; `packaging/linux32-sysroot.cmake`, `linux64-sysroot.cmake`), so they
+(`packaging/sysroot.sh`, glibc 2.31; `packaging/linux32-sysroot.cmake`, `linux64-sysroot.cmake`, `linuxarm64-sysroot.cmake`), so they
 start on distributions as old as that. The C++ runtime is linked statically; OpenAL Soft's needs a few glibc
 2.32+ functions, which `packaging/glibc_compat.c` provides. `packaging/smoke_test.sh` installs a tarball or
 the AppImage in a clean Debian, Ubuntu or Arch Linux container with the libraries it needs.

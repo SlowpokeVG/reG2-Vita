@@ -2,7 +2,7 @@
 #include "Camera.hpp"
 #if defined(GTA2_PORT)
 // Port: frames between logic steps, the port's lights (headlights, light effects), the day and night cycle,
-// ambient occlusion and FIRE SMOKE.
+// ambient occlusion, FIRE SMOKE, GUN EFFECTS and BLOOD EFFECTS.
 #include "../port/src/blood_effects.hpp"
 #include "../port/src/fire_smoke.hpp"
 #include "../port/src/gun_fx.hpp"

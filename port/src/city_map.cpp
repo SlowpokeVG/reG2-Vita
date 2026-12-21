@@ -15,6 +15,7 @@
 #include "enums.hpp"
 #include "explored.hpp"
 #include "gtx_0x106C.hpp"
+#include "hud_screen.hpp"
 #include "sprite.hpp"
 #include <SDL3/SDL.h>
 #include <dinput.h>
@@ -40,6 +41,8 @@ f32 sCityRect[4];
 f32 sCityAcross;
 bool sCityFit;
 const f32 kCityMinAcross = 20.0f;
+// Opened no further out than this, so that it opens readable on a small screen.
+const f32 kCityOpenPixelsPerBlock = 2.0f;
 const f32 kCityZoomStep = 1.25f;
 f32 sCityMaxAcross = kMapBlocks * 1.05f;
 // The mouse: dragging the map since its button went down, and how far it moved (a click if little).
@@ -158,33 +161,48 @@ bool HandleInput(f32 left, f32 top, f32 right, f32 bottom, f32 ui)
     sCityTicks = now;
     const bool fed = sFed;
     sFed = false;
-    f32 moveX = 0, moveY = 0, aimX = 0, aimY = 0;
-    if (!fed || sFedKeys)
-    {
-        port_TwinStickInput(&moveX, &moveY, &aimX, &aimY);
-        moveX += (port_DikHeld(DIK_RIGHT) || port_DikHeld(DIK_D)) - (port_DikHeld(DIK_LEFT) || port_DikHeld(DIK_A));
-        moveY += (port_DikHeld(DIK_DOWN) || port_DikHeld(DIK_S)) - (port_DikHeld(DIK_UP) || port_DikHeld(DIK_W));
-    }
-    moveX = MinF(MaxF(moveX, -1.0f), 1.0f);
-    moveY = MinF(MaxF(moveY, -1.0f), 1.0f);
-    sCityX += moveX * sCityAcross * 0.75f * dt;
-    sCityY += moveY * sCityAcross * 0.75f * dt;
-    if (fabsf(aimY) > 0.2f)
-    {
-        ZoomCity(-aimY * 4.0f * dt);
-    }
     float mouseX = sFedX, mouseY = sFedY;
     int leftClicks = sFedLeft, rightClicks = 0, wheel = sFedWheel;
-    if (!fed)
+    bool down;
+    // On a HUD screen of its own, its pointer alone: the keys, sticks and mouse are the menu's beside it.
+    if (!fed && PortHudScreen::LayoutPixels())
     {
-        port_TakeMouse(&mouseX, &mouseY, &leftClicks, &rightClicks, &wheel);
+        // Its press counts as a click, as the mouse's button going down.
+        static bool sWasDown;
+        down = PortHudScreen::Pointer(&mouseX, &mouseY);
+        leftClicks = down && !sWasDown;
+        sWasDown = down;
+    }
+    else
+    {
+        // Fed by the MODERN pause's MAP page (Feed): its keys only when it says so, its pointer always.
+        f32 moveX = 0, moveY = 0, aimX = 0, aimY = 0;
+        if (!fed || sFedKeys)
+        {
+            port_TwinStickInput(&moveX, &moveY, &aimX, &aimY);
+            moveX += (port_DikHeld(DIK_RIGHT) || port_DikHeld(DIK_D)) - (port_DikHeld(DIK_LEFT) || port_DikHeld(DIK_A));
+            moveY += (port_DikHeld(DIK_DOWN) || port_DikHeld(DIK_S)) - (port_DikHeld(DIK_UP) || port_DikHeld(DIK_W));
+        }
+        moveX = MinF(MaxF(moveX, -1.0f), 1.0f);
+        moveY = MinF(MaxF(moveY, -1.0f), 1.0f);
+        sCityX += moveX * sCityAcross * 0.75f * dt;
+        sCityY += moveY * sCityAcross * 0.75f * dt;
+        if (fabsf(aimY) > 0.2f)
+        {
+            ZoomCity(-aimY * 4.0f * dt);
+        }
+        if (!fed)
+        {
+            port_TakeMouse(&mouseX, &mouseY, &leftClicks, &rightClicks, &wheel);
+        }
+        down = port_MouseLeftDown();
     }
     const bool inside = mouseX >= left && mouseX < right && mouseY >= top && mouseY < bottom;
     if (wheel && inside)
     {
         ZoomCity(static_cast<f32>(wheel), mouseX - centreX, mouseY - centreY, height);
     }
-    if (port_MouseLeftDown() && (sCityDragging || inside))
+    if (down && (sCityDragging || inside))
     {
         if (sCityDragging)
         {
@@ -232,11 +250,12 @@ bool HandleInput(f32 left, f32 top, f32 right, f32 bottom, f32 ui)
 }
 
 // The districts' names in the HUD's text font (the zone name font is hollow, made for a banner), largest first,
-// each at its area's middle clear of other names and the markers, else just above or below; smaller zoomed out.
+// each at its area's middle clear of other names, the markers and the buttons, else just above or below; smaller
+// zoomed out, but never under the font's own size.
 void DrawLabels(const View& v, const std::vector<Spot>& spots)
 {
     const u16 font = static_cast<u16>(gStyleTextFont);
-    const f32 scale = v.mUi / 1.5f * MinF(MaxF(v.mPixelsPerBlock / 8.0f, 0.6f), 1.0f);
+    const f32 scale = MaxF(v.mUi / 1.5f * MinF(MaxF(v.mPixelsPerBlock / 8.0f, 0.6f), 1.0f), 1.0f);
     const f32 height = GetLineSpacingFromFontType(font) * scale;
     struct Box
     {
@@ -244,7 +263,9 @@ void DrawLabels(const View& v, const std::vector<Spot>& spots)
     };
     std::vector<Box> placed;
     const auto clear = [&](const Box& b) {
-        if (b.mL < v.mHole[0] || b.mR > v.mHole[2] || b.mT < v.mHole[1] || b.mB > v.mHole[3])
+        const f32* k = sCityButtons;
+        if (b.mL < v.mHole[0] || b.mR > v.mHole[2] || b.mT < v.mHole[1] || b.mB > v.mHole[3] ||
+            (b.mL < k[2] && k[0] < b.mR && b.mT < k[3] && k[1] < b.mB))
         {
             return false;
         }
@@ -267,7 +288,7 @@ void DrawLabels(const View& v, const std::vector<Spot>& spots)
     for (const District& d : sDistricts)
     {
         f32 x, y, out;
-        if (sqrtf(d.mArea) * v.mPixelsPerBlock < 30.0f * v.mUi / 1.5f || !ToScreen(v, d.mX, d.mY, 0.0f, 1.0f, &x, &y, &out))
+        if (sqrtf(d.mArea) * v.mPixelsPerBlock < 30.0f * fmaxf(v.mUi / 1.5f, 1.0f) || !ToScreen(v, d.mX, d.mY, 0.0f, 1.0f, &x, &y, &out))
         {
             continue;
         }
@@ -514,6 +535,13 @@ bool DrawCityBase(f32 left, f32 top, f32 right, f32 bottom, f32 ui, const f32* p
         sCityX = (land[0] + land[2]) / 2;
         sCityY = (land[1] + land[3]) / 2;
         sCityAcross = MinF(MaxF(MaxF(land[3] - land[1], (land[2] - land[0]) * height / width) * 1.06f, kCityMinAcross), sCityMaxAcross);
+        // A screen too small to show the whole land readably opens round the player.
+        if (height / sCityAcross < kCityOpenPixelsPerBlock)
+        {
+            sCityAcross = height / kCityOpenPixelsPerBlock;
+            sCityX = ToF(spCitySprite->mXy.x);
+            sCityY = ToF(spCitySprite->mXy.y);
+        }
     }
     const bool back = HandleInput(left, top, right, bottom, ui);
 
@@ -557,6 +585,8 @@ void DrawCityMarkers()
     }
     const View& v = sCityView;
     const f32 ui = v.mUi;
+    // Under the markers where they are over the map, so that none is hidden.
+    DrawButtons(ui);
     port_ClipMinimap(v.mHole);
     const f32 z = ToF(spCitySprite->mZpos);
     std::vector<Spot> spots;
@@ -578,7 +608,6 @@ void DrawCityMarkers()
         DrawPlayer(big, spCitySprite, px, py);
     }
     port_ClipMinimap(NULL);
-    DrawButtons(ui);
 #endif
 }
 

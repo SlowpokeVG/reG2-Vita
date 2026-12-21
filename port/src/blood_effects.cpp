@@ -1150,6 +1150,7 @@ void Reset()
     memset(sWalkers, 0, sizeof(sWalkers));
     sNextPool = sNextMark = sNextPrint = sNextStain = 0;
     sNewestPool = sNewestGround = -1e9;
+    sLayersUsed = 0;
     FreeAtlas();
     sRedStyle = NULL;
 }

@@ -2103,7 +2103,7 @@ void VGLRenderer::ApplyState(u32 state, const SceneProgram* pProgram)
     }
     if (pProgram->mFlags >= 0)
     {
-        glUniform4f(pProgram->mFlags, (state & RS_ALPHA_TEST) ? 1.0f : 0.0f, (state & RS_NO_TEXTURE) ? 0.0f : 1.0f,
+        glUniform4f(pProgram->mFlags, 0.0f, (state & RS_NO_TEXTURE) ? 0.0f : 1.0f,
                     alphaWritten, 0.0f);
     }
     glBindSampler(0, (state & kStateMipmap) ? mSamplerMip : ((state & RS_FILTER_LINEAR) ? mSamplerLinear : mSamplerNearest));

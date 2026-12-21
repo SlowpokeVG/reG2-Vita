@@ -18,6 +18,11 @@ struct RVertex
     // Ambient occlusion (SetOcclusion) at the world position, wx, wy, wz: the share of the colour it darkens,
     // 0 for none. With per pixel lighting, any value above 0 lets the shader split the light itself.
     f32 ao;
+    // Per pixel lighting: the lights that can reach the primitive, at most 8, each its index + 1 in a byte, 0 ending
+    // the list; lights[0] ~0u for more (the shader's light grid then).
+    u32 lights[2];
+    f32 layer; // set by the backend: the texture's layer in its array
+    f32 face;  // set by the backend: the triangle's axis for ambient occlusion (GLRenderer::DrawTriangles)
 };
 
 // Optional enhancements; all off is the faithful renderer.
@@ -46,7 +51,6 @@ struct RLight
 
 enum RenderStateBits
 {
-    RS_ALPHA_TEST = 1 << 0,   // discard texels with alpha < 0.5 (palette index 0)
     RS_BLEND_ALPHA = 1 << 1,  // src_alpha, 1 - src_alpha
     RS_BLEND_ADD = 1 << 2,    // additive
     RS_FILTER_LINEAR = 1 << 3,
@@ -121,6 +125,21 @@ class IRenderer
 
     // Stats exposed through gbh_GetGlobals.
     virtual u32 GetDrawCallCount() const = 0;
+
+    // The HUD draws that follow belong to that group (PortHudScreen::Group, port/src/hud_screen.hpp). True if the
+    // renderer shows the group on a HUD screen of its own: its draws then come in 640x480 layout pixels.
+    virtual bool SetHudGroup(s32) { return false; }
+    // Whether the HUD screen may be redrawn in this frame: only then are its groups' draws wanted.
+    virtual bool HudScreenDue() { return true; }
+    // The HUD screen group's draws that follow depend only on key: true if the renderer draws again those it kept for it,
+    // and the caller leaves its own out; else it keeps them.
+    virtual bool KeepHudGroup(u32) { return false; }
+    // How much of that screen's width the brief may take, in layout pixels; 0 without one.
+    virtual s32 HudScreenWidth() const { return 0; }
+    // Where that screen shows a group of the port's own (kMinimap, kMap), in its pixels; false for none.
+    virtual bool HudScreenPlace(s32, f32*) { return false; }
+    // That screen's pointer in its pixels while it is down.
+    virtual bool HudScreenPointer(f32*, f32*) { return false; }
 
     // Heat haze over what is drawn so far (RHazeParams); a backend without it draws nothing.
     virtual void DrawHaze(const RHazeParams&) {}

@@ -88,15 +88,18 @@
 #include "../port/src/heat_haze.hpp"
 // Port: TWIN STICK split frames freed with the game's palettes (FreeSplits).
 #include "../port/src/twin_stick.hpp"
-// Port: BLOOD EFFECTS and GUN EFFECTS forgotten at the game's end (Reset).
-#include "../port/src/blood_effects.hpp"
+// Port: the effects' state dropped with the game (EndGame).
+#include "../port/src/game_effects.hpp"
 #include "../port/src/cheats.hpp"
-#include "../port/src/gun_fx.hpp"
 // Port: the level's loading timed in the log (LoadGameFiles).
 #include "../port/src/retry.hpp"
 #define PORT_LOAD_LAP(part) PortRetry::LoadLap(part)
 #else
 #define PORT_LOAD_LAP(part)
+#endif
+#if defined(GTA2_PORT_SDL)
+// Port: a texture converted at the next scene (port/renderer/gbh_api.cpp).
+void port_PreloadTexture(STexture* pTexture);
 #endif
 
 // A service only the server runs draws its own random numbers in a network game (port/src/rand/owner.hpp)
@@ -202,6 +205,16 @@ void Game::LoadGameFiles()
     gObjectDefinitions->InitDefinitions();
 
     gTextureCache_15D8->LoadStyleTextures();
+#if defined(GTA2_PORT_SDL)
+    // Port: the effects' frames (explosions, fire, smoke, sparks, blood) converted now rather than on their first
+    // draw, in the middle of the action.
+    const ObjectDefinition* pEffects = gObjectDefinitions->GetObjectDefinition(objects::object_112);
+    for (s32 i = 0; i < pEffects->mNumFrames; i++)
+    {
+        port_PreloadTexture(gTextureCache_15D8->GetSpriteTexture(sprite_types_enum::code_obj2_8, pEffects->mBaseSpriteIdx + i,
+                                                                 palette_types_enum::sprites_2, 0));
+    }
+#endif
     PORT_LOAD_LAP("textures");
 
     gGameSession.clear_secret_tokens_collected();
@@ -1425,8 +1438,8 @@ Game::~Game()
     // the next game's first logic step, before Game::Draw sets it again.
     gViewCamera = NULL;
     PortTwinStick::FreeSplits();
-    PortBloodEffects::Reset();
-    PortGunFx::Reset();
+    // The port's effects hold the game's sprites and cars, freed below.
+    PortEffects::EndGame();
     PortCheats::Reset();
 #endif
 

@@ -28,7 +28,6 @@ void Pool(Fix16 x, Fix16 y);
 void GroundLayer(s32 layer);
 // Among them (SpriteTree::Draw), after the ground's: that layer's bloody tyre tracks, once.
 void DrawGround();
-// The game's end (Game's destructor, a RETRY's included): its blood forgotten, the cars it was on gone, and the texture
-// of the prints and stains freed with the style's.
+// With the game (PortEffects::EndGame): its cars and peds, and the blood laid in it.
 void Reset();
 } // namespace PortBloodEffects

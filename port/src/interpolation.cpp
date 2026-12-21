@@ -485,7 +485,39 @@ struct Owner
     Pose mAtStep;
 };
 
-void ApplyAttached(const std::vector<Owner>& owners)
+// Each object's turn on its owner (AttachedSprite::mOffsetRot) before the step: a turret turning is drawn turning
+struct OffsetRot
+{
+    u32 mStep;
+    s16 mId;
+    s16 mRot;
+};
+OffsetRot sOffsetRots[kNumSprites];
+
+// The cars and peds with objects on them
+std::vector<Owner> Owners()
+{
+    std::vector<Owner> owners;
+    for (Car* pCar = gCar_BC_Pool ? gCar_BC_Pool->mPool.mpPrev : NULL; pCar; pCar = pCar->mpNext)
+    {
+        if (pCar->mCarSprite && pCar->mAttachments.mP18)
+        {
+            Owner owner = {pCar->mCarSprite, &pCar->mAttachments, PoseOf(*pCar->mCarSprite)};
+            owners.push_back(owner);
+        }
+    }
+    ForLive([&owners](Sprite& sprite, s32) {
+        Char* pChar = sprite.AsCharB4();
+        if (pChar && pChar->mObj2c.mP18)
+        {
+            Owner owner = {&sprite, &pChar->mObj2c, PoseOf(sprite)};
+            owners.push_back(owner);
+        }
+    });
+    return owners;
+}
+
+void ApplyAttached(const std::vector<Owner>& owners, f32 alpha)
 {
     for (size_t i = 0; i < owners.size(); i++)
     {
@@ -527,7 +559,13 @@ void ApplyAttached(const std::vector<Owner>& owners)
             pSprite->mXy.x = x;
             pSprite->mXy.y = y;
             pSprite->mZpos = pOwner->mZpos;
-            pSprite->mRotation = pOwner->mRotation + a->mOffsetRot;
+            const OffsetRot& from = sOffsetRots[slot];
+            s32 turn = from.mStep == sSteps && from.mId == real.mId ? TurnBetween(from.mRot, a->mOffsetRot.rValue) : 0;
+            if (Abs(turn) > kMaxStepTurn)
+            {
+                turn = 0;
+            }
+            pSprite->mRotation.rValue = static_cast<s16>(pOwner->mRotation.rValue + a->mOffsetRot.rValue - turn + Lerp(0, turn, alpha));
             pSprite->mRotation.Normalize();
             pSprite->InvalidateZColAndBBoxes();
             // On a car, the higher of its layer and the car's, as the step gives it (PropagateMaxZLayer)
@@ -718,6 +756,18 @@ void Snapshot()
     }
     // A sprite not in use keeps its last pose: its id was that sprite's, not the next one's in its slot
     ForLive([](Sprite& sprite, s32 i) { sPoses[i] = PoseOf(sprite); });
+    const std::vector<Owner> owners = Owners();
+    for (size_t i = 0; i < owners.size(); i++)
+    {
+        for (const AttachedSprite* a = owners[i].mpList->mP18; a; a = a->mpNext)
+        {
+            if (a->mpSprite)
+            {
+                const OffsetRot rot = {sSteps, a->mpSprite->mInstanceId, a->mOffsetRot.rValue};
+                sOffsetRots[a->mpSprite - gSpritePool->mPool.mPool] = rot;
+            }
+        }
+    }
     sResimValid = false;
     spCamera = ViewCamera();
     sCameraPos = spCamera->mCurPos;
@@ -951,7 +1001,7 @@ void Apply(f32 alpha)
     }
     ApplyOffsets(alpha);
     ApplyGlides();
-    ApplyAttached(owners);
+    ApplyAttached(owners, alpha);
     Measure(alpha);
     ApplySlides();
     for (s32 i = 0; i < numPlayers; i++)

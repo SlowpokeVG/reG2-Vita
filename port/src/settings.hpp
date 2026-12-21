@@ -3,6 +3,7 @@
 #pragma once
 
 #include "types.hpp"
+#include <stddef.h>
 
 namespace PortSettings
 {
@@ -150,6 +151,12 @@ bool GangName(Id id, wchar_t* pOut, s32 size);
 
 // The port's menu texts in the language of the loaded text table, from their English text.
 const wchar_t* Translate(const wchar_t* pEnglish);
+// The same for a text formatting the number n: its plural form for n where the translation has them.
+const wchar_t* TranslatePlural(const wchar_t* pEnglish, s32 n);
+// A translated text's length at most (plural forms together); longer ones are cut.
+const size_t kMaxText = 200;
+// swprintf into pOut, cut to its size.
+void Format(wchar_t* pOut, size_t size, const wchar_t* pFormat, ...);
 
 // data\<code>.gxt is there: the 2004 freeware has only English and Spanish. Russian also needs Buka's styles with its fonts.
 bool LanguageInstalled(char code);
@@ -161,6 +168,8 @@ s16 TitleFont();
 bool IsGroup(Id id);
 // In English, as the key to Translate; a group's title.
 const wchar_t* Name(Id id);
+// pOut holds kValueLength characters.
+const size_t kValueLength = 96;
 void Value(Id id, wchar_t* pOut);
 // The numeric settings, shown as sliders: false for the others.
 bool Range(Id id, s32* pMin, s32* pMax, s32* pValue);
@@ -185,7 +194,7 @@ bool BloodEffects();
 bool GunEffects();
 
 // LIGHTING's DAY-NIGHT CYCLE (day_night.hpp), its CYCLE LENGTH in minutes and its START TIME, the hour a
-// level starts at.
+// level starts at (a saved game at its saved hour).
 bool DayNightCycle();
 s32 DayLength();
 s32 StartTime();

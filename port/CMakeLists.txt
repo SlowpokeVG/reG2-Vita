@@ -3,6 +3,12 @@ project(gta2_port C CXX)
 if(ANDROID)
     # Reproducible: the build folder, named after a hash of the checkout's path by Gradle, mapped away for every target.
     add_compile_options(-ffile-prefix-map=${CMAKE_BINARY_DIR}=/build)
+    # android/deps.sh's libraries, one prefix per ABI: Gradle passes the same arguments to every ABI's build.
+    set(GTA2_ANDROID_DEPS "" CACHE PATH "android/deps.sh's prefix")
+    if(GTA2_ANDROID_DEPS)
+        set(SDL3_DIR ${GTA2_ANDROID_DEPS}/${ANDROID_ABI}/lib/cmake/SDL3)
+        set(GTA2_SETUP_DEPS_DIR ${GTA2_ANDROID_DEPS}/${ANDROID_ABI} CACHE PATH "" FORCE)
+    endif()
 endif()
 
 # Fork build: one executable from the game sources, clang, 32 or 64-bit.
@@ -38,7 +44,7 @@ list(TRANSFORM lib_src PREPEND ${ROOT}/)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-if(CMAKE_SIZEOF_VOID_P EQUAL 4 AND NOT EMSCRIPTEN)
+if(CMAKE_SIZEOF_VOID_P EQUAL 4 AND NOT EMSCRIPTEN AND NOT ANDROID)
     set(arch_flags -m32)
 endif()
 # No warnings, or only the 64 to 32-bit integer truncations, which build.sh checks in the Windows x64 build.
@@ -85,6 +91,24 @@ if(ANDROID)
     add_compile_options(-U_FORTIFY_SOURCE)
 endif()
 
+# languages.cpp embeds the translations (#embed, __has_embed): rebuilt when one changes or
+# one is added or removed, even with an old date (a list file is rewritten only when its list changes).
+file(GLOB PORT_TRANSLATIONS CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/resources/translations/*.txt)
+file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/translations.list CONTENT "${PORT_TRANSLATIONS}")
+set_source_files_properties(src/languages.cpp PROPERTIES OBJECT_DEPENDS "${PORT_TRANSLATIONS};${CMAKE_BINARY_DIR}/translations.list")
+set_source_files_properties(src/glyph_paint.cpp PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/resources/glyphs/big_font.txt)
+# The port's menu texts in each language (<code>_ui.txt) checked against the buffers they go through: the build fails
+# where one would be cut or would format other arguments than the English text (tools/ui_translations.py check).
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/ui_translations.ok
+        COMMAND Python3::Interpreter ${CMAKE_CURRENT_LIST_DIR}/tools/ui_translations.py check
+        COMMAND ${CMAKE_COMMAND} -E touch ${CMAKE_BINARY_DIR}/ui_translations.ok
+        DEPENDS ${CMAKE_CURRENT_LIST_DIR}/tools/ui_translations.py ${PORT_TRANSLATIONS}
+            ${CMAKE_CURRENT_LIST_DIR}/src/settings.cpp ${CMAKE_CURRENT_LIST_DIR}/src/touch_controls.cpp)
+    add_custom_target(ui_translations_check ALL DEPENDS ${CMAKE_BINARY_DIR}/ui_translations.ok)
+endif()
+
 if(WIN32 AND GTA2_PORT_DIRECTX)
     include_directories(${CMAKE_CURRENT_LIST_DIR}/include ${ROOT}/Source ${ROOT})
 
@@ -95,7 +119,7 @@ if(WIN32 AND GTA2_PORT_DIRECTX)
     target_compile_definitions(binkw32 PRIVATE BUILD_BINK)
 
     add_executable(gta2 WIN32 ${lib_src} ${ROOT}/test.cpp ${ROOT}/StdAfx.cpp
-        src/debug_stubs.cpp src/menu.cpp src/options_menu.cpp src/pause_menu.cpp src/pause_modern.cpp src/lights.cpp src/heat_haze.cpp src/fire_smoke.cpp src/shot_flash.cpp src/blood_effects.cpp src/gun_fx.cpp src/shadows.cpp src/settings.cpp src/game_hooks.cpp src/frame_loop.cpp src/interpolation.cpp src/view.cpp src/day_night.cpp src/ambient_occlusion.cpp src/twin_stick.cpp src/touch_look.cpp src/rumble.cpp src/ptr_slot.cpp src/saves.cpp src/explored.cpp src/autosave.cpp src/retry.cpp src/jobs.cpp src/cars.cpp src/cheats.cpp src/profiler.cpp src/workers.cpp src/minimap.cpp src/minimap_data.cpp src/minimap_look.cpp src/minimap_threats.cpp src/city_map.cpp src/png.cpp src/welcome.cpp src/frontend_art.cpp src/prompts.cpp src/subtitles.cpp src/layout_checks.cpp src/port_globals.cpp src/rand/rand.cpp src/rand/particle.cpp src/pool/guard.cpp src/net_hooks.cpp src/player_names.cpp src/cd_scripts.cpp net/core/crc32.cpp ${CMAKE_CURRENT_LIST_DIR}/resources.rc)
+        src/debug_stubs.cpp src/menu.cpp src/options_menu.cpp src/pause_menu.cpp src/pause_modern.cpp src/lights.cpp src/heat_haze.cpp src/fire_smoke.cpp src/shot_flash.cpp src/blood_effects.cpp src/game_effects.cpp src/gun_fx.cpp src/shadows.cpp src/settings.cpp src/languages.cpp src/glyph_compose.cpp src/glyph_paint.cpp src/glyphs.cpp src/game_hooks.cpp src/frame_loop.cpp src/interpolation.cpp src/hud_screen.cpp src/view.cpp src/day_night.cpp src/ambient_occlusion.cpp src/twin_stick.cpp src/touch_look.cpp src/rumble.cpp src/ptr_slot.cpp src/saves.cpp src/explored.cpp src/autosave.cpp src/retry.cpp src/jobs.cpp src/cars.cpp src/cheats.cpp src/profiler.cpp src/workers.cpp src/minimap.cpp src/minimap_data.cpp src/minimap_look.cpp src/minimap_threats.cpp src/city_map.cpp src/png.cpp src/welcome.cpp src/frontend_art.cpp src/prompts.cpp src/subtitles.cpp src/layout_checks.cpp src/port_globals.cpp src/rand/rand.cpp src/rand/particle.cpp src/pool/guard.cpp src/net_hooks.cpp src/player_names.cpp src/cd_scripts.cpp src/script_versions.cpp src/script_versions_data.cpp net/core/crc32.cpp ${CMAKE_CURRENT_LIST_DIR}/resources.rc)
     target_link_libraries(gta2 PRIVATE mss32 binkw32
         ddraw dinput dxguid dplayx winmm ole32 oleaut32 user32 gdi32 advapi32 version shell32 comdlg32)
     target_link_options(gta2 PRIVATE -static -static-libgcc -static-libstdc++ -lpthread)
@@ -198,7 +222,7 @@ else()
 
     list(FILTER lib_src EXCLUDE REGEX "/Source/(NetPlay|NetUi)\\.cpp$")
     set(gta2_src ${lib_src} ${net_game_src} ${ROOT}/test.cpp ${ROOT}/StdAfx.cpp
-        src/debug_stubs.cpp src/menu.cpp src/options_menu.cpp src/pause_menu.cpp src/pause_modern.cpp src/lights.cpp src/heat_haze.cpp src/fire_smoke.cpp src/shot_flash.cpp src/blood_effects.cpp src/gun_fx.cpp src/shadows.cpp src/settings.cpp src/game_hooks.cpp src/frame_loop.cpp src/interpolation.cpp src/view.cpp src/day_night.cpp src/ambient_occlusion.cpp src/twin_stick.cpp src/touch_look.cpp src/rumble.cpp src/ptr_slot.cpp src/saves.cpp src/explored.cpp src/autosave.cpp src/retry.cpp src/jobs.cpp src/cars.cpp src/cheats.cpp src/profiler.cpp src/workers.cpp src/minimap.cpp src/minimap_data.cpp src/minimap_look.cpp src/minimap_threats.cpp src/city_map.cpp src/png.cpp src/welcome.cpp src/frontend_art.cpp src/prompts.cpp src/subtitles.cpp src/layout_checks.cpp src/port_globals.cpp src/rand/rand.cpp src/rand/particle.cpp src/pool/guard.cpp src/net_hooks.cpp src/player_names.cpp src/cd_scripts.cpp src/build_id.cpp ${compat_src})
+        src/debug_stubs.cpp src/menu.cpp src/options_menu.cpp src/pause_menu.cpp src/pause_modern.cpp src/lights.cpp src/heat_haze.cpp src/fire_smoke.cpp src/shot_flash.cpp src/blood_effects.cpp src/game_effects.cpp src/gun_fx.cpp src/shadows.cpp src/settings.cpp src/languages.cpp src/glyph_compose.cpp src/glyph_paint.cpp src/glyphs.cpp src/game_hooks.cpp src/frame_loop.cpp src/interpolation.cpp src/hud_screen.cpp src/view.cpp src/day_night.cpp src/ambient_occlusion.cpp src/twin_stick.cpp src/touch_look.cpp src/rumble.cpp src/ptr_slot.cpp src/saves.cpp src/explored.cpp src/autosave.cpp src/retry.cpp src/jobs.cpp src/cars.cpp src/cheats.cpp src/profiler.cpp src/workers.cpp src/minimap.cpp src/minimap_data.cpp src/minimap_look.cpp src/minimap_threats.cpp src/city_map.cpp src/png.cpp src/welcome.cpp src/frontend_art.cpp src/prompts.cpp src/subtitles.cpp src/layout_checks.cpp src/port_globals.cpp src/rand/rand.cpp src/rand/particle.cpp src/pool/guard.cpp src/net_hooks.cpp src/player_names.cpp src/cd_scripts.cpp src/script_versions.cpp src/script_versions_data.cpp src/build_id.cpp ${compat_src})
     if(ANDROID)
         # libmain.so, whose SDL_main SDLActivity runs (android/README.md), with the touch controls.
         add_library(gta2 SHARED ${gta2_src} src/touch_controls.cpp)
@@ -288,6 +312,9 @@ else()
         target_include_directories(gta2 PRIVATE ${CMAKE_CURRENT_LIST_DIR}/include ${ROOT}/Source ${ROOT})
         target_link_libraries(gta2 PRIVATE user32 advapi32 version)
         target_link_options(gta2 PRIVATE -static -static-libgcc -static-libstdc++ -lpthread)
+        # 8 MB as on Linux, for the main thread and the threads made with the default size: 1 MB is Windows' default, and
+        # GL drivers (AMD's) and unshield (1 MB buffers on the stack, in the setup's thread) need more.
+        target_link_options(gta2 PRIVATE -Wl,--stack,8388608)
         # SDL3.dll with a shared SDL3; none with the packages' static one.
         set(dlls $<TARGET_RUNTIME_DLLS:gta2>)
         add_custom_command(TARGET gta2 POST_BUILD

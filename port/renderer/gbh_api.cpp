@@ -115,6 +115,8 @@ f32 gLightScale = 1.0f;
 f32 gAoStrength;
 // The game's tile and sprite vertices (port_SetGameVerts): pVerts[4..7] are world positions, LIGHTING or not.
 const void* gpGameVerts[2];
+// The HUD's quad (port_SetGameVerts): FLAG_LIGHTING on it, but nothing after its corners.
+const void* gpScreenVerts;
 // The last blocks port_SetOcclusion gave, sent again to a new renderer (gbh_InitDLL) at its first scene.
 const u8* gpAoCells;
 s32 gAoSize[3];
@@ -178,6 +180,8 @@ std::vector<TexData*> gUploaded;
 u32 gTexFrame;
 bool gLightsDirty = true;
 std::vector<u32> gConvertBuffer;
+// Textures converted at the next scene (port_PreloadTexture).
+std::vector<STexture*> gPreload;
 
 // The original keeps textures in square cache slots of 8..256 texels (0xe107e0), with the last column
 // and row repeated once; UVs are normalised by the slot size. Same here, so UVs match bit for bit.
@@ -595,6 +599,12 @@ void SyncOptions()
     gLightsDirty = true;
 }
 
+// The lights that are on: those UploadLights gives the renderer.
+bool Uploaded(const LightInternal& l)
+{
+    return (l.mFlags & 0x30000) == 0x10000;
+}
+
 void UploadLights()
 {
     static RLight sLights[256];
@@ -602,7 +612,7 @@ void UploadLights()
     for (u32 j = 0; j < gNumLights; j++)
     {
         const LightInternal& l = gLights[j];
-        if ((l.mFlags & 0x30000) != 0x10000)
+        if (!Uploaded(l))
         {
             continue;
         }
@@ -1332,6 +1342,9 @@ void MakeCorners(const Prim& p, const CornerLight& light, RVertex* pOut)
             rv.wx = rv.wy = rv.wz = 0.0f;
         }
         rv.ao = p.mOccluded ? light.mAo[i] : 0.0f;
+        // The shader's lights (RVertex::lights): its whole light grid (~0u), this path keeping no list of its own.
+        rv.lights[0] = p.mPerPixel ? ~0u : 0u;
+        rv.lights[1] = 0;
     }
 }
 
@@ -1936,6 +1949,7 @@ void DrawColouredQuad(f32 l, f32 t, f32 r, f32 b, u32 argb)
         v[i].shade = 0.0f;
         v[i].lit = 0.0f;
         v[i].ao = 0.0f;
+        v[i].lights[0] = v[i].lights[1] = 0;
     }
     gRenderer->DrawTriangles(v, 6, 0, 0);
 }
@@ -2044,6 +2058,11 @@ GBH_EXPORT void GTA2_CC gbh_BeginScene()
     // The cores make the lit primitives ready for the renderer's batch too, where it can (PackPolygon)
     const s32 packBytes = gRenderer ? gRenderer->PackedPolygonBytes() : 0;
     gQueue.mPack = packBytes > 0 && packBytes <= IRenderer::kPackedPolygonMax;
+    for (size_t i = 0; i < gPreload.size(); i++)
+    {
+        Resolve(gPreload[i], kAlpha);
+    }
+    gPreload.clear();
 #if defined(__i386__)
     if (gTraceScene && gSceneCount == gTraceScene)
     {
@@ -2260,6 +2279,8 @@ GBH_EXPORT void GTA2_CC gbh_FreeTexture(STexture* pTexture)
         return;
     }
     SyncDeferred();
+    // (std::remove): the name in brackets, past port/compat/crt.hpp's remove(p) macro.
+    gPreload.erase((std::remove)(gPreload.begin(), gPreload.end(), pTexture), gPreload.end());
     TexData* pData = Data(pTexture);
     if (pData)
     {
@@ -2367,11 +2388,13 @@ void port_SetOcclusion(const u8* pCells, s32 width, s32 height, s32 depth, f32 s
     }
 }
 
-// The game's tile and sprite vertex arrays, for ambient occlusion without LIGHTING's flag.
-void port_SetGameVerts(const void* pTileVerts, const void* pSpriteVerts)
+// The game's tile and sprite vertex arrays, for ambient occlusion without LIGHTING's flag, and its HUD quad, without
+// world positions.
+void port_SetGameVerts(const void* pTileVerts, const void* pSpriteVerts, const void* pScreenVerts)
 {
     gpGameVerts[0] = pTileVerts;
     gpGameVerts[1] = pSpriteVerts;
+    gpScreenVerts = pScreenVerts;
 }
 
 // The level's ambient light in colour, and the scale of the lights added after it.
@@ -2448,6 +2471,37 @@ void port_Haze(f32 texel, f32 worldX, f32 worldY, f32 time, f32 amplitude, f32 r
         const RHazeParams params = {texel, worldX, worldY, time, amplitude, ripple, speed, rise};
         gRenderer->DrawHaze(params);
     }
+}
+
+// The HUD's groups (port/src/hud_screen.hpp), for a renderer with a screen of its own for the HUD.
+bool port_SetHudGroup(s32 group)
+{
+    return gRenderer && gRenderer->SetHudGroup(group);
+}
+
+bool port_HudScreenDue()
+{
+    return !gRenderer || gRenderer->HudScreenDue();
+}
+
+bool port_KeepHudGroup(u32 key)
+{
+    return gRenderer && gRenderer->KeepHudGroup(key);
+}
+
+s32 port_HudScreenWidth()
+{
+    return gRenderer ? gRenderer->HudScreenWidth() : 0;
+}
+
+bool port_HudScreenPlace(s32 group, f32* pRect)
+{
+    return gRenderer && gRenderer->HudScreenPlace(group, pRect);
+}
+
+bool port_HudScreenPointer(f32* pX, f32* pY)
+{
+    return gRenderer && gRenderer->HudScreenPointer(pX, pY);
 }
 
 // TWIN STICK's reticle (port/src/twin_stick.cpp): an aged bronze ring round a red lamp, shaded as the HUD's sprites
@@ -2635,16 +2689,17 @@ bool port_HasPicture(s32 slot)
 
 static bool gMinimapAdd;
 
-// Triangles as port_DrawPicture's, of a minimap texture uploaded again when its version changes.
+// Triangles as port_DrawPicture's, of a minimap texture uploaded again when its version changes; none for count 0,
+// which only uploads it.
 void port_DrawMinimap(s32 slot, s32 width, s32 height, const u32* pRgba, u32 version, const f32* pXyuv, const u32* pColours, s32 count)
 {
-    if (!gRenderer || slot >= kNumMinimapTextures || count <= 0)
+    if (!gRenderer || slot >= kNumMinimapTextures || count < 0 || (count == 0 && slot < 0))
     {
         return;
     }
     SyncDeferred();
     RTexture* pTex = slot >= 0 ? Picture(kFirstMinimapTexture + slot, width, height, pRgba, version) : NULL;
-    if (slot < 0 || pTex)
+    if (count > 0 && (slot < 0 || pTex))
     {
         DrawXyuv(pTex, (gMinimapAdd ? RS_BLEND_ADD : RS_BLEND_ALPHA) | RS_FILTER_LINEAR, pXyuv, pColours, count);
     }
@@ -2692,6 +2747,13 @@ RTexture* gParticleTextures[kNumParticleTextures];
 u32 gParticleVersions[kNumParticleTextures];
 IRenderer* gParticleTexturesOwner;
 } // namespace
+
+// Converted at the next scene rather than on its first draw, as draws with alpha take it: the render options reach
+// the renderer only as the frame loop starts, and a change would convert it again.
+void port_PreloadTexture(STexture* pTexture)
+{
+    gPreload.push_back(pTexture);
+}
 
 // Quads of a particle texture uploaded from pRgba (RGBA8, top row first) the first time and again when its version
 // changes: per quad, four corners of

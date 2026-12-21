@@ -15,4 +15,6 @@ void DrawLamps(s32 layer);
 // FIRE SMOKE's lights: the fires' and blasts' (LIGHT EFFECTS) for the smoke only, their intensity times scale, so
 // that it is lit by them where the world is not (NOON, the cycle's day).
 void SmokeLights(f32 scale);
+// With the game (PortEffects::EndGame): the lamp centres found in its style's sprites.
+void Reset();
 } // namespace PortLights
