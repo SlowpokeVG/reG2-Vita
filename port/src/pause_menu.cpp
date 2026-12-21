@@ -90,15 +90,21 @@ void UseFrontendStyle(bool registering)
     sGameTextures = gTextureCache_15D8;
     gGtx_0x106C = sStyle;
     gTextureCache_15D8 = sTextures;
+    // A texture made while the style is in use takes its palettes, after the game's: those LoadStyle makes, and the
+    // letters the fonts lack, built at their first drawing (port/src/glyphs.hpp). Those took the game's palettes of the
+    // same numbers, and showed in its colours (the Cyrillic of the map's key, dark on dark).
+    if (pgbh_RegisterTexture != RegisterTexture)
+    {
+        sRegisterTexture = pgbh_RegisterTexture;
+        pgbh_RegisterTexture = RegisterTexture;
+    }
     if (registering)
     {
         sPaletteBase = sGameTextures->mPalCount;
         sRegisterPalette = pgbh_RegisterPalette;
         sFreePalette = pgbh_FreePalette;
-        sRegisterTexture = pgbh_RegisterTexture;
         pgbh_RegisterPalette = RegisterPalette;
         pgbh_FreePalette = FreePalette;
-        pgbh_RegisterTexture = RegisterTexture;
     }
 }
 
@@ -106,11 +112,14 @@ void UseGameStyle()
 {
     gGtx_0x106C = sGameStyle;
     gTextureCache_15D8 = sGameTextures;
+    if (pgbh_RegisterTexture == RegisterTexture)
+    {
+        pgbh_RegisterTexture = sRegisterTexture;
+    }
     if (pgbh_RegisterPalette == RegisterPalette)
     {
         pgbh_RegisterPalette = sRegisterPalette;
         pgbh_FreePalette = sFreePalette;
-        pgbh_RegisterTexture = sRegisterTexture;
     }
 }
 
