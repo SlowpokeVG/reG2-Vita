@@ -20,6 +20,11 @@ void BeforeStart(PortSaves::Checkpoint kind, const char_type* pJob = NULL, u16 f
 void JobLoaded(const SCR_CMD_HEADER* pCmd, u16 base);
 // ScriptManager::AnswerPhone: true while the level's script still sets the level up after it loads (no job starts).
 bool LevelSettingUp();
+// ScriptManager::StartLevelThread: the level's thread, from its LEVELSTART.
+void LevelThread(const ScriptThread* pThread, u16 levelStart);
+// ScriptThread::PoolUpdate, before each command of a thread run a command a step: true while it is the level's, after a
+// load, still setting the level up (its next command not yet its main loop's head): it runs on in the same step.
+bool FastSetup(const ScriptThread* pThread, u16 next);
 // ScriptThread::launch_mission: false while a job's script runs, as a second one would be loaded over it.
 bool CanLaunchJob();
 // ScriptThread::launch_mission, once that thread runs the job's script.

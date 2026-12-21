@@ -536,6 +536,10 @@ void ScriptManager::StartLevelThread()
         }
         pThread->ExecOpCode();
         pThread->InitThread(0, pLevelStart->mCmdThis);
+#if defined(GTA2_PORT)
+        // Port: after a load, the level's setup runs on together (PortRetry::FastSetup).
+        PortRetry::LevelThread(pThread, pLevelStart->mCmdThis);
+#endif
         gGame_0x40->IterateFirstPlayer();
     }
 }

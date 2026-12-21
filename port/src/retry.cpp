@@ -50,9 +50,18 @@ bool sJobToName;
 // LoadMissionScript loads that many base pointers of a job's script.
 const u32 kJobBasePointers = 0xC00 / sizeof(u16);
 // Steps left before the level's script is in its main loop: Residential's and Industrial's set the level up a command
-// a step, for about 130 and 100 steps.
+// a step, for about 130 and 100 steps, Downtown's 110 (the most it is waited).
 s32 sSetupIn;
 const s32 kSetupSteps = 150;
+// After a load, the level's thread runs the commands from its LEVELSTART to its main loop on together (FastSetup), and
+// the setup ends as it reaches the loop's head: the place the last GOTO back before LEVELEND goes to (Residential's,
+// Industrial's), or, with none, as the thread leaves LEVELSTART to LEVELEND (Downtown's GOSUB to its loop). No thread
+// for a new game, a replay or a network game: kSetupSteps then, a command a step as in the original.
+const ScriptThread* sSetupThread;
+u16 sLevelStart;
+u16 sLevelEnd;
+u16 sLoopHead;
+bool sSetupDone;
 // A checkpoint before a job the script launched itself (a final job, as the job before it ended) loads with the
 // script past that point: its LAUNCH_MISSION runs again once the level is set up.
 u16 sRelaunch;
@@ -388,7 +397,58 @@ void BeforeStart(PortSaves::Checkpoint kind, const char_type* pJob, u16 frenzy)
 
 bool LevelSettingUp()
 {
-    return sSetupIn > 0 && !PortSaves::Replaying();
+    return sSetupIn > 0 && !sSetupDone && !PortSaves::Replaying();
+}
+
+void LevelThread(const ScriptThread* pThread, u16 levelStart)
+{
+    sSetupThread = NULL;
+    sLoopHead = 0;
+    sSetupDone = false;
+    if (!gScriptManager->IsLoadedFromSave() || PortSaves::Replaying() || IsNetworkGame())
+    {
+        return;
+    }
+    sLevelStart = levelStart;
+    sLevelEnd = 0;
+    for (u32 i = levelStart + 1u; i < 0xFFFFu && !sLevelEnd; i++)
+    {
+        const SCR_CMD_HEADER* pCmd = gScriptManager->GetBasePointer(static_cast<u16>(i));
+        if (!pCmd)
+        {
+            continue;
+        }
+        const u16 to = static_cast<u16>(pCmd->mCmdNext);
+        if (pCmd->mType == SCRCMD_LEVELEND)
+        {
+            sLevelEnd = static_cast<u16>(i);
+        }
+        else if (pCmd->mType == SCRCMD_GOTO && to > levelStart && to < i)
+        {
+            sLoopHead = to;
+        }
+    }
+    if (sLevelEnd)
+    {
+        sSetupThread = pThread;
+    }
+}
+
+bool FastSetup(const ScriptThread* pThread, u16 next)
+{
+    if (pThread != sSetupThread || sSetupDone || sSetupIn <= 0)
+    {
+        return false;
+    }
+    if (sLoopHead ? next == sLoopHead : next <= sLevelStart || next >= sLevelEnd)
+    {
+        sSetupDone = true;
+        char text[64];
+        snprintf(text, sizeof(text), "the level set up, %d steps after the load", kSetupSteps - sSetupIn);
+        Log(text);
+        return false;
+    }
+    return true;
 }
 
 bool CanLaunchJob()
@@ -490,9 +550,13 @@ void AfterStep()
             ParkFrenzyCars();
         }
     }
-    if (sSetupIn > 0 && --sSetupIn == 0 && sRelaunch)
+    if (sSetupIn > 0 && (--sSetupIn == 0 || sSetupDone))
     {
-        Relaunch();
+        sSetupIn = 0;
+        if (sRelaunch)
+        {
+            Relaunch();
+        }
     }
 }
 

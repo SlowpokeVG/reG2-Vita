@@ -7932,9 +7932,33 @@ bool ScriptThread::PoolUpdate()
         {
             //  or else, execute only one command on this frame
             ScriptThread::PreExecOpCode();
+#if defined(GTA2_PORT)
+            // Port: after a load the level's setup, a command a step in the original (Downtown's 110 steps, Residential's
+            // 130 before the main loop), runs on in the same step up to a block of its own (EXEC, WHILE_EXEC), the next
+            // step's: phones answer once it is done (PortRetry::LevelSettingUp), and the player put next to one by RETRY
+            // doesn't wait the seconds it took (upstream issue 219).
+            for (s32 n = 0; n < 256 && PortRetry::FastSetup(this, mNextCmd); n++)
+            {
+                const SCR_CMD_HEADER* pNext = gScriptManager->GetBasePointer(mNextCmd);
+                if (!pNext || mNextCmd == 0xFFFF || mExecFlag || pNext->mType == SCRCMD_START_EXEC || pNext->mReturnValue == 1)
+                {
+                    break;
+                }
+                const u16 at = mNextCmd;
+                ScriptThread::PreExecOpCode();
+                if (mNextCmd == at)
+                {
+                    break; // a command that waits: on at the next step
+                }
+            }
+#endif
         }
     }
 
+#if defined(GTA2_PORT)
+    // Port: the setup's end seen however its last command ran, in a block of its own too.
+    PortRetry::FastSetup(this, mNextCmd);
+#endif
     const bool reached_level_end = mNextCmd == 0xFFFF;
     mExecFlag = 0;
     return reached_level_end;
