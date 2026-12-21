@@ -72,6 +72,10 @@ const f32 kMinTriggerDistance = 2;
 const f32 kClearCarSpot = 3;
 // The START_BASIC_KF of each failed car frenzy waiting for that, by its mBasicKf slot.
 u16 sCarToPark[GTA2_COUNTOF(gScriptManager->mBasicKf)];
+// FRENZY RESPAWN: the START_BASIC_KF of the frenzy that failed and came back on the map, the checkpoint still the one
+// written as the player first started it. Started again, it keeps that checkpoint: one written then would have the wanted
+// level, the health and the armour the failed try left (upstream issue 200), and each try more stars.
+u16 sAgainFrenzy;
 // Further in a second: a teleport, the spots before it are of no use.
 const f32 kMaxSampleDistance = 20;
 // Cars catch fire from there (Car::AccumulateDamage).
@@ -339,6 +343,7 @@ void Start()
     sNumSamples = 0;
     sRelaunch = PortSaves::LoadedLaunch();
     sSetupIn = kSetupSteps;
+    sAgainFrenzy = 0;
     memset(sCarToPark, 0, sizeof(sCarToPark));
     PortSaves::RefreshCheckpoint();
     if (gScriptManager && !PortSaves::Replaying() &&
@@ -351,8 +356,10 @@ void Start()
     }
 }
 
-void BeforeStart(PortSaves::Checkpoint kind, const char_type* pJob)
+void BeforeStart(PortSaves::Checkpoint kind, const char_type* pJob, u16 frenzy)
 {
+    const u16 again = sAgainFrenzy;
+    sAgainFrenzy = 0;
     if (!Enabled() || !gScriptManager->mMissionFlag || *gScriptManager->mMissionFlag || gScriptManager->IsKillFrenzyActive() ||
         (pJob && !CountsAsJob(pJob)))
     {
@@ -364,8 +371,15 @@ void BeforeStart(PortSaves::Checkpoint kind, const char_type* pJob)
     {
         return;
     }
-    Log(kind == PortSaves::kBeforeJob ? "checkpoint before a job" : "checkpoint before a frenzy");
-    PortSaves::WriteCheckpoint(kind, RetrySpot());
+    if (kind == PortSaves::kBeforeFrenzy && frenzy && frenzy == again && PortSaves::GetCheckpoint() == PortSaves::kBeforeFrenzy)
+    {
+        Log("the same frenzy again: the checkpoint of its first try kept");
+    }
+    else
+    {
+        Log(kind == PortSaves::kBeforeJob ? "checkpoint before a job" : "checkpoint before a frenzy");
+        PortSaves::WriteCheckpoint(kind, RetrySpot());
+    }
     sJobToName = kind == PortSaves::kBeforeJob;
     sRunning = kind;
     sPassedBefore = PassedCount(kind);
@@ -522,6 +536,7 @@ bool FrenzyFailed(u16 doCmd)
         }
         thread.DeallocOrDeleteItem(pFrenzy->mObjname);
     }
+    sAgainFrenzy = PortSaves::GetCheckpoint() == PortSaves::kBeforeFrenzy ? start : 0;
     Log("frenzy back");
     return true;
 }

@@ -12,9 +12,9 @@ namespace PortRetry
 // A level starts, gGameSession's save name still the save it was loaded from: a new game in a city, or loading a
 // save older than the checkpoint, deletes the checkpoint.
 void Start();
-// ScriptThread, as a job is launched (its script by name) or a kill frenzy starts, before either marks anything as
-// started.
-void BeforeStart(PortSaves::Checkpoint kind, const char_type* pJob = NULL);
+// ScriptThread, as a job is launched (its script by name) or a kill frenzy starts (its START_BASIC_KF), before either
+// marks anything as started.
+void BeforeStart(PortSaves::Checkpoint kind, const char_type* pJob = NULL, u16 frenzy = 0);
 // ScriptThread::launch_mission, once the job's script is loaded at that base pointer: the checkpoint just
 // written gets its title and the gang that gave it, or the command that launched it if no phone did.
 void JobLoaded(const SCR_CMD_HEADER* pCmd, u16 base);

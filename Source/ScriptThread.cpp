@@ -6804,7 +6804,7 @@ void ScriptThread::Handle_START_BASIC_KF() // START_BASIC_KF_TEMPLATE
     {
 #if defined(GTA2_PORT)
         // Port: RETRY JOBS, the checkpoint written as a kill frenzy starts, before anything marks it started.
-        PortRetry::BeforeStart(PortSaves::kBeforeFrenzy);
+        PortRetry::BeforeStart(PortSaves::kBeforeFrenzy, NULL, gBasePtr->mCmdThis);
         // Port: FRENZY TIME and FRENZY TARGETS, for the bonus this frenzy starts next
         sPortFrenzyBonusCmd = gBasePtr->mCmdNext;
         sPortFrenzyTimePercent = PortSettings::FrenzyTimePercent();
