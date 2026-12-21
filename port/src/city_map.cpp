@@ -47,6 +47,9 @@ const f32 kCityZoomStep = 1.25f;
 f32 sCityMaxAcross = kMapBlocks * 1.05f;
 // The mouse: dragging the map since its button went down, and how far it moved (a click if little).
 bool sCityDragging;
+// The mouse's button that chose the MAP (the pause menu's row, pressed) still down as it opened: neither that press nor
+// its release is a click on the map (upstream issue 162).
+bool sCityHeld;
 f32 sCityMouseX, sCityMouseY;
 f32 sCityDragTravel;
 // Blocks: a click or Enter this close to the waypoint takes it away, further moves it there.
@@ -196,6 +199,12 @@ bool HandleInput(f32 left, f32 top, f32 right, f32 bottom, f32 ui)
             port_TakeMouse(&mouseX, &mouseY, &leftClicks, &rightClicks, &wheel);
         }
         down = port_MouseLeftDown();
+        if (sCityHeld)
+        {
+            sCityHeld = down;
+            down = false;
+            leftClicks = 0;
+        }
     }
     const bool inside = mouseX >= left && mouseX < right && mouseY >= top && mouseY < bottom;
     if (wheel && inside)
@@ -450,6 +459,7 @@ void OpenCityMap()
     sCityFit = true;
     sCityAcross = kMapBlocks;
     sCityDragging = false;
+    sCityHeld = port_MouseLeftDown();
     sCityTicks = 0;
     // The clicks and wheel turns from before it opened are not the MAP's.
     int left, right, wheel;
