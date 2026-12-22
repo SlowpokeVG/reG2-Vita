@@ -62,6 +62,7 @@
 #include "../port/src/saves.hpp"
 #include "../port/src/net_hooks.hpp" // a network client's level start (gPortScriptCommandRuns)
 #include "../port/src/settings.hpp" // FRENZY TIME, FRENZY TARGETS
+#include "ObjectPool.hpp" // CREATE_SOUND: is the variable's endless sound still in the world
 #endif
 // Back to force inline
 #define INLINE_MODE __forceinline
@@ -1301,9 +1302,35 @@ void ScriptThread::Handle_DECLARE_POLICE(SCR_DECLARE_POLICELEVEL* pCmd)
     gPolice_7B8->mMaxWantedStars = static_cast<u8>(pCmd->mWantedLevel); // max_wanted_level
 }
 
+#if defined(GTA2_PORT)
+// Port: whether the variable's object is an endless sound still in the world, this command's sound at its place. Its
+// pointer may be stale (a deleted object, a load): it is only read once it is seen to be one of the object pool's.
+static bool PortScriptSoundStillThere(const Object* pObj, const SCR_SOUND_DECSET* pCmd)
+{
+    const Object* pFirst = &gObject_2C_Pool->mPool[0];
+    const Object* pEnd = pFirst + GTA2_COUNTOF(gObject_2C_Pool->mPool);
+    if (pObj < pFirst || pObj >= pEnd || (reinterpret_cast<const char*>(pObj) - reinterpret_cast<const char*>(pFirst)) % sizeof(Object))
+    {
+        return false;
+    }
+    // A freed object has no model and no sprite (Object::PoolDeallocate).
+    return pObj->mModel == objects::sound_object_type_1_278 && pObj->mSprite && pObj->GetParam() == pCmd->mSoundId &&
+        pObj->mSprite->get_x_y().x == pCmd->mPos.x && pObj->mSprite->get_x_y().y == pCmd->mPos.y;
+}
+#endif
+
 MATCH_FUNC(0x505340)
 void ScriptThread::Handle_SOUND_DECSET(SCR_SOUND_DECSET* pCmd, SCR_POINTER* pPointer)
 {
+#if defined(GTA2_PORT)
+    // Port: an endless sound is not made again while the variable's own is still playing there. "Sink or Swim"
+    // (ste_se1) makes its crane's sound on every step the taxi waits under the crane and deletes only the last one: the
+    // others played on for good, dozens at once and out of step (reG2 issue #170).
+    if (!pCmd->mPlayType && PortScriptSoundStillThere(pPointer->mObj, pCmd))
+    {
+        return;
+    }
+#endif
     if (!pCmd->mPlayType)
     {
         pPointer->mObj = gObject_5C->NewWithPedRefIdx(objects::sound_object_type_1_278,
