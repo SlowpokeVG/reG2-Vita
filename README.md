@@ -27,7 +27,8 @@ Get `reg2.vpk` from [Releases](../../releases), then see [Install](#install).
 - Twin stick on foot, GAS and BRAKE on R and L, every control on any button or stick direction.
 - A 16:9 main menu, a new pause menu with the city map, a CHEATS page with every cheat of the original.
 - Autosave, job retry, frenzy respawn.
-- Menus in your copy's language: English, French, German, Italian, Spanish, or Russian with the Buka release's files.
+- The game in your copy's language (English, French, German, Italian, Spanish) or in reG2's translations (Polish,
+  Portuguese, Dutch, Russian, Ukrainian, Turkish); with the Buka release's files, its Russian as well.
 - Crashes and bugs of the original fixed, reG2's and this port's.
 
 <p align="center"><img src="docs/images/vita/day.jpg" alt="GTA2 on the Vita by day"></p>
@@ -126,7 +127,8 @@ What this fork adds to reG2:
 
 - **Busier streets.** PEDESTRIANS and TRAFFIC (GAME) up to twice the original's, scaled by how much of the city the
   camera shows, so zooming further out (to -6) doesn't empty the streets.
-- **Russian**, with the Buka release's texts and styles, and the port's own menus translated.
+- **Russian twice**: reG2's translation, always there, and the Buka release's texts and styles when its files are in
+  the game folder; the port's own menus are translated in both.
 - **The intro movie** fills the 16:9 screen; FRAME LIMIT: 60, or 30 ORIGINAL.
 
 ## Fixes

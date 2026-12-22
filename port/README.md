@@ -231,15 +231,14 @@ from the original's and sized for the Vita's 544 lines; `port/tools/menu_art.py`
 are decoded on a thread of their own, each fading in once it is there, and freed when a game starts. ORIGINAL is the
 1999 menu in 4:3, with the game's own pictures.
 
-Russian (РУССКИЙ) is the text of Buka's translation (GTA2: Беспредел), from its files: `data/r.gxt`, and in
-`data/ru/` its styles, whose fonts have the Cyrillic letters (`fstyle.sty`, `bil.sty`, `ste.sty`, `wil.sty`). The
+Russian comes twice. РУССКИЙ is reG2's translation (`ru` above), always there. РУССКИЙ (БУКА) is the text of Buka's
+translation (GTA2: Беспредел), from its files: `data/r.gxt`, and in `data/ru/` its styles, whose fonts have the Cyrillic letters (`fstyle.sty`, `bil.sty`, `ste.sty`, `wil.sty`). The
 language shows only with both, and only then are the styles read from `data/ru/`: the other languages keep the
 game's own. Buka's styles copied over `data/` work too, without `data/ru/`. The port's own words (its options,
 pause menu, map, prompts) are translated with Buka's terms (ЗАДАНИЕ, ЖАЖДА СМЕРТИ, АВТОРИТЕТ, ПАРАМЕТРЫ). Buka's
 `fstyle.sty` has no Cyrillic in font 6, the red one of the port's titles: with it the titles use font 7, white;
 a `fstyle.sty` given font 7's letters in font 6's colours keeps them red (`port/tools/ru_fstyle.py` makes it from
-Buka's: md5 `b1cac5cb31e0f09988e5c2fdc945066e` in, `962b2d7d3788828ebdcfc024644dd409` out). In a game the language does not change
-to or from Russian (the city's style holds the fonts): the main menu does it, and reloads `fstyle.sty`.
+Buka's: md5 `b1cac5cb31e0f09988e5c2fdc945066e` in, `962b2d7d3788828ebdcfc024644dd409` out). In a game the language does not change to or from Buka's (the city's style holds the fonts): the main menu does it, and reloads `fstyle.sty`.
 
 OPTIONS has six pages: GAME (language, text speed, AUTOSAVE, RETRY JOBS, FRENZY RESPAWN, INFINITE LIVES, blood and BLOOD EFFECTS,
 PEDESTRIANS and TRAFFIC, lighting and the day and night cycle), GRAPHICS (with PERFORMANCE: MULTICORE and PROFILER), DISPLAY

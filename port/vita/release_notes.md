@@ -1,5 +1,18 @@
 reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's extras.
 
+## New in 1.0.5
+
+reG2 0.10.1 merged in, and the bugs players reported on reG2 fixed here too:
+
+- More languages, reG2's translations of the whole game and its menus: Polish, Portuguese (Brazil and Portugal), Dutch, Russian, Ukrainian and Turkish. With the Buka release's files Russian comes twice: reG2's РУССКИЙ, and Buka's РУССКИЙ (БУКА) with its own text and fonts.
+- The 9.6 scripts of the 1999 CD and the 2004 free release are read as Rockstar's V10.3 patch's, byte for byte: its Residential and Industrial job fixes with no files to copy (from reG2).
+- From reG2: saves keep the day and night cycle's hour; a restored car of a gang not in the district no longer shows a kill frenzy icon; a remote-controlled car takes the in-car controls; a car's turret turns smoothly; a job's death or arrest fails it where the job runs.
+- RETRY: the phone answers at once after the load, where it stayed silent about three seconds (reG2 issue 219).
+- FRENZY RESPAWN: a frenzy started again keeps its first try's checkpoint, so a failed frenzy against the cops no longer comes back with more stars, less health and no armour at each try (reG2 issue 200).
+- The pause menu's built letters (Polish, Portuguese, Cyrillic) are in the menu's colours, where they showed yellow and brown or dark on dark (reG2 issues 219 and 221).
+- MAP: every district's name, as the HUD writes it (Downtown had 4 of its 13); the click that opens the MAP no longer drops a waypoint (reG2 issues 226 and 162).
+- "Sink or Swim" (Residential): the crane's sound no longer plays on for good, dozens at once, once the taxi has waited under it (reG2 issue 170).
+
 ## New in 1.0.4
 
 The pause menu tidied up:
@@ -46,10 +59,11 @@ The first start compiles the shaders for a few seconds; they are kept after that
 - Autosave, job retry, frenzy respawn, infinite lives.
 - OPTIONS, CHEATS: god mode, all weapons and the rest of the original's cheats, money, lives, wanted level and respect.
 - Crowds and traffic up to X2 on GAME, the profiler on GRAPHICS, camera zoom and fps counter on DISPLAY.
+- The game in English, French, German, Italian or Spanish, or in reG2's Polish, Portuguese, Dutch, Russian, Ukrainian or Turkish; with the Buka release's files, its Russian as well.
 
 ## In detail
 
-- Russian: the Buka release's text and styles, with the port's own menus translated.
+- Russian twice: reG2's translation, and with the Buka release's files its text and styles; the port's own menus are translated in both.
 - The camera zooms out further (to -6); each car's headlights light the road as one pool; PEDESTRIANS and TRAFFIC scale with how much of the city the camera shows.
 - Fixes from reG2: turning on EXPLODING SCORES during a game no longer crashes; the arrows point at targets at every camera zoom; the MAP can be moved over the whole city; far 3D sounds are no longer louder than near ones; a car's emptied weapon no longer stays in the player's hand.
 - A script command on a character or car the game had no room to create does nothing, where it crashed (as the 11.43 fan patch does for one of them).
