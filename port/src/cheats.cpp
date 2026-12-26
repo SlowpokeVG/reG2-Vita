@@ -113,11 +113,8 @@ void SyncCheats(Player* pPlayer)
         *pFlag[i] = base[i] || want;
         if (want && pWeapon && !pWeapon->is_infinite_ammo())
         {
-            if (!*pOn[i])
-            {
-                sAmmoBefore[i] = pWeapon->get_ammo();
-                *pOn[i] = true;
-            }
+            sAmmoBefore[i] = pWeapon->get_ammo();
+            *pOn[i] = true;
             pWeapon->set_infinite_ammo();
         }
         else if (!want && *pOn[i] && pWeapon)
@@ -219,6 +216,19 @@ void Reset()
         SetFlags(sBase);
         sStarted = false;
     }
+}
+
+u8 ClipsToSave(s32 weapon, u8 clips)
+{
+    const bool endless[2] = {sOn.mElectro, sOn.mFlame};
+    for (s32 i = 0; i < 2; i++)
+    {
+        if (sStarted && endless[i] && weapon == kAmmoWeapons[i])
+        {
+            return static_cast<u8>((sAmmoBefore[i] + 9) / 10);
+        }
+    }
+    return clips;
 }
 
 void AfterStep()

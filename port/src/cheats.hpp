@@ -4,12 +4,16 @@
 // replay.
 #pragma once
 
+#include "types.hpp"
+
 namespace PortCheats
 {
 // As a single player game starts, before its level: the codes' flags kept, the settings' plain ones set.
 void BeforeGame();
 // After each logic step.
 void AfterStep();
+// What a save keeps of a weapon with <clips>: without ENDLESS AMMO, which a save would turn into 255 of them.
+u8 ClipsToSave(s32 weapon, u8 clips);
 // As a game ends: the codes' flags as they were.
 void Reset();
 } // namespace PortCheats

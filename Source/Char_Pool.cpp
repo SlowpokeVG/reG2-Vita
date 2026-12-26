@@ -229,6 +229,14 @@ EXPORT void __stdcall SpawnPedestrianAt(Fix16 xpos, Fix16 ypos, Fix16 zpos, Ang1
     {
         kind = k_spawn_elvis;
     }
+#if defined(GTA2_PORT)
+    // Port: there is one chain at a time, which left the streets nearly empty: the others walk alone in its clothes
+    const bool ofChain = gCheatOnlyElvisPeds && gNumberElvisLeadersSpawned;
+    if (ofChain)
+    {
+        kind = k_spawn_dummy;
+    }
+#endif
 
     if (bNo_annoying_chars)
     {
@@ -428,6 +436,14 @@ EXPORT void __stdcall SpawnPedestrianAt(Fix16 xpos, Fix16 ypos, Fix16 zpos, Ang1
                     pPed->mThreatReaction = threat_reaction_enum::run_away_3;
                     pPed->mGraphicType = ped_graphic_type::civilian_0;
 
+#if defined(GTA2_PORT)
+                    if (ofChain)
+                    {
+                        pPed->set_remap(ped_remap_enum::ped_remap_elvis);
+                        pPed->mGraphicType = ped_graphic_type::character_1;
+                    }
+                    else
+#endif
                     if (gCheatNakedPeds)
                     {
                         pPed->set_remap(ped_remap_enum::ped_remap_naked_dummy);

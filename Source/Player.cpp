@@ -5,6 +5,7 @@
 #include "char.hpp"
 #include "char_anim_state_more.hpp"
 #include "char_b4_state_more.hpp"
+#include "../port/src/cheats.hpp"
 #include "../port/src/saves.hpp"
 #include "../port/src/twin_stick.hpp"
 #include "../port/src/player_looks.hpp"
@@ -2936,6 +2937,9 @@ void Player::CopyPlayerDataToSave(SavedPlayerStats* pSave)
     for (u16 weapon_idx = 0; weapon_idx < 15; weapon_idx++)
     {
         pSave->mWeaponAmmo[weapon_idx] = mWeapons[weapon_idx]->get_ammo_clips();
+#if defined(GTA2_PORT)
+        pSave->mWeaponAmmo[weapon_idx] = PortCheats::ClipsToSave(weapon_idx, pSave->mWeaponAmmo[weapon_idx]);
+#endif
     }
 
     for (u16 crime_idx = 0; crime_idx < crime_stats_type::count_10; crime_idx++)

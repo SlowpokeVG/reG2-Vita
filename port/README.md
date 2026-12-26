@@ -270,13 +270,13 @@ The original's other cheat codes (`Frontend::HandleCheatCode`, typed as the play
 what they do, under PLAYER and STREETS (`port/src/cheats.cpp`), switched at any time of a single player game: KEEP
 WEAPONS (`port_keep_weapons`, ARSESTAR: the weapons kept after a death), ENDLESS AMMO (`port_endless_ammo`: OFF,
 ELECTROGUN, FLAMETHROWER, BOTH; VOLTFEST and FLAMEON: the weapon with endless ammo, its ammo given back as it was when
-switched off), DOUBLE DAMAGE and INVISIBILITY (`port_double_damage`, `port_invisibility`, SCHURULZ and HUNSRUS: the
+switched off, which is also what a save keeps), DOUBLE DAMAGE and INVISIBILITY (`port_double_damage`, `port_invisibility`, SCHURULZ and HUNSRUS: the
 power-up held, its time stopped), NO LOSS IF BUSTED (`port_jail_card`, the code 0x45118 whose name the source doesn't
 give: a jail card held and never used up, so a bust takes no weapons, power-ups or multiplier), FREE CAR SHOPS
 (`port_free_shopping`, EATSOUP: the resprays, bombs and guns of the car shops at no cost), ONLY ELVISES, MUGGERS
 EVERYWHERE, NAKED PEDS (`port_only_elvis`, `port_muggers`, `port_naked_peds`; LASVEGAS, BUCKFAST, NEKKID: the new
-peds, as the codes do; with ONLY ELVISES on, the other two show nothing, as in the original) and MINI CARS
-(`port_mini_cars`, FISHFLAP: the new cars at half the size), and the port's WHOLE MAP (`port_whole_map`: the MAP and the
+peds, as the codes do; with ONLY ELVISES on, the other two show nothing, as in the original, but the crowd beside the
+one chain is dressed as Elvis too, where the original left the streets empty) and MINI CARS (`port_mini_cars`, FISHFLAP: the new cars at half the size), and the port's WHOLE MAP (`port_whole_map`: the MAP and the
 minimap as if the player had been everywhere, every pin shown and nothing dark, the places found kept as they are). A code typed in the main menu still works as well: the
 setting adds to it and switching it off leaves the code's on. In the main menu only, OPEN ALL CITIES opens the three
 cities for the player chosen on PLAY (UKGAMER, GINGERRR, TUMYFROG), shown as how many are open (1/3 to 3/3). DAVEMOON
