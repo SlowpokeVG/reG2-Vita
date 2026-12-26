@@ -1696,7 +1696,9 @@ void RenderVerts(u32 flags, STexture* pTexture, Vert* pVerts, s32 count, u32 bas
 {
     // MAIN MENU's NEW frontend: its pages, drawn for 640 across, moved into the wider frame (port_SetDrawOffset): on a
     // copy, the caller's vertices may be drawn again.
-    Vert moved[4];
+    Vert moved[8];
+    // A quad of the screen's, not the map's: nothing in its corners' places on the map.
+    bool onScreen = pVerts == gpScreenVerts;
     if (gDrawOffsetX != 0.0f && !(flags & FLAG_INTERNAL_BLIT) && count >= 3 && count <= 4)
     {
         for (s32 i = 0; i < count; i++)
@@ -1704,7 +1706,9 @@ void RenderVerts(u32 flags, STexture* pTexture, Vert* pVerts, s32 count, u32 bas
             moved[i] = pVerts[i];
             moved[i].x += gDrawOffsetX;
         }
+        memset(moved + 4, 0, sizeof(Vert) * 4);
         pVerts = moved;
+        onScreen = true;
     }
     const bool trace = gTraceScene && gSceneCount == gTraceScene;
     // DRAW QUEUE: the game's tiles, sprites and shadows; the port's own draws and the blits at once
@@ -1749,7 +1753,7 @@ void RenderVerts(u32 flags, STexture* pTexture, Vert* pVerts, s32 count, u32 bas
     const bool perPixel = (lit || shadowLit) && gRenderer->Options().mPerPixelLighting;
     // Ambient occlusion needs world positions: those of FLAG_LIGHTING draws, and the game's tiles and sprites at NOON.
     const bool occluded = gAoStrength > 0.0f && ((flags & FLAG_LIGHTING) || pVerts == gpGameVerts[0] || pVerts == gpGameVerts[1]) &&
-                          !softShadow && !(flags & FLAG_INTERNAL_BLIT);
+                          !softShadow && !(flags & FLAG_INTERNAL_BLIT) && !onScreen;
     // Per pixel lighting takes the renderer's lights as they are when drawn: at once.
     queue = queue && !perPixel;
     if (!queue)
