@@ -217,10 +217,6 @@ f32 sSaveNameWidth = 200;
 const s32 kMaxTexts = 4;
 const s32 kTextLength = PortSettings::kValueLength;
 
-// The frontend's user sprites: arrows.
-const s16 kLeftArrowSprite = 37;
-const s16 kArrowSprite = 38;
-
 Page sPage;
 s32 sSelected[kNumPages];
 // A page too long for the screen: its first line in sight (GetLayout).
@@ -953,19 +949,47 @@ void Text(const wchar_t* pText, f32 x, f32 y, s16 font, bool selected = false, b
     TextAt(pText, x, y, font, selected, dim, true);
 }
 
-// The right arrow turned to point up or down (a quarter turn each way, Ang16's 1440 a whole one).
-const s16 kArrowUp = 360;
-const s16 kArrowDown = 1080;
-
-void Sprite(s16 sprite, f32 x, f32 y, s16 angle = 0)
-{
-    DrawFigure(sprite_types_enum::user_6, sprite, Fx(sLeft + x * sScale), Fx(sTop + y * sScale), Ang16(static_cast<s32>(angle)), Fx(sScale),
-               palette_types_enum::sprites_2, 0, 0, 0, false);
-}
-
 f32 Max(f32 a, f32 b)
 {
     return a > b ? a : b;
+}
+
+// The menus' arrows, x, y the middle: in rows of the screen's pixels. GTA2's own pictures of them are on a black square,
+// which shows wherever the page isn't black.
+enum Way
+{
+    kToLeft,
+    kToRight,
+    kToUp,
+    kToDown
+};
+
+void Arrow(Way way, f32 x, f32 y)
+{
+    const f32 kLong = 13; // from the tip to the base, and the base
+    const f32 kBase = 15;
+    const bool across = way == kToLeft || way == kToRight;
+    const s32 rows = Max(1, floorf(kBase * sScale + 0.5f));
+    const f32 step = kBase / rows;
+    for (s32 i = 0; i < rows; i++)
+    {
+        // This row's distance from the middle: the further, the shorter, all from the base
+        const f32 off = (i + 0.5f) * step - kBase / 2;
+        const f32 length = kLong * (1 - fabsf(off) / (kBase / 2));
+        const f32 base = way == kToLeft || way == kToUp ? kLong / 2 : -kLong / 2;
+        const f32 tip = base > 0 ? base - length : base + length;
+        const f32 from = base < tip ? base : tip;
+        const f32 to = base < tip ? tip : base;
+        const f32 edge = off - step / 2;
+        if (across)
+        {
+            Rect(x + from, y + edge, x + to, y + edge + step, 0xB80F1F);
+        }
+        else
+        {
+            Rect(x + edge, y + from, x + edge + step, y + to, 0xB80F1F);
+        }
+    }
 }
 
 s32 Clamp(s32 v, s32 lo, s32 hi)
@@ -1836,8 +1860,8 @@ void DrawTabs(const Layout& layout)
     }
     else
     {
-        Sprite(kLeftArrowSprite, left, y + 6);
-        Sprite(kArrowSprite, right, y + 6);
+        Arrow(kToLeft, left, y + 6);
+        Arrow(kToRight, right, y + 6);
     }
     for (s32 i = 0; i < PortSaves::kNumCities; i++)
     {
@@ -2745,11 +2769,11 @@ void Draw(f32 scale, f32 left, f32 top, bool panel)
     }
     if (MoreAbove(layout))
     {
-        Sprite(kArrowSprite, layout.mX - kScrollArrowGap, layout.mY[layout.mFirst] + 6, kArrowUp);
+        Arrow(kToUp, layout.mX - kScrollArrowGap, layout.mY[layout.mFirst] + 6);
     }
     if (MoreUnder(layout))
     {
-        Sprite(kArrowSprite, layout.mX - kScrollArrowGap, layout.mY[layout.mEnd - 1] + 6, kArrowDown);
+        Arrow(kToDown, layout.mX - kScrollArrowGap, layout.mY[layout.mEnd - 1] + 6);
     }
     wchar_t texts[kMaxTexts][kTextLength];
     for (s32 i = layout.mFirst; i < layout.mEnd; i++)
@@ -2804,13 +2828,13 @@ void Draw(f32 scale, f32 left, f32 top, bool panel)
         }
         if (selected && item.mKind == kBinding && layout.mColumns > 1)
         {
-            Sprite(kArrowSprite, layout.mColumnX[sColumn] - 12, y + 6);
+            Arrow(kToRight, layout.mColumnX[sColumn] - 12, y + 6);
         }
         // RADIO's arrows whatever the input, as its previous and next.
         if (selected && ((item.mKind == kSetting && !dim && MouseMode()) || item.mKind == kRadio))
         {
-            Sprite(kLeftArrowSprite, layout.mColumnX[0] - kArrowGap, y + 6);
-            Sprite(kArrowSprite, valueX + Width(texts[0], normal) + kArrowGap, y + 6);
+            Arrow(kToLeft, layout.mColumnX[0] - kArrowGap, y + 6);
+            Arrow(kToRight, valueX + Width(texts[0], normal) + kArrowGap, y + 6);
         }
     }
     if (!sModernPanel)
