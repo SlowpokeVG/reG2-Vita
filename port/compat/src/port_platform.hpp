@@ -127,9 +127,9 @@ int port_DefaultAltBinding(int control);
 // In game, a second key (and no control's key) reaches the game only as its control's key: the game reads
 // one key event per step.
 bool port_AltKeyInGame(DWORD dik);
-// The layout's letter on the key at that DIK code's position (dinput.cpp), 0 if not a letter.
+// An English keyboard's letter on the key at that DIK code's position (dinput.cpp), 0 if not a letter.
 int port_KeyLetter(int dik);
-// The same, or the key's printable ASCII character if it is not a letter (',' for DIK_M on AZERTY), 0 if none.
+// The same, or the key's printable ASCII character if it is not a letter, 0 if none.
 int port_KeyChar(int dik);
 // The character a key's last press typed, in the system's keyboard layout with shift (Latin-1, 0 none), for the
 // chat line (Hud.cpp): the game's tables (data/keyboard) are per key without shift, so a '/' behind shift never came

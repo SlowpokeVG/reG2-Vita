@@ -450,8 +450,18 @@ int port_KeyChar(int dik)
     {
         if (dik && Dik(static_cast<SDL_Scancode>(sc)) == static_cast<DWORD>(dik))
         {
-            const SDL_Keycode key = SDL_GetKeyFromScancode(static_cast<SDL_Scancode>(sc), SDL_KMOD_NONE, false);
-            return key >= 'a' && key <= 'z' ? static_cast<int>(key - 'a' + 'A') : (key > ' ' && key < 0x7F ? static_cast<int>(key) : 0);
+            // As on an English keyboard, whatever the layout now (KeyboardLayout::GetLayout)
+            if (sc >= SDL_SCANCODE_A && sc <= SDL_SCANCODE_Z)
+            {
+                return 'A' + sc - SDL_SCANCODE_A;
+            }
+            static const char kDigits[] = "1234567890";
+            static const char kMarks[] = "-=[]\\\\;'`,./"; // from SDL_SCANCODE_MINUS on, the ISO key beside Return too
+            if (sc >= SDL_SCANCODE_1 && sc <= SDL_SCANCODE_0)
+            {
+                return kDigits[sc - SDL_SCANCODE_1];
+            }
+            return sc >= SDL_SCANCODE_MINUS && sc <= SDL_SCANCODE_SLASH ? kMarks[sc - SDL_SCANCODE_MINUS] : 0;
         }
     }
     return 0;

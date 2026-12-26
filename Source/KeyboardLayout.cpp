@@ -201,6 +201,10 @@ void KeyboardLayout::RecreateIfLayoutChanged()
 MATCH_FUNC(0x4D6000)
 s32 __stdcall KeyboardLayout::GetLayout()
 {
+#if defined(GTA2_PORT)
+    // Port: the keys are taken by their place whatever the layout, so their names and letters are always the English ones
+    return KbLang_English;
+#else
     s32 result;
     char_type Buffer[4];
     char_type szKLID[KL_NAMELENGTH];
@@ -243,4 +247,5 @@ s32 __stdcall KeyboardLayout::GetLayout()
             break;
     }
     return result;
+#endif
 }

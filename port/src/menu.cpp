@@ -655,7 +655,7 @@ void KeyName(s32 dik, wchar_t* pOut)
 {
     dik &= 0xFF;
 #if defined(GTA2_PORT_SDL)
-    // A letter as the keyboard's layout has it, whatever the language.
+    // A letter as on an English keyboard, whatever the language.
     if (const int letter = port_KeyLetter(dik))
     {
         pOut[0] = static_cast<wchar_t>(letter);
