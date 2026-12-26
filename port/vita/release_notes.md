@@ -1,5 +1,9 @@
 reG2 for PS Vita: the whole of GTA2 running natively on the Vita, with reG2's extras.
 
+## New in 1.0.6
+
+- The messages stay with the save: MESSAGES in the pause menu shows after a load what you were told before it. In church saves, autosaves and RETRY's. Older saves load as before, without messages.
+
 ## New in 1.0.5
 
 reG2 0.10.1 merged in, and the bugs players reported on reG2 fixed here too:

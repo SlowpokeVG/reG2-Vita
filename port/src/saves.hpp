@@ -5,6 +5,7 @@
 #include "fix16.hpp"
 #include "types.hpp"
 #include <stddef.h>
+#include <vector>
 
 class Player;
 class SaveData;
@@ -64,6 +65,9 @@ bool IsValid(const char_type* pFileName, Header* pHeader = NULL);
 // size bytes of it into pOut, the bytes read; 0 if the save has none or it is damaged. It holds PortExplored's cells
 // then, from version 2, the hour of LIGHTING's DAY-NIGHT CYCLE (PortDayNight::Minute, a u16).
 u32 ReadExtra(const char_type* pFileName, void* pOut, u32 size);
+
+// Behind that, from version 4, the briefs (PortBriefs::Save); false if the save has none.
+bool ReadBriefs(const char_type* pFileName, std::vector<u8>* pBriefs);
 
 // A profile's saves in player\, per city: the church save (plyslotN.svg, the latest as the original writes it, and
 // a copy) and the autosave with a backup of the one before; and one retry checkpoint for all cities.

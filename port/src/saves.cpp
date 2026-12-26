@@ -1,4 +1,5 @@
 #include "saves.hpp"
+#include "briefs.hpp"
 #include "Car.hpp"
 #include "Char_Pool.hpp"
 #include "Game.hpp"
@@ -87,7 +88,8 @@ bool ReadScript(const char_type* pScriptName, Script* pScript)
 }
 
 // The port's own part after the game's, which ScriptManager::LoadSave does not read: a tag, a version (1: PortExplored's
-// cells, 2: then the cycle's hour; a later one adds after them) and the size of what follows.
+// cells, 2: then the cycle's hour, 4: then a u32 of 0, reG97's missions in its saves, and the briefs: the bytes they take
+// and PortBriefs' list; a later one adds after them) and the size of what follows.
 struct ExtraHeader
 {
     char mTag[4];
@@ -95,8 +97,11 @@ struct ExtraHeader
     u32 mSize;
 };
 const char kExtraTag[4] = {'r', 'e', 'G', '2'};
-const u32 kExtraVersion = 2;
+const u32 kExtraVersion = 4;
 const u32 kMaxExtraBytes = 64 * 1024;
+
+// The explored cells and the hour
+const u32 kNotMissions = PortExplored::kBytes + sizeof(u16);
 
 // The save and the map changes as ScriptManager::LoadSave reads them, the file then after them: false if cut short.
 bool SkipGameParts(FILE* pFile, SaveData* pSave)
@@ -446,10 +451,15 @@ bool Write(const char_type* pFileName, const Part* pParts, s32 count)
     memcpy(extra.mTag, kExtraTag, sizeof(kExtraTag));
     extra.mVersion = kExtraVersion;
     const u16 minute = PortDayNight::Minute();
-    extra.mSize = PortExplored::kBytes + sizeof(minute);
+    const u32 numbers = 0;
+    std::vector<u8> briefs;
+    PortBriefs::Save(&briefs);
+    const u32 briefBytes = static_cast<u32>(briefs.size());
+    extra.mSize = kNotMissions + sizeof(numbers) + sizeof(briefBytes) + briefBytes;
     ok = ok && fwrite(&extra, sizeof(extra), 1, pFile) == 1 &&
         fwrite(PortExplored::Bits(), PortExplored::kBytes, 1, pFile) == 1 &&
-        fwrite(&minute, sizeof(minute), 1, pFile) == 1;
+        fwrite(&minute, sizeof(minute), 1, pFile) == 1 && fwrite(&numbers, sizeof(numbers), 1, pFile) == 1 &&
+        fwrite(&briefBytes, sizeof(briefBytes), 1, pFile) == 1 && (!briefBytes || fwrite(&briefs[0], briefBytes, 1, pFile) == 1);
     ok = pFile && fclose(pFile) == 0 && ok;
     sWritten = ok && Commit(temp, pFileName);
     if (!sWritten)
@@ -551,6 +561,38 @@ u32 ReadExtra(const char_type* pFileName, void* pOut, u32 size)
     const bool ok = read && fread(pOut, read, 1, pFile) == 1;
     fclose(pFile);
     return ok ? read : 0;
+}
+
+bool ReadBriefs(const char_type* pFileName, std::vector<u8>* pBriefs)
+{
+    pBriefs->clear();
+    FILE* pFile = pFileName && *pFileName ? fopen(pFileName, "rb") : NULL;
+    if (!pFile)
+    {
+        return false;
+    }
+    SaveData save;
+    const s32 extra = SkipGameParts(pFile, &save) ? ExtraSize(pFile) : -1;
+    u32 left = extra > static_cast<s32>(kNotMissions) ? static_cast<u32>(extra) - kNotMissions : 0;
+    // Past the missions, a count and as many numbers; then the bytes the briefs take
+    u32 numbers = 0;
+    u32 bytes = 0;
+    bool ok = left >= sizeof(numbers) && fseek(pFile, kNotMissions, SEEK_CUR) == 0 && fread(&numbers, sizeof(numbers), 1, pFile) == 1;
+    left -= ok ? sizeof(numbers) : 0;
+    ok = ok && numbers <= left / sizeof(s32) && fseek(pFile, static_cast<long>(numbers * sizeof(s32)), SEEK_CUR) == 0;
+    left -= ok ? numbers * sizeof(s32) : 0;
+    ok = ok && left > sizeof(bytes) && fread(&bytes, sizeof(bytes), 1, pFile) == 1 && bytes && bytes <= left - sizeof(bytes);
+    if (ok)
+    {
+        pBriefs->resize(bytes);
+        ok = fread(&(*pBriefs)[0], bytes, 1, pFile) == 1;
+    }
+    fclose(pFile);
+    if (!ok)
+    {
+        pBriefs->clear();
+    }
+    return ok;
 }
 
 bool HasAutosave(u8 slot, u8 mainStage)

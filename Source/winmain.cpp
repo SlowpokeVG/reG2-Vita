@@ -69,6 +69,7 @@
 // INFINITE LIVES and the CHEATS.
 #include "../port/src/autosave.hpp"
 #include "../port/src/cheats.hpp"
+#include "../port/src/briefs.hpp"
 #include "../port/src/day_night.hpp"
 #include "../port/src/explored.hpp"
 #include "../port/src/frame_loop.hpp"
@@ -1022,6 +1023,7 @@ EXPORT void __stdcall InitializeGame()
     PortRetry::Start();
     PortExplored::Start(gGameSession.GetSaveName());
     PortDayNight::Start(gGameSession.GetSaveName());
+    PortBriefs::Start(gGameSession.GetSaveName());
     gGameSession.SetSaveFileName("");
 #endif
     gGame_0x40->BootGame();
