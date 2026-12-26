@@ -1,6 +1,7 @@
 // The mouse, for the menus and TWIN STICK's aim: its position in the game's frame and the frame's clicks
 // and wheel turns; the cursor shows while the mouse is used over a menu.
 #include "port_platform.hpp"
+#include <string.h>
 
 namespace
 {
@@ -12,7 +13,50 @@ bool sLeftDown;
 int sRight;
 float sWheel;
 bool sCursorShown = true;
+
+// Where the frame's pages draw a key with what it does (port_KeyZone): a click there is that key.
+struct KeyZone
+{
+    float mLeft;
+    float mTop;
+    float mRight;
+    float mBottom;
+    DWORD mDik;
+};
+const int kMaxKeyZones = 8;
+KeyZone sKeyZones[2][kMaxKeyZones]; // those of the frame shown, and of the one being drawn
+int sNumKeyZones[2];
+DWORD sClickedKey; // down till the frames are over: a page reads the keys once a frame
+int sClickedFrames;
+
+bool ClickKey()
+{
+    float x;
+    float y;
+    port_MousePos(&x, &y);
+    for (int i = 0; i < sNumKeyZones[0]; i++)
+    {
+        const KeyZone& zone = sKeyZones[0][i];
+        if (x >= zone.mLeft && x < zone.mRight && y >= zone.mTop && y < zone.mBottom && !sClickedKey)
+        {
+            sClickedKey = zone.mDik;
+            sClickedFrames = 2;
+            port_KeyChange(sClickedKey, true, true);
+            return true;
+        }
+    }
+    return false;
+}
 } // namespace
+
+void port_KeyZone(float left, float top, float right, float bottom, DWORD dik)
+{
+    if (sNumKeyZones[1] < kMaxKeyZones)
+    {
+        const KeyZone zone = {left, top, right, bottom, dik};
+        sKeyZones[1][sNumKeyZones[1]++] = zone;
+    }
+}
 
 void port_MouseEvent(const SDL_Event& e)
 {
@@ -26,7 +70,7 @@ void port_MouseEvent(const SDL_Event& e)
         case SDL_EVENT_MOUSE_BUTTON_DOWN:
             sX = e.button.x;
             sY = e.button.y;
-            if (e.button.button == SDL_BUTTON_LEFT)
+            if (e.button.button == SDL_BUTTON_LEFT && !ClickKey())
             {
                 sLeft++;
                 sLeftDown = true;
@@ -116,6 +160,14 @@ void port_MouseEndFrame()
     sLeft = 0;
     sRight = 0;
     sWheel = 0;
+    memcpy(sKeyZones[0], sKeyZones[1], sizeof(sKeyZones[0]));
+    sNumKeyZones[0] = sNumKeyZones[1];
+    sNumKeyZones[1] = 0;
+    if (sClickedKey && --sClickedFrames <= 0)
+    {
+        port_KeyChange(sClickedKey, false, true);
+        sClickedKey = 0;
+    }
 
     static bool sCursorSet;
     if (!sCursorSet)

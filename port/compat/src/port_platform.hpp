@@ -158,6 +158,9 @@ bool port_VitaFrontTouch(float* pX, float* pY, int* pId); // platform_vita.cpp
 void port_MouseEvent(const SDL_Event& e);
 bool port_TakeMouse(float* pX, float* pY, int* pLeft, int* pRight, int* pWheel);
 void port_MouseEndFrame();
+// A page drew this key and what it does there, in the frame's pixels as port_MousePos has them: till the next frame a
+// click on it presses the key.
+void port_KeyZone(float left, float top, float right, float bottom, DWORD dik);
 void port_SetGameCursor(); // cursor.cpp
 // The left button is held, for dragging.
 bool port_MouseLeftDown();
@@ -180,6 +183,8 @@ void port_MovieSoundClose();
 // Keyboard events for the game (dinput.cpp).
 DWORD port_DikFromScancode(SDL_Scancode sc);
 void port_PushKey(DWORD dik, bool down);
+// The key as if it went down or up on the keyboard; buffered: also as an event.
+void port_KeyChange(DWORD dik, bool down, bool buffered);
 bool port_DikHeld(DWORD dik);
 
 // Game state the gamepad needs (port/src/game_hooks.cpp).

@@ -494,6 +494,22 @@ void port_PushKey(DWORD dik, bool down)
     }
 }
 
+void port_KeyChange(DWORD dik, bool down, bool buffered)
+{
+    for (Device* pDev : sDevices)
+    {
+        if ((pDev->mKeys[dik] != 0) != down)
+        {
+            pDev->mKeys[dik] = down ? 0x80 : 0;
+            pDev->mLatched[dik] |= down ? 0x80 : 0;
+            if (buffered)
+            {
+                pDev->Push(dik, down ? 0x80 : 0);
+            }
+        }
+    }
+}
+
 void port_OnInputEvent(const SDL_Event& e)
 {
     if (port_IsAltEnter(e))
@@ -542,18 +558,7 @@ void port_OnInputEvent(const SDL_Event& e)
         sTypedChar[dik & 0xFF] = c > ' ' && c < 256 && c != SDLK_DELETE ? static_cast<unsigned short>(c) : 0;
     }
     const bool buffered = !port_AltKeyInGame(dik) && !(down && port_ScoresKeyInGame(dik));
-    for (Device* pDev : sDevices)
-    {
-        if ((pDev->mKeys[dik] != 0) != down)
-        {
-            pDev->mKeys[dik] = down ? 0x80 : 0;
-            pDev->mLatched[dik] |= down ? 0x80 : 0;
-            if (buffered)
-            {
-                pDev->Push(dik, down ? 0x80 : 0);
-            }
-        }
-    }
+    port_KeyChange(dik, down, buffered);
 }
 
 extern "C" HRESULT WINAPI DirectInputCreateA(HINSTANCE, DWORD, LPDIRECTINPUTA* ppDI, LPUNKNOWN)

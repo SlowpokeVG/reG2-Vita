@@ -46,6 +46,7 @@ int port_CapturedPad();
 bool port_MouseMode();
 bool port_TakeMouse(float* pX, float* pY, int* pLeft, int* pRight, int* pWheel);
 bool port_MouseLeftDown();
+void port_KeyZone(float left, float top, float right, float bottom, DWORD dik);
 void port_DeferRegistrySaves(bool defer);
 #endif
 
@@ -1695,6 +1696,7 @@ struct Hint
     PortPrompts::Glyph mGlyphs[2];
     const wchar_t* mKeys;
     const wchar_t* mLabel;
+    s32 mDik; // pressed by a click on the hint; 0: none
 };
 
 // The touch controls' OK and BACK named in the hints while they are shown.
@@ -1746,7 +1748,15 @@ void DrawHintRow(const Hint* pHints, s32 count, f32 y)
     }
     for (s32 i = 0; i < count; i++)
     {
-        x += HintAt(pHints[i], x, y, true) + gap;
+        const f32 wide = HintAt(pHints[i], x, y, true);
+#if defined(GTA2_PORT_SDL)
+        if (pHints[i].mDik)
+        {
+            port_KeyZone(sLeft + (x - 5) * sScale, sTop + (y - 3) * sScale, sLeft + (x + wide + 5) * sScale, sTop + (y + 23) * sScale,
+                         pHints[i].mDik);
+        }
+#endif
+        x += wide + gap;
     }
 }
 
@@ -1783,16 +1793,18 @@ void DrawHints(f32 y)
 #endif
     const Hint kNavigate[] = {
         {{touch ? kNoGlyph : (pad ? PortPrompts::kPadSouth : PortPrompts::kKeyEnter), kNoGlyph}, touch ? L"OK" : L"ENTER",
-         sPage == kJobsPage ? L"WAYPOINT" : (sPage == kCarsPage ? (!sCarOpen ? L"OPEN" : (CarHasTarget() ? L"WAYPOINT" : L"")) : L"SELECT")},
+         sPage == kJobsPage ? L"WAYPOINT" : (sPage == kCarsPage ? (!sCarOpen ? L"OPEN" : (CarHasTarget() ? L"WAYPOINT" : L"")) : L"SELECT"),
+         DIK_RETURN},
         {{touch ? kNoGlyph : (pad ? PortPrompts::kPadEast : PortPrompts::kKeyEscape), kNoGlyph}, touch ? L"BACK" : L"ESC",
-         resume ? L"RESUME" : (touch ? L"" : L"BACK")},
+         resume ? L"RESUME" : (touch ? L"" : L"BACK"), DIK_ESCAPE},
         {{pad ? PortPrompts::kPadLeftShoulder : cityGlyphs[0], pad ? PortPrompts::kPadRightShoulder : cityGlyphs[1]}, cityKeys,
-         sPage == kSavesPage ? L"CITY" : (sPage == kJobsPage ? L"GANGS" : (sPage == kCarsPage ? (sCarOpen ? L"CARS" : L"PAGE") : L"TAB"))}};
+         sPage == kSavesPage ? L"CITY" : (sPage == kJobsPage ? L"GANGS" : (sPage == kCarsPage ? (sCarOpen ? L"CARS" : L"PAGE") : L"TAB")),
+         DIK_E}};
     // Capture: Escape or Start cancels (B on the keyboard columns too, Back on the pad column but on the Vita); Delete
     // clears a second key or a pad input. A binding's line: Delete, the pad's X or Square, clears it.
     const bool padColumn = IsPad(sColumn);
     const Hint cancel = {{pad ? PortPrompts::kPadStart : PortPrompts::kKeyEscape, kNoGlyph}, pad ? L"START" : L"ESC", L"CANCEL"};
-    const Hint clear = {{pad ? PortPrompts::kPadWest : PortPrompts::kKeyDelete, kNoGlyph}, L"DEL", L"CLEAR"};
+    const Hint clear = {{pad ? PortPrompts::kPadWest : PortPrompts::kKeyDelete, kNoGlyph}, L"DEL", L"CLEAR", DIK_DELETE};
     Item items[kMaxItems];
     const s32 numItems = Items(sPage, items);
     const Item& item = items[Clamp(sSelected[sPage], 0, numItems - 1)];
@@ -2882,9 +2894,10 @@ void DrawChoiceHints()
     const bool pad = PadMode();
     const bool touch = TouchHints();
     const Hint kHints[] = {
-        {{touch ? kNoGlyph : (pad ? PortPrompts::kPadSouth : PortPrompts::kKeyEnter), kNoGlyph}, touch ? L"OK" : L"ENTER", L"SELECT"},
+        {{touch ? kNoGlyph : (pad ? PortPrompts::kPadSouth : PortPrompts::kKeyEnter), kNoGlyph}, touch ? L"OK" : L"ENTER", L"SELECT",
+         DIK_RETURN},
         {{touch ? kNoGlyph : (pad ? PortPrompts::kPadEast : PortPrompts::kKeyEscape), kNoGlyph}, touch ? L"BACK" : L"ESC",
-         touch ? L"" : L"BACK"}};
+         touch ? L"" : L"BACK", DIK_ESCAPE}};
     DrawHintRow(kHints, 2, kHintsY);
 }
 
@@ -2971,9 +2984,9 @@ void DrawMapHints(f32 y)
 #endif
     const Hint kKeys[] = {{{PortPrompts::kKeyLeft, PortPrompts::kKeyRight}, L"ARROWS", L"MOVE"},
                           {{zoom[0], zoom[1]}, zoomKeys, L"ZOOM"},
-                          {{PortPrompts::kKeyEnter, kNoGlyph}, L"ENTER", L"WAYPOINT"},
-                          {{kNoGlyph, kNoGlyph}, L"SPACE", L"BACK TO YOU"},
-                          {{PortPrompts::kKeyEscape, kNoGlyph}, L"ESC", L"BACK"}};
+                          {{PortPrompts::kKeyEnter, kNoGlyph}, L"ENTER", L"WAYPOINT", DIK_RETURN},
+                          {{kNoGlyph, kNoGlyph}, L"SPACE", L"BACK TO YOU", DIK_SPACE},
+                          {{PortPrompts::kKeyEscape, kNoGlyph}, L"ESC", L"BACK", DIK_ESCAPE}};
     const Hint kButtons[] = {{{PortPrompts::kPadLeftStick, kNoGlyph}, L"L", L"MOVE"},
                              {{PortPrompts::kPadRightStick, kNoGlyph}, L"R", L"ZOOM"},
                              {{PortPrompts::kPadSouth, kNoGlyph}, L"A", L"WAYPOINT"},
