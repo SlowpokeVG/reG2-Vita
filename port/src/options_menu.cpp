@@ -253,7 +253,7 @@ bool OnText(f32 x, f32 y, f32 left, f32 top, f32 width, u16 font)
 }
 
 // The original pages with the mouse, as their keys: pointing at an option selects it, a click enters
-// it, the right button goes back, the wheel and the arrows beside an option change it.
+// it, the right button goes back, the arrows beside an option change it.
 void OriginalPageMouse(Frontend* pFrontend)
 {
     float x;
@@ -311,16 +311,12 @@ void OriginalPageMouse(Frontend* pFrontend)
             option = i;
         }
     }
-    if (option < 0 || !(moved || left || wheel))
+    if (option < 0 || !(moved || left))
     {
         return;
     }
     pPage->mCurrentOptionIdx = static_cast<u16>(option); // silently, as PortMenu::HandleMouse
-    if (wheel)
-    {
-        (wheel < 0 ? pFrontend->mLeftPressed : pFrontend->mRightPressed) = true;
-    }
-    else if (left)
+    if (left)
     {
         pFrontend->mReturnPressed = true;
     }

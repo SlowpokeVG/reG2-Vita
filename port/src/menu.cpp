@@ -869,6 +869,19 @@ f32 sTop;
 // How far past the layout's 640 wide area the screen reaches on each side (a wide screen in game), less a margin.
 f32 sRoom;
 
+f32 Max(f32 a, f32 b)
+{
+    return a > b ? a : b;
+}
+
+// Half the MODERN menu's panel, in the frame's pixels, while its page is laid out in it; 0: on the whole screen.
+f32 sPanelHalf;
+
+f32 RoomOf(f32 scale, f32 left)
+{
+    return sPanelHalf > 0 ? sPanelHalf / scale - 320 - 4 : Max(0, left / scale - 10);
+}
+
 Fix16 Fx(f32 v)
 {
     return Fix16(static_cast<s32>(v * 16384.0f), 0);
@@ -947,11 +960,6 @@ f32 Width(const wchar_t* pText, s16 font)
 void Text(const wchar_t* pText, f32 x, f32 y, s16 font, bool selected = false, bool dim = false)
 {
     TextAt(pText, x, y, font, selected, dim, true);
-}
-
-f32 Max(f32 a, f32 b)
-{
-    return a > b ? a : b;
 }
 
 // The menus' arrows, x, y the middle: in rows of the screen's pixels. GTA2's own pictures of them are on a black square,
@@ -2598,11 +2606,28 @@ Result UpdateCapture()
 
 namespace
 {
+// The wheel: a page too long for the screen moves, two lines a notch, under the pointer; the others stay.
+void Scroll(const Layout& layout, f32 x, f32 y, s32 wheel)
+{
+    if (wheel > 0 ? !MoreAbove(layout) : !MoreUnder(layout))
+    {
+        return;
+    }
+    s32& selected = sSelected[sPage];
+    const s32 before = selected;
+    // The first line in sight stays where it is put if it is the selected one (GetLayout).
+    selected = sFirstLine[sPage] = Clamp(layout.mFirst - wheel * 2, 0, layout.mCount - 1);
+    Layout moved;
+    GetLayout(&moved);
+    const s32 line = LineAt(moved, x, y);
+    selected = line >= 0 ? line : Clamp(before, moved.mFirst, moved.mEnd - 1);
+}
+
 // The mouse's input at the frame's x and y, with the layout at that scale and place.
 Result PointAt(f32 frameX, f32 frameY, bool moved, s32 leftClicks, s32 rightClicks, s32 wheel, f32 scale, f32 left, f32 top)
 {
 #if defined(GTA2_PORT_SDL)
-    sRoom = Max(0, left / scale - 10);
+    sRoom = RoomOf(scale, left);
     if (sCapturing >= 0)
     {
         // The right button cancels, but binds as a second key.
@@ -2635,6 +2660,11 @@ Result PointAt(f32 frameX, f32 frameY, bool moved, s32 leftClicks, s32 rightClic
     {
         return SetSliderAt(layout.mItems[selected], x, layout.mColumnX[0]);
     }
+    if (wheel)
+    {
+        Scroll(layout, x, y, wheel);
+        return kNothing;
+    }
     // A scrolling page's arrow selects the line out of sight next to it, which scrolls to it.
     const s32 hidden = ArrowAt(layout, x, y);
     if (hidden >= 0)
@@ -2649,7 +2679,7 @@ Result PointAt(f32 frameX, f32 frameY, bool moved, s32 leftClicks, s32 rightClic
     }
     const Item& item = layout.mItems[line];
     // Pointing moves the selection silently, so sweeping over the lines gives no burst of sounds.
-    if (moved || leftClicks || wheel)
+    if (moved || leftClicks)
     {
         selected = line;
         // Over a binding's input, that column.
@@ -2668,10 +2698,10 @@ Result PointAt(f32 frameX, f32 frameY, bool moved, s32 leftClicks, s32 rightClic
         sDragging = true;
         return SetSliderAt(item, x, layout.mColumnX[0]);
     }
-    if ((item.mKind == kSetting || item.mKind == kRadio) && (wheel || leftClicks))
+    if ((item.mKind == kSetting || item.mKind == kRadio) && leftClicks)
     {
         // The left arrow lowers, the rest of the line raises.
-        const bool lower = wheel ? wheel < 0 : x >= layout.mColumnX[0] - kArrowGap * 2 && x < layout.mColumnX[0] - 2;
+        const bool lower = x >= layout.mColumnX[0] - kArrowGap * 2 && x < layout.mColumnX[0] - 2;
         if (item.mKind == kRadio)
         {
             return lower ? kPreviousStation : kNextStation;
@@ -2724,7 +2754,7 @@ const wchar_t* Title()
 
 void Draw(f32 scale, f32 left, f32 top, bool panel)
 {
-    sRoom = Max(0, left / scale - 10);
+    sRoom = RoomOf(scale, left);
     sScale = scale;
     sLeft = left;
     sTop = top;
@@ -3063,7 +3093,7 @@ Result PointColumn(s32 line, bool click)
     return HandleInput(kSelect);
 }
 
-void DrawPanelList(f32 scale, f32 centreX, f32 top, f32 bottom)
+void DrawPanelList(f32 scale, f32 centreX, f32 top, f32 bottom, f32 width)
 {
     sPanelBottom = ListTop() + (bottom - top) / scale;
     const Page open = sPage;
@@ -3075,20 +3105,33 @@ void DrawPanelList(f32 scale, f32 centreX, f32 top, f32 bottom)
     sPreview = shown != open;
     sPage = shown;
     sModernPanel = true;
+    sPanelHalf = width / 2;
     Draw(scale, centreX - 320 * scale, top - ListTop() * scale, false);
+    sPanelHalf = 0;
     sModernPanel = false;
     sPreview = false;
     sPage = open;
 }
 
-Result PanelMouse(f32 x, f32 y, bool moved, s32 leftClicks, s32 rightClicks, s32 wheel, f32 scale, f32 centreX, f32 top, f32 bottom)
+Result PanelMouse(f32 x, f32 y, bool moved, s32 leftClicks, s32 rightClicks, s32 wheel, f32 scale, f32 centreX, f32 top, f32 bottom,
+                  f32 width)
 {
     sPanelBottom = ListTop() + (bottom - top) / scale;
-    if (!IsListPage(sPage))
+    const Page open = sPage;
+    const Page shown = ListPage();
+    // A page shown but not open yet only scrolls.
+    const bool preview = !IsListPage(open);
+    if (preview && (!wheel || shown == kNumPages))
     {
         return kNothing;
     }
-    return PointAt(x, y, moved, leftClicks, rightClicks, wheel, scale, centreX - 320 * scale, top - ListTop() * scale);
+    sPage = preview ? shown : open;
+    sPanelHalf = width / 2;
+    const Result result = PointAt(x, y, moved && !preview, preview ? 0 : leftClicks, preview ? 0 : rightClicks, wheel, scale,
+                                  centreX - 320 * scale, top - ListTop() * scale);
+    sPanelHalf = 0;
+    sPage = preview ? open : sPage;
+    return result;
 }
 
 s32 PanelTabs(const wchar_t** pNames, s32* pOpen)

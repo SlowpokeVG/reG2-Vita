@@ -166,8 +166,9 @@ Result PointColumn(s32 line, bool click);
 // kListPanel's page in the panel, at that scale with the 640 layout's middle at centreX, its first line at top and its
 // lines closer where they would reach bottom (screen y): the page open with its chosen line, or the one a chosen
 // SETTINGS or CHEATS line opens, dim; and the mouse's input there, at the frame's x and y, as HandleMouse takes it.
-void DrawPanelList(f32 scale, f32 centreX, f32 top, f32 bottom);
-Result PanelMouse(f32 x, f32 y, bool moved, s32 leftClicks, s32 rightClicks, s32 wheel, f32 scale, f32 centreX, f32 top, f32 bottom);
+void DrawPanelList(f32 scale, f32 centreX, f32 top, f32 bottom, f32 width);
+Result PanelMouse(f32 x, f32 y, bool moved, s32 leftClicks, s32 rightClicks, s32 wheel, f32 scale, f32 centreX, f32 top, f32 bottom,
+                  f32 width);
 // The panel's tabs: SETTINGS' pages or CHEATS' groups and MONEY AND RESPECT, none for other pages; their names in the
 // game's language and the one open. ChangePanelTab opens a tab, or with a step the next one round them: on the page, or
 // the one the main page's line shows.

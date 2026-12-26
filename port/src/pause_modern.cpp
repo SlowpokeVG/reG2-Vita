@@ -1259,12 +1259,12 @@ bool Mouse(const Hooks& hooks, const Column& column, const Tabs& tabs, f32 listS
         const s32 job = JobAt(x, y);
         return job != PortJobs::kNoJob && (moved || leftClicks) ? hooks.mApply(PortMenu::PointJob(job, leftClicks > 0)) : false;
     }
-    if (listOpen)
+    const bool inPanel = x >= kPanelLeft && x < PanelRight() && y >= kPanelTop && y < kPanelBottom;
+    if (listOpen || (list && inPanel && wheel))
     {
         return hooks.mApply(PortMenu::PanelMouse(frameX, frameY, moved, leftClicks, rightClicks, wheel, listScale, X(PanelCentre()),
-                                                 Y(kContentTop), Y(kPanelBottom - 4)));
+                                                 Y(kContentTop), Y(kPanelBottom - 4), (PanelRight() - kPanelLeft) * sScale));
     }
-    const bool inPanel = x >= kPanelLeft && x < PanelRight() && y >= kPanelTop && y < kPanelBottom;
     if (list && inPanel && leftClicks)
     {
         return hooks.mApply(PortMenu::PointColumn(PortMenu::ColumnChosen(), true));
@@ -1378,7 +1378,7 @@ void Draw(const Hooks& hooks)
             }
             break;
         default:
-            PortMenu::DrawPanelList(listScale, X(PanelCentre()), Y(kContentTop), Y(kPanelBottom - 4));
+            PortMenu::DrawPanelList(listScale, X(PanelCentre()), Y(kContentTop), Y(kPanelBottom - 4), (PanelRight() - kPanelLeft) * sScale);
             break;
     }
     PortMenu::DrawModernHints(sScale, X(sWidth / 2), Y(kHintsTop), X(sWidth - kMargin));
